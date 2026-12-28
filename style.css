@@ -390,8 +390,8 @@ dialog:not(.sizing):has(.localBlinds)>button:not(.close){margin-block:5px!import
 
 /* Shared main menu and table settings */
 #preferences{display:grid;gap:8px;margin-bottom:16px}
-#preferences details,#preferences #settingsSound{border:1px solid #ffdc9140;border-radius:14px;background:#140b1e80}
-#preferences #settingsSound,#preferences summary{display:flex;align-items:center;justify-content:space-between;margin:0;padding:12px;gap:9px;min-height:48px;font:15px Jak;cursor:pointer;text-align:left}
+#preferences details,#preferences :is(#settingsSound,#settingsMusic){border:1px solid #ffdc9140;border-radius:14px;background:#140b1e80}
+#preferences :is(#settingsSound,#settingsMusic),#preferences summary{display:flex;align-items:center;justify-content:space-between;margin:0;padding:12px;gap:9px;min-height:48px;font:15px Jak;cursor:pointer;text-align:left}
 #preferences summary::-webkit-details-marker{display:none}
 #preferences summary:after{content:'›';color:#ffdc95;font:22px/1 Bar}
 #preferences [open] summary:after{rotate:90deg}
@@ -515,8 +515,8 @@ dialog:not(.sizing):has(.menuBack) h2{font:26px/34px Bar;letter-spacing:.015em}
 #preferences .scope,#preferences #countHint{margin:0;font:13px/1.5 Jak;text-align:left;color:#dbc8dd}
 #preferences #countHint{color:#ffd599}
 #preferences #blindError{margin:4px 0}
-#preferences #settingsSound b{padding:5px 11px;border-radius:20px;background:#57334a}
-#preferences #settingsSound[aria-pressed=true] b{color:#8bffda;background:#134039}
+#preferences :is(#settingsSound,#settingsMusic) b{padding:5px 11px;border-radius:20px;background:#57334a}
+#preferences :is(#settingsSound,#settingsMusic)[aria-pressed=true] b{color:#8bffda;background:#134039}
 #preferences .roster{display:flex;flex-direction:column;gap:5px;text-align:left;align-items:start}
 #preferences .roster small,#preferences .roster b{margin:0;text-align:left}
 #preferences .roster small{color:#f5e4f2;font:13px/1.45 Jak}
@@ -542,7 +542,7 @@ dialog:has(#roomBlinds) .row button{font-size:14px}
 dialog:has(#roomBlinds) .playerLine{font-size:14px;padding-block:9px}
 dialog:has(#roomBlinds) #hostStakes{margin:10px 0}
 dialog:has(#roomBlinds) #hostStakes summary{padding:9px 0}
-@media(max-height:700px){#preferences{gap:6px}#preferences summary,#preferences #settingsSound{padding-block:7px;min-height:44px}.homeInner .crest{width:20dvh}}
+@media(max-height:700px){#preferences{gap:6px}#preferences summary,#preferences :is(#settingsSound,#settingsMusic){padding-block:7px;min-height:44px}.homeInner .crest{width:20dvh}}
 body.atHome > :is(canvas,.knock,.flying,.impact,.pitch,.deal-layer){display:none}
 dialog:not(.sizing) .saveBar button{height:48px;align-self:start;margin:0!important}
 dialog:not(.sizing) .saveBar{padding-bottom:5px}
