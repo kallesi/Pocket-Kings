@@ -2,7 +2,20 @@
 
 Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. Blinds are 10/20 with 2,500 starting chips. Bot banter contains explicit language.
 
-## Home Wi-Fi
+## Play from phones
+
+Open [Velvet Aces](https://kallesi.github.io/Velvet-Aces/) on each device. Use **Menu → Table style** to pick Velvet Aces, 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.
+
+1. Connect the phones to the same Wi-Fi and tap the Wi-Fi icon. One player selects **Host on this device**. Share the seven-character room code privately. Friends enter it and select **Join**.
+2. With no internet, launch the previously cached PWA. Choose **Create offline invite** on the host. Send the entire invitation privately to one friend, for example via AirDrop in a note. They choose **Pair with an invite**, paste it and return the generated reply. The host pastes the reply and taps **Connect**. Repeat for each friend.
+3. Once all seats are linked, the host can fill any remaining seats with bots and deal. Players can use chat from the lobby and table. The desktop sidebar shows hand actions and chat. The last 40 chat entries are kept in room memory, including for players joining between hands.
+4. Keep at least one device awake with the game in the foreground. The game requests a screen wake lock where supported. If the host leaves, another connected player takes over and gets a new room code. Completed hands keep their payouts. An interrupted hand is refunded and redealt because guests never receive the deck. A bot fills a departed seat during play. A friend can replace a bot between hands.
+
+**Network and trust model.** Short codes use the public PeerJS Cloud service for signaling, which requires internet and reveals connection metadata to that service. The game and chat use direct WebRTC data channels without a relay. Browsers cannot enumerate nearby devices, and a code is not a Wi-Fi membership check. Only share codes and pairing data with trusted friends. The current host runs the game and has access to the private deck. This is casual play, with no protection against a modified host. The game never asks for camera or mic access.
+
+Use a network that permits direct connections. Guest Wi-Fi isolation, VPNs and browsers that block local WebRTC can prevent both pairing methods. A disconnected device may be replaced after 9 seconds. A partition can split the room into independent games. Closing all tabs ends the session. Refreshing a peer tab leaves that seat. There is no always-on server or cloud save.
+
+## Optional local Node server
 
 Install Node.js 20+ on one computer and run the following from the project directory.
 
@@ -12,8 +25,8 @@ node server.mjs
 
 Open the printed LAN address on each phone on the same Wi-Fi. Allow the computer’s firewall to accept local connections on port 3000 if necessary. Internet access isn't needed once the files and Node are on the host.
 
-1. Tap the Wi-Fi icon, enter a nickname and choose **Host table**.
-2. Friends choose **Join** with the four-digit code. The host can add or remove bots before dealing. Each table seats two to four players including bots.
+1. Tap the Wi-Fi icon, choose **Use local Node server**, enter a nickname and choose **Host table**.
+2. Friends choose **Use local Node server** and **Join** with the four-digit code. The host can add or remove bots before dealing. Each table seats two to four players including bots.
 3. The host selects **Deal cards** and starts subsequent hands. Keep the computer awake. A tab reload can resume a seat. Disconnects use the turn timer. Leaving does not transfer host control.
 
 Rooms are held in memory until server shutdown or an hour of inactivity. Use on a trusted network only. The local service uses HTTP and has no account authentication. Do not expose it directly to the internet.
@@ -22,8 +35,8 @@ Rooms are held in memory until server shutdown or an hour of inactivity. Use on 
 
 Serve the contents of `public/` over HTTPS or open localhost on the server computer. On iPhone, open the HTTPS page in Safari, choose **Share → Add to Home Screen**, then launch it online once to cache the files. A plain HTTP LAN address supports live play but iOS requires a secure origin to cache the app offline. Reloading solo starts a new game.
 
-The static directory works at a subpath such as a future GitHub Pages project site. Static hosting alone cannot run the multiplayer server. Bump the cache version in `public/sw.js` when shipping changed files.
+The static directory works at a subpath such as GitHub Pages. Direct peer play runs from the static site. The optional Node server is a separate fallback. Bump the cache version in `public/sw.js` when shipping changed files.
 
 ## Checks
 
-Run `node test.mjs` for ranking, side pot, tie, deck integrity and chip conservation checks. No package install or build step is needed. The web client uses local fonts with licenses alongside the font files. WebGL particles are optional and respect reduced motion.
+Run `node test.mjs` for ranking, side pot, tie, deck integrity and chip conservation checks. Run `node peer-test.mjs` to check privacy, chat and failover with in-memory connections. No package install or build step is needed. The bundled PeerJS 1.5.5 client is covered by `public/peerjs-LICENSE.txt`. The web client uses local fonts with licenses alongside the font files. WebGL particles are optional and respect reduced motion.

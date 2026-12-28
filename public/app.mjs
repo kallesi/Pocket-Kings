@@ -1,7 +1,32 @@
+import {modes,quip,chinese,localizePanel} from './modes.mjs'
+import {PeerTable} from './peer-table.mjs'
 import {deal,act,options,pot,category,hands,suits,bot} from './poker.mjs'
 import {impact,moveFX} from './fx.mjs'
 import {clickSound,cue,mute,unlock} from './sound.mjs'
 const $=s=>document.querySelector(s), modal=$('dialog')
+let mode=Object.hasOwn(modes,localStorage.mode)?localStorage.mode:'velvet'
+const cn=()=>mode==='dongbei'
+const tr=s=>cn()?chinese(s):s
+function setMode(){
+ document.documentElement.lang=cn()?'zh-CN':'en'
+ $('#logTab').textContent=cn()?'出手记录':'Actions'
+ $('#chatTab').textContent=cn()?'唠嗑':'Chat'
+ $('#deskHelp').textContent=cn()?'规矩':'Rules'
+ $('.deskTitle div').firstChild.data=cn()?'牌桌动态':'TABLE FEED'
+ document.querySelectorAll('.quip').forEach(el=>el.remove())
+ document.body.dataset.mode=mode
+ $('.brand').innerHTML='<b>♠</b> '+modes[mode].brand
+}
+function modePicker(){
+ panel('Table style',Object.entries(modes).map(([id,m])=>button('mode-'+id,m.title+'<small>'+m.sub+'</small>','modeCard '+id+(mode===id?' chosen':''))).join('')+'<p>Changes the art and banter on this device. Same cards, same rules.</p>')
+}
+function displayName(i){
+ if(i===me)return cn()?'你':'You'
+ const p=game.players[i]
+ if(room&&!room.bots[i])return p.name
+ return modes[mode].names?.[(i+2)%3]||p.name
+}
+const hit=(i,fallback)=>modes[mode].hits?.[i]??fallback
 const names=['You','Goblin','Gigachad','Doomer']
 let game=deal(names),me=0,room=null,end=0,paused=0,muted=localStorage.mute==='yes',busy=false
 const fmt=n=>n.toLocaleString('en-US')
@@ -13,7 +38,7 @@ function card(c){
  return '<div class="card '+('13'.includes(c[1])?'red':'')+'"><span>'+(c[0]==='T'?'10':c[0])+'</span><strong>'+suits[c[1]]+'</strong></div>'
 }
 function set(sel,html){const e=$(sel);if(e._html!==html){e.innerHTML=html;e._html=html}}
-const button=(id,label,style='',off=false)=>'<button id="'+id+'" class="'+style+'" '+(off?'disabled':'')+'>'+label+'</button>'
+const button=(id,label,style='',off=false)=>'<button id="'+id+'" class="'+style+'" '+(off?'disabled':'')+'>'+tr(label)+'</button>'
 function markers(g,i){
  const disc=(label,title)=>'<span class="disc '+label+'" role="img" aria-label="'+title+'" title="'+title+'">'+label+'</span>'
  let html=g.button===i?disc('D','Dealer'):''
@@ -34,12 +59,12 @@ function historyPanel(){
    street=entry.street
    html+='<h3>'+streets[street]+'</h3>'
   }
-  html+='<div class="record"><span>'+(entry.i===me?'You':game.players[entry.i].name)+'</span><b>'+describe(entry)+'</b></div>'
+  html+='<div class="record"><span>'+displayName(entry.i)+'</span><b>'+describe(entry)+'</b></div>'
  }
  panel('Hand '+game.hand,html||'No actions yet.')
  modal.scrollTop=modal.scrollHeight
 }
-function render(){
+function render(repaint=false){
  const g=game,p=g.players[me],mine=g.turn===me,done=g.result
  $('#hero').classList.remove('flex')
  if(!room)end=Date.now()+30000
@@ -67,7 +92,7 @@ function render(){
   }
   seat.className='seat s'+pos+(v.fold?' fold':'')+(i===g.turn?' active':'')
   set(sel+' .role',markers(g,i))
-  set(sel+' .tag',v.name+(room?.bots[i]?' <small>BOT</small>':'')+'<b>'+fmt(v.stack)+'</b>')
+  set(sel+' .tag',displayName(i)+(room?.bots[i]?' <small>BOT</small>':'')+'<b>'+fmt(v.stack)+'</b>')
   set(sel+' .pair',v.hole.map(c=>card(g.show&&!v.fold?c:null)).join(''))
   const entry=latest[i],badge=seat.querySelector('.last')
   badge.className='last '+(entry?.action||'')+(entry?.allIn?' allin':'')
@@ -86,15 +111,16 @@ function render(){
  set('#street',done?(g.show?hands[category([...g.players[winIndex].hole,...g.board])]:'Won by fold'):streets[g.board.length]+' · Hand '+g.hand)
  set('#hero',p.hole.map(card).join(''))
  set('#hand',p.fold?(p.hole.length?'Folded':'Spectating'):hands[category([...p.hole,...g.board])])
- const winners=done&&done.map((n,i)=>n?(i===me?'You':g.players[i].name)+' +'+fmt(n):'').filter(Boolean).join(' · ')
- set('#info','<div class="stats">'+(markers(g,me)||chip)+' You <b>'+fmt(p.stack)+'</b><small>'+describe(latest[me])+'</small></div><div id="time">'+(done?winners:(mine?'Your turn':g.players[g.turn].name+'…')+'<div id="clock"></div>')+'</div>')
+ const winners=done&&done.map((n,i)=>n?displayName(i)+' +'+fmt(n):'').filter(Boolean).join(' · ')
+ set('#info','<div class="stats">'+(markers(g,me)||chip)+(cn()?' 你 <b>':' You <b>')+fmt(p.stack)+'</b><small>'+describe(latest[me])+'</small></div><div id="time">'+(done?winners:(mine?(cn()?'该你了':'Your turn'):displayName(g.turn)+'…')+'<div id="clock"></div>')+'</div>')
  if(done){
-  set('#controls',button('next',room&&me?'Waiting for host':g.over||!room&&!p.stack?'Play again':'Next hand','amber',room&&me))
-  if(done[me]){impact('W +'+fmt(done[me]),true);$('#hero').classList.add('flex');$('#time').classList.add('won')}
+  set('#controls',button('next',room&&!isHost()?'Waiting for host':room?.ready===false?'Linking players…':g.over||!room&&!p.stack?'Play again':'Next hand','amber',room&&(!isHost()||room.ready===false)))
+  if(done[me]&&!repaint){impact(hit(7,'W')+' +'+fmt(done[me]),true);$('#hero').classList.add('flex');$('#time').classList.add('won')}
  }else{
   const o=options(g)
   set('#controls',button('fold','Fold','coral',!mine)+button('call',mine&&o.call?'Call '+o.call:'Check','mint',!mine)+button('raise',g.high?'Raise':'Bet','amber',!mine||!o.raise))
  }
+ feed()
  clock()
 }
 function clock(){
@@ -131,15 +157,15 @@ function reactionFX(i){
   game.result.forEach((amount,j)=>{if(amount)moveFX(target(j),'Win')})
  }
  if(game.result){
-  if(!game.result[me])impact(game.players[me].stack?'COOKED':'IT’S OVER',true)
+  if(!game.result[me])impact(game.players[me].stack?hit(5,'COOKED'):hit(6,'IT’S OVER'),true)
   return
  }
  const p=game.players[i]
  if(!p)return
- if(entry.allIn)impact('ALL FUCKIN’ IN',true)
- else if(['Bet','Raise'].includes(entry.action))impact(i===me?'SEND IT!':'OH SHIT!',false)
- else if(i===me&&p.fold)impact('NOPE.',false)
- else if(i===me&&game.board.length>=3&&category([...p.hole,...game.board])>=3)impact('LOCKED IN',false)
+ if(entry.allIn)impact(hit(0,'ALL FUCKIN’ IN'),true)
+ else if(['Bet','Raise'].includes(entry.action))impact(i===me?hit(1,'SEND IT!'):hit(2,'OH SHIT!'),false)
+ else if(i===me&&p.fold)impact(hit(3,'NOPE.'),false)
+ else if(i===me&&game.board.length>=3&&category([...p.hole,...game.board])>=3)impact(hit(4,'LOCKED IN'),false)
 }
 function react(i){
  if(i==null||i<0||i===me||room&&!room.bots[i])return
@@ -149,7 +175,7 @@ function react(i){
  const key=game.result?.[i]?'Win':p.fold?'Fold':game.result?'Lose':p.last||game.history?.at(-1)?.action||'Check'
  const bubble=document.createElement('div')
  bubble.className='quip'
- bubble.textContent=banter[key]?.[idx]||banter.Check[idx]
+ bubble.textContent=quip(mode,key,banter[key]?.[idx]||banter.Check[idx])
  seat.querySelector('.quip')?.remove()
  seat.append(bubble)
  setTimeout(()=>bubble.remove(),1900)
@@ -161,18 +187,23 @@ setInterval(()=>{
  if(!game.turn)return play(options(game).call?'fold':'call')
  const i=game.turn
  bot(game);render();reactionFX(i)
- if(Math.random()<.68||game.result)react(i)
+ if(mode!=='velvet'||Math.random()<.68||game.result)react(i)
 },100)
 function close(){
+ if(connecting&&!room){peer?.destroy();peer=null;connecting=false}
+ if(room&&!room.state){lobby();return}
  if(paused){end+=Date.now()-paused;paused=0}
  modal.close()
  modal.classList.remove('sizing')
+ updateChat()
 }
 function panel(title,body,pause=true){
  if(!room&&pause&&!paused)paused=Date.now()
  modal.classList.remove('sizing')
  modal.innerHTML=button('close','×','close')+'<h2>'+title+'</h2>'+body
+ if(cn())localizePanel(modal)
  if(!modal.open)modal.showModal()
+ modal.scrollTop=0
 }
 modal.oncancel=e=>{e.preventDefault();close()}
 function raise(){
@@ -206,18 +237,188 @@ function raise(){
  presets.forEach((n,i)=>$('#amt'+i).onclick=()=>update(n))
  update(o.min)
 }
+let wake=null
+async function keepAwake(){
+ if(!room||document.hidden||!navigator.wakeLock||wake)return
+ try{
+  const lock=await navigator.wakeLock.request('screen')
+  if(!room||wake){lock.release();return}
+  wake=lock
+  lock.addEventListener('release',()=>{if(wake===lock)wake=null})
+ }catch{}
+}
+document.addEventListener('visibilitychange',keepAwake)
+window.addEventListener('pagehide',()=>{if(peer)fresh()})
+let peer=null,showChat=false,unread=0,lastMessage='',connecting=false,signalStatus=''
+const isHost=()=>me===(room?.hostIndex??0)
+const desktop=matchMedia('(min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 6/5)')
+const safe=s=>String(s??'').replace(/[<>&"']/g,x=>'&#'+x.charCodeAt(0)+';')
+function feed(){
+ if(!desktop.matches){updateChat();return}
+ const g=game
+ $('#tableMode').textContent=room?tr('Room '+room.code)+' · '+room.names.length+(cn()?' 人':' seats'):(cn()?'单人 · Blinds 10 / 20':'Solo · Blinds 10 / 20')
+ $('#deskRoom').textContent=room?tr('Room '+room.code):(cn()?'跟老铁开桌':'Play with friends')
+ const entries=(g.history||[]).map(entry=>'<div class="event"><small>'+streets[entry.street]+'</small><b>'+safe(displayName(entry.i))+'</b><span>'+safe(describe(entry))+'</span></div>')
+ set('#feed','<h3>Hand '+g.hand+'</h3>'+entries.join(''))
+ $('#feed').scrollTop=$('#feed').scrollHeight
+ updateChat()
+}
+function chatForm(){
+ return '<div class="messages" role="log" aria-live="polite"></div><div class="quick">'+modes[mode].quick.map((text,i)=>button('say'+i,text)).join('')+'</div><form class="compose"><input aria-label="Chat message" placeholder="'+tr('Say something…')+'" maxlength="180" autocomplete="off" required><button aria-label="Send message" type="submit">➤</button></form>'
+}
+function updateChat(){
+ const msgs=room?.messages||[]
+ const latest=msgs.at(-1)?.id||''
+ $('#chat').hidden=!room
+ $('#chatTab').disabled=!room
+ const active=!!room?.state&&showChat&&desktop.matches
+ $('#deskChat').hidden=!active
+ $('#feed').hidden=active
+ $('#logTab').classList.toggle('chosen',!active)
+ $('#chatTab').classList.toggle('chosen',active)
+ if(active&&!$('#deskChat form'))$('#deskChat').innerHTML=chatForm()
+ const visible=!!(modal.open&&modal.querySelector('.compose'))||active&&!modal.open
+ if(!room||visible)unread=0
+ else if(latest&&latest!==lastMessage&&msgs.at(-1).name!==room.names[me])unread++
+ lastMessage=latest
+ for(const el of [$('#chat'),$('#chatTab')])el.classList.toggle('unread',unread>0)
+ for(const el of document.querySelectorAll('.messages')){
+  if(el.dataset.latest===latest)continue
+  el.dataset.latest=latest
+  el.replaceChildren()
+  if(!msgs.length)el.textContent=tr('Start the conversation.')
+  for(const msg of msgs){
+   const line=document.createElement('div'),name=document.createElement('b')
+   name.textContent=cn()&&msg.system?'牌桌':msg.name
+   line.append(name,document.createTextNode(msg.system?tr(msg.text):msg.text))
+   el.append(line)
+  }
+  el.scrollTop=el.scrollHeight
+ }
+}
+desktop.addEventListener('change',feed)
+document.addEventListener('submit',e=>{
+ if(!e.target.matches('.compose'))return
+ e.preventDefault()
+ const input=e.target.querySelector('input'),text=input.value.trim()
+ if(!text||!room)return
+ input.value=''
+ request('chat',{text})
+ input.focus()
+})
+function openChat(){
+ if(!room)return
+ if(desktop.matches&&room.state){close();showChat=true}
+ else panel('Table chat','<div class="chatBody">'+chatForm()+'</div>'+button('backTable',room.state?'Back to game':'Back to room'))
+ updateChat()
+}
 function fresh(){
+ wake?.release();wake=null
+ peer?.destroy()
+ peer=null;connecting=false;showChat=false;lastMessage=''
+ $('#deskChat').replaceChildren()
  room=null;sessionStorage.removeItem('table');me=0;close();game=deal(names);render()
 }
 function wifi(){
- panel('Home table','<p>Open the same server address on devices connected to your Wi-Fi. Add bots to fill empty seats. Each turn lasts 30 seconds.</p><input placeholder="Nickname" maxlength="10" id="name">'+button('host','Host table','primary')+'<div class="row"><input id="code" placeholder="Room code" inputmode="numeric" maxlength="4">'+button('join','Join')+'</div><p id="error"></p>')
+ const lan=location.hostname.endsWith('github.io')?'':button('lan','Use local Node server')
+ panel('Play together','<p>Connect on the same Wi-Fi. Keep the game open on at least one device. Use a code with internet or pair manually offline.</p><input placeholder="Nickname" maxlength="10" id="name">'+button('host','Host on this device','primary')+'<div class="row"><input id="code" placeholder="Room code" autocapitalize="characters" maxlength="7">'+button('join','Join')+'</div>'+button('manualJoin','Pair with an invite')+lan+'<p id="error" role="status"></p>')
+}
+function status(text){
+ signalStatus=text
+ const out=$('#error')
+ if(out)out.textContent=tr(text)
+}
+function newPeer(){
+ if(!window.RTCPeerConnection||!crypto.randomUUID)throw Error('Use HTTPS for direct play.')
+ peer?.destroy()
+ const instance=new PeerTable($('#name')?.value||'',data=>{
+  if(peer!==instance)return
+  connecting=false
+  applyRoom(data)
+ },text=>{if(peer===instance)status(text)})
+ peer=instance
+ signalStatus=''
+ return instance
+}
+function connect(op){
+ try{
+  const code=$('#code').value.toUpperCase().trim()
+  if(op==='join'&&!/^[A-Z2-9]{7}$/.test(code))return status('Enter the seven-character room code.')
+  const session=newPeer()
+  if(op==='host')session.start()
+  else if(op==='join'){
+   connecting=true
+   status('Connecting…')
+   session.join(code)
+   setTimeout(()=>{if(peer===session&&connecting)status('Still waiting. Check the code or pair manually.')},12000)
+  }else{
+   connecting=true
+   panel('Pair offline','<p>Paste the invitation from the host.</p><textarea id="signalIn" placeholder="Paste invite"></textarea>'+button('makeReply','Create reply','primary')+'<p id="error"></p>')
+  }
+ }catch(e){status(e.message)}
+}
+async function pair(op){
+ const session=peer
+ try{
+  if(op==='finishPair'){
+   signalStatus=''
+   await session.finish($('#signalIn').value)
+   return lobby()
+  }
+  const invite=op==='invite'
+  const value=$('#signalIn')?.value
+  status('Preparing connection…')
+  const text=invite?await session.invite():await session.answer(value)
+  if(peer!==session||!modal.open)return
+  panel(invite?'Invite a player':'Send reply','<p>'+(invite?'Share this invite with one player. They choose Pair with an invite and send a reply.':'Send this reply to the host. Stay here until connected.')+'</p><textarea id="signalOut" readonly></textarea>'+button('copySignal','Copy '+(invite?'invite':'reply'))+(invite?'<textarea id="signalIn" placeholder="Paste their reply"></textarea>'+button('finishPair','Connect','primary'):'')+'<p id="error"></p>')
+  $('#signalOut').value=text
+ }catch(e){status(e.message==='No local connection'?'No local connection. Check your browser and Wi-Fi settings.':'Invalid or expired pairing text. Create a fresh invitation.')}
 }
 function lobby(){
- const seats=room.names.map((n,i)=>n+(room.bots[i]?' · BOT':i===0?' · Host':'')).join('<br>')
- const controls=me?'':('<div class="row">'+button('addBot','+ Add bot','',room.names.length===4)+button('removeBot','Remove bot','',!room.bots.includes(true))+'</div>'+button('start','Deal cards','primary',room.names.length<2))
- panel('Room '+room.code,'<p>'+seats+'</p><p>'+(me?'Waiting for the host to deal.':'Share this code and the server address with friends on your Wi-Fi. '+room.addresses.join(' '))+'</p>'+controls+button('solo','Leave table'))
+ const seats=room.names.map((n,i)=>'<div class="playerLine"><span>'+safe(room.bots[i]&&modes[mode].names?modes[mode].names[(i+2)%3]:n)+'</span><b>'+(room.bots[i]?(cn()?'电脑':'BOT'):i===(room.hostIndex??0)?(cn()?'房主':'HOST'):'')+(i===me?(cn()?' · 你':' · YOU'):'')+'</b></div>').join('')
+ const host=isHost(),playing=!!room.state
+ const controls=!host||playing?'':('<div class="row">'+button('addBot','+ Add bot','',room.names.length===4)+button('removeBot','Remove bot','',!room.bots.includes(true))+'</div>'+button('start',room.ready===false?'Linking players…':'Deal cards','primary',room.names.length<2||room.ready===false))
+ const info=room.peer?(host?'<p id="error">'+safe(signalStatus||'Share your room code. Keep this tab open.')+'</p>':'<p>Direct connection · '+(playing?'Chat stays at this table.':'Waiting for host to deal.')+'</p>'):'<p>'+safe(room.addresses.join(' '))+'</p>'
+ const invite=room.peer&&host&&(!playing||room.state.result)?button('invite','Create offline invite'):''
+ panel('Room '+safe(room.code),seats+info+controls+invite+button('roomChat','Table chat')+button('solo','Leave table'))
+ updateChat()
+}
+function applyRoom(data){
+ const before=room
+ const changed=JSON.stringify([room?.names,room?.bots,room?.hostIndex,room?.ready])!==JSON.stringify([data.names,data.bots,data.hostIndex,data.ready])
+ me=data.me;room=data
+ if(!before?.names)keepAwake()
+ updateChat()
+ if(!data.state){
+  if(changed&&before?.peer&&before.hostIndex!==data.hostIndex)signalStatus=''
+  if((changed||!modal.open)&&!(modal.open&&modal.querySelector('.compose')))lobby()
+  return
+ }
+ end=Date.now()+data.left
+ const handChanged=!before?.state||game.hand!==data.state.hand
+ const transfer=before?.hostIndex!==data.hostIndex
+ if(handChanged||game.rev!==data.state.rev||changed){
+  const actor=before?.state?.turn
+  if(!before?.state||modal.classList.contains('sizing')&&before.state.rev!==data.state.rev||$('#start')&&modal.open&&!modal.querySelector('.compose'))close()
+  game=data.state;render()
+  if(!handChanged&&!transfer&&before?.state?.rev!==game.rev){
+   const last=game.history?.at(-1)?.i??actor
+   react(last);reactionFX(last)
+  }
+  if(transfer&&before?.state&&modal.open&&$('#roomChat'))lobby()
+  if(transfer&&before?.state)toast('Host changed · '+room.names[room.hostIndex]+(before.state.result?'':' · Hand refunded'))
+  else if(changed&&modal.open&&$('#roomChat'))lobby()
+  if(game.turn===me&&modal.open&&modal.querySelector('.compose'))toast('Your turn · 30s')
+ }
+}
+function toast(text){
+ const note=document.createElement('div')
+ note.className='toast';note.textContent=tr(text)
+ ;(modal.open?modal:document.body).append(note)
+ setTimeout(()=>note.remove(),3500)
 }
 async function request(op,extra={}){
+ if(room?.peer)return peer.send(op,extra)
  if(busy){if(op!=='poll'){const token=room?.token;setTimeout(()=>{if(room?.token===token)request(op,extra)},120)}return}
  busy=true
  const before=room
@@ -231,36 +432,56 @@ async function request(op,extra={}){
    else{fresh();panel('Table closed','<p>'+data.error+'</p>')}
    return
   }
-  if(modal.querySelector('h2')?.textContent==='Reconnecting…')close()
-  const changed=String(room?.names)!==String(data.names)||String(room?.bots)!==String(data.bots)
-  me=data.me;room=data
+  if(modal.querySelector('h2')?.textContent===tr('Reconnecting…'))close()
   sessionStorage.table=JSON.stringify({code:data.code,token:data.token})
-  if(!data.state){if(changed||!modal.open)lobby();return}
-  end=Date.now()+data.left
-  if(!before?.state||game.rev!==data.state.rev||game.hand!==data.state.hand){
-   const actor=before?.state?.turn
-   close();game=data.state;render()
-   if(before?.state?.hand===game.hand){const last=game.history?.at(-1)?.i??actor;react(last);reactionFX(last)}
-  }
+  applyRoom(data)
  }catch{
   if($('#error'))$('#error').textContent='Start node server.mjs on your computer and open its Wi-Fi address. Static hosting supports solo play only.'
   else if(room)panel('Reconnecting…','<p>Check your Wi-Fi connection.</p>'+button('solo','Return to solo'))
  }finally{busy=false}
 }
-setInterval(()=>{if(room)request('poll')},650)
+setInterval(()=>{if(room&&!room.peer)request('poll')},650)
 $('#sound').classList.toggle('muted',muted)
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
+ if(b.id.startsWith('mode-')){
+  mode=b.id.slice(5);localStorage.mode=mode;setMode()
+  $('#deskChat').replaceChildren()
+  close()
+  const keep=end
+  render(true)
+  end=keep
+  return
+ }
+ if(b.id.startsWith('say')){request('chat',{text:modes[mode].quick[+b.id.slice(-1)]});return}
  unlock()
  if(!['sound','fold','call','confirm','next'].includes(b.id))clickSound()
  switch(b.id){
- case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('history','Hand history')+button('help','How to play'));break
+ case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+safe(room.code):'Play on Wi-Fi')+button('modes','Table style · '+modes[mode].brand)+button('history','Hand history')+button('help','How to play'));break
+ case 'modes':modePicker();break
  case 'history':historyPanel();break
  case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
  case 'sound':muted=!muted;mute(muted);localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break
- case 'wifi':case 'wifi2':room?room.state?panel('Room '+room.code,'<p>'+room.names.join(' • ')+'</p>'+button('solo','Leave table')):lobby():wifi();break
- case 'host':case 'join':request(b.id,{name:$('#name').value,code:$('#code').value});break
+ case 'wifi':case 'wifi2':case 'deskRoom':room?lobby():wifi();break
+ case 'deskHelp':$('#menu').click();$('#help').click();break
+ case 'host':case 'join':case 'manualJoin':connect(b.id);break
+ case 'invite':case 'makeReply':case 'finishPair':pair(b.id);break
+ case 'copySignal':{
+  const area=$('#signalOut');area.focus();area.select()
+  navigator.clipboard.writeText(area.value).then(()=>status('Copied.'),()=>status('Select and copy the text above.'))
+  break
+ }
+ case 'lan':{
+  if(connecting){peer.destroy();peer=null;connecting=false}
+  const name=$('#name').value
+  panel('Local server','<input placeholder="Nickname" id="name" maxlength="10">'+button('lanHost','Host table','primary')+'<div class="row"><input id="code" placeholder="Room code" inputmode="numeric" maxlength="4">'+button('lanJoin','Join')+'</div><p id="error"></p>')
+  $('#name').value=name;break
+ }
+ case 'lanHost':case 'lanJoin':request(b.id==='lanHost'?'host':'join',{name:$('#name').value,code:$('#code').value});break
+ case 'chat':case 'roomChat':case 'chatTab':openChat();break
+ case 'logTab':showChat=false;updateChat();break
+ case 'backTable':room?.state?close():lobby();break
  case 'addBot':case 'removeBot':case 'start':request(b.id);break
  case 'solo':fresh();break
  case 'next':if(room)request('next',{rev:game.rev});else if(game.over||!game.players[0].stack)fresh();else{game=deal(names,game);render()}break
@@ -270,6 +491,7 @@ document.onclick=e=>{
  }
 }
 document.oncontextmenu=document.ondragstart=()=>false
+setMode()
 render()
 if(sessionStorage.table){room=JSON.parse(sessionStorage.table);request('poll')}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js')

@@ -28,17 +28,21 @@ function api(b){
  let code=b.code,r=rooms.get(code)
  if(b.op==='host'){
   do code=String(randomInt(1000,10000));while(rooms.has(code))
-  r={tokens:[],names:[]};rooms.set(code,r)
+  r={tokens:[],names:[],messages:[]};rooms.set(code,r)
  }
  if(!r)return {error:'Table unavailable'}
  let me=typeof b.token==='string'?r.tokens.indexOf(b.token):-1
  if(['host','join'].includes(b.op)){
   if(r.g||r.names.length>=4)return {error:'Table full or already started'}
   me=r.names.length;r.tokens.push(randomUUID())
-  r.names.push(String(b.name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,10)||'Player '+(me+1))
+  r.names.push(String(b.name||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,10)||'Player '+(me+1))
  }
  if(me<0)return {error:'Seat unavailable'}
  r.seen=Date.now();tick(r)
+ if(b.op==='chat'&&typeof b.text==='string'&&b.text.trim()){
+  r.messages.push({name:r.names[me],text:b.text.trim().slice(0,180),id:randomUUID()})
+  r.messages=r.messages.slice(-40)
+ }
  const g=r.g
  if(!g&&!me&&b.op==='addBot'&&r.names.length<4){
   const nick=['Goblin','Gigachad','Doomer'].find(n=>!r.names.includes(n))||'Bot'
@@ -62,9 +66,9 @@ function api(b){
   const {deck,players,...rest}=r.g
   state={...rest,players:players.map((p,i)=>({...p,hole:i===me||r.g.show&&!p.fold?p.hole:p.hole.map(()=>null)}))}
  }
- return {code,me,bots:r.tokens.map(t=>t===null),token:r.tokens[me],names:r.names,state,left:r.end-Date.now(),addresses:me?[]:addresses}
+ return {code,me,messages:r.messages,bots:r.tokens.map(t=>t===null),token:r.tokens[me],names:r.names,state,left:r.end-Date.now(),addresses:me?[]:addresses}
 }
-const types={wav:'audio/wav',png:'image/png',woff2:'font/woff2',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json'}
+const types={webp:'image/webp',wav:'audio/wav',png:'image/png',woff2:'font/woff2',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json'}
 http.createServer(async(req,res)=>{
  try{
   if(req.url==='/table'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
