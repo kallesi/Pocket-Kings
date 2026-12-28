@@ -110,7 +110,7 @@ function botSelector() {
 function countHint() {
   $('#countHint').textContent =
     game && game.players.length !== Number(modal.querySelector<HTMLSelectElement>('#soloBots').value) + 1
-      ? 'Restart Game to use this table size.'
+      ? 'Start a new game to use this table size.'
       : ''
 }
 const blindLabel = ({ small, big }: Blinds) => fmt(small) + ' / ' + fmt(big)
@@ -495,9 +495,9 @@ function gameMenu() {
       (!shared
         ? '<div class="menuPair">' +
           button('mainMenu', 'Main menu') +
-          button('restart', 'Restart game') +
+          button('quitGame', 'Quit Game') +
           '</div>'
-        : '') +
+        : button('quitGame', 'Quit Game')) +
       '</div>',
   )
 }
@@ -695,8 +695,8 @@ function updateHome() {
     fmt(game ? game.players[0].stack : startingChips(blinds)) +
     ' chips · Blinds ' +
     blindLabel(blinds)
-  $('#playSolo').textContent = game ? 'Resume Game' : 'Play Solo'
-  $('#homeRestart').hidden = !game
+  $('#playSolo').textContent = game ? 'Resume' : 'New Game'
+  $('#newGame').hidden = !game
   $('#homeLocal').textContent = room?.code ? 'Room ' + room.code : 'Local Multiplayer'
 }
 function startSolo() {
@@ -1122,11 +1122,29 @@ document.onclick = (e) => {
         close()
       }
       break
-    case 'homeRestart':
-    case 'restart':
+    case 'quitGame':
+      panel(
+        'Quit game?',
+        (room?.state
+          ? '<p>Leave this table and return to the main menu? This won’t settle the table bank.</p>'
+          : '<p>Your solo game and chip stacks will be lost. Your settings will stay saved.</p>') +
+          button('confirmQuit', 'Quit Game', 'primary') +
+          button('returnMenu', 'Cancel'),
+      )
+      break
+    case 'confirmQuit':
+      dealFX([], true)
+      game = undefined
+      dealtHand = undefined
+      paused = 0
+      document.body.classList.add('atHome')
+      if (room?.state) fresh()
+      else close()
+      break
+    case 'newGame':
       if (!room?.state)
         panel(
-          'Restart game?',
+          'New game?',
           '<p>' +
             'Your current solo game will end. Start again with ' +
             soloBots +
@@ -1137,11 +1155,11 @@ document.onclick = (e) => {
             blindLabel(readBlinds()) +
             '?' +
             '</p>' +
-            button('confirmRestart', 'Restart Game', 'primary') +
-            button(b.id === 'homeRestart' ? 'close2' : 'returnMenu', 'Cancel'),
+            button('confirmNew', 'New Game', 'primary') +
+            button('close2', 'Cancel'),
         )
       break
-    case 'confirmRestart':
+    case 'confirmNew':
       if (!room?.state) startSolo()
       break
     case 'homeSettings':

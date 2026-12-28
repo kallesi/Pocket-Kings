@@ -6,7 +6,7 @@ Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-f
 
 At showdown, each remaining hand is revealed clockwise with its rank. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
 
-Choose **Play Solo** to deal the first hand. **Menu → Main Menu** pauses solo play. **Resume Game** continues the hand while the app stays open. **Restart Game** asks for confirmation before resetting all solo stacks and dealing again. Your saved settings carry over.
+Choose **New Game** to deal the first hand. **Menu → Main Menu** pauses solo play. Choose **Resume** to continue while the app stays open, or **New Game** to replace the paused game after confirmation. **Menu → Quit Game** discards the solo game and keeps your settings. In multiplayer, quitting leaves the table without settling the bank.
 
 Use **Settings → Solo bots** to choose 1–9 opponents. Three is the default. Changes apply when starting or restarting a game. **Local Multiplayer** supports up to nine human players and up to nine bots, with ten seats in total. At tables with five or more seats, players sit around the oval rail. The player taking a turn leans forward, and your cards lift when it’s your turn.
 
