@@ -15,7 +15,7 @@ worker.addEventListener('activate', (event) =>
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k.startsWith('velvet-') && k !== CACHE_NAME).map((k) => caches.delete(k)),
+          keys.filter((k) => k.startsWith('pocket-kings-') && k !== CACHE_NAME).map((k) => caches.delete(k)),
         ),
       )
       .then(() => worker.clients.claim()),

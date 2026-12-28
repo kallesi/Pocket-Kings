@@ -119,6 +119,7 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
   }
 }
 const types: Record<string, string> = {
+  svg: 'image/svg+xml',
   webp: 'image/webp',
   wav: 'audio/wav',
   png: 'image/png',
@@ -156,4 +157,4 @@ http
       res.end()
     }
   })
-  .listen(port, '0.0.0.0', () => console.log('Velvet Aces', ...addresses))
+  .listen(port, '0.0.0.0', () => console.log('Pocket Kings', ...addresses))

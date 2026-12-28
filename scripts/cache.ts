@@ -8,7 +8,7 @@ for (const file of files) hash.update(file).update(await readFile('dist/' + file
 const { code } = await transformWithEsbuild(source, 'sw.ts', {
   minify: true,
   define: {
-    CACHE_NAME: JSON.stringify('velvet-' + hash.digest('hex').slice(0, 16)),
+    CACHE_NAME: JSON.stringify('pocket-kings-' + hash.digest('hex').slice(0, 16)),
     FILES: JSON.stringify(['./', ...files]),
   },
 })

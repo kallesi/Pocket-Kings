@@ -26,7 +26,7 @@ function setMode() {
   $('.deskTitle div').firstChild.textContent = cn() ? '牌桌动态' : 'TABLE FEED'
   document.querySelectorAll('.quip').forEach((el) => el.remove())
   document.body.dataset.mode = mode
-  $('.brand').innerHTML = '<b>♠</b> ' + modes[mode].brand
+  $('.brand span').textContent = modes[mode].brand
 }
 function modePicker() {
   panel(
@@ -728,7 +728,7 @@ document.onclick = (e) => {
   switch (b.id) {
     case 'menu':
       panel(
-        'Velvet Aces',
+        'Pocket Kings',
         '<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>' +
           button('close2', 'Resume', 'primary') +
           button('solo', room ? 'Leave & play solo' : 'New solo game') +

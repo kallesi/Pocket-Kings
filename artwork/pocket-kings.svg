@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+ <defs>
+  <radialGradient id="felt"><stop stop-color="#95267f"/><stop offset="1" stop-color="#230d32"/></radialGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff5a8"/><stop offset=".48" stop-color="#ffbf3e"/><stop offset="1" stop-color="#d37423"/></linearGradient>
+  <linearGradient id="paper" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe8be"/></linearGradient>
+  <g id="king">
+    <rect x="-100" y="-141" width="200" height="282" rx="20" fill="#19081d" transform="translate(-4 11)"/>
+    <rect x="-100" y="-141" width="200" height="282" rx="20" fill="url(#paper)" stroke="url(#gold)" stroke-width="9"/>
+    <path d="M-78 -114H-32V-105H-43V-74L-12 -105H-22V-114H17V-105H5L-25 -76L9 -32H20V-23H-25V-32H-17L-41 -63L-43 -61V-32H-32V-23H-78V-32H-67V-105H-78Z"/>
+  </g>
+ </defs>
+ <rect width="512" height="512" fill="url(#felt)"/>
+ <g fill="url(#gold)">
+  <path d="M192 111L171 48L222 78L256 26L290 78L341 48L320 111Z"/>
+  <rect x="193" y="118" width="126" height="12" rx="6"/>
+  <circle cx="171" cy="48" r="10"/><circle cx="256" cy="26" r="10"/><circle cx="341" cy="48" r="10"/>
+ </g>
+ <path d="M256 64L269 86L256 100L243 86Z" fill="#a81149"/>
+ <g transform="translate(166 304) rotate(-13)" fill="#cb1039">
+  <use href="#king"/>
+  <path d="M-11 110C-39 79 -80 53 -80 26C-80 -12 -32 -19 -11 10C10 -19 58 -12 58 26C58 53 17 79 -11 110Z"/>
+ </g>
+ <g transform="translate(346 304) rotate(13)" fill="#23112c">
+  <use href="#king"/>
+  <path d="M0 -7C-18 17 -69 44 -69 74C-69 109 -23 112 -6 86Q-7 107 -28 121H28Q7 107 6 86C23 112 69 109 69 74C69 44 18 17 0 -7Z"/>
+ </g>
+</svg>

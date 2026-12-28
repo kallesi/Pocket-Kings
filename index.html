@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#13091c"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pocket Kings"><meta name="theme-color" content="#13091c"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="small.png"><title>Velvet Aces • Texas Hold’em</title><link rel="stylesheet" href="/style.css">
+<link rel="icon" href="small.png"><title>Pocket Kings • Texas Hold’em</title><link rel="stylesheet" href="/style.css">
 </head><body>
 <canvas id="gl"></canvas>
-<header><div class="brand"><b>♠</b> Velvet Aces</div>
+<header><div class="brand"><img src="./kings.svg" alt="" draggable="false"><span>Pocket Kings</span></div>
 <nav><button id="chat" aria-label="Table chat" hidden><svg viewBox="0 0 24 24"><path d="M4 4H20V17H11L5 21V17H4ZM8 10H8.1M12 10H12.1M16 10H16.1"/></svg></button><button id="wifi" aria-label="Wi-Fi multiplayer"><svg viewBox="0 0 24 24"><path d="M2 8Q12 -1 22 8M5.5 12Q12 6 18.5 12M9 16Q12 13 15 16M12 20h.1"/></svg></button>
 <button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 5Q25 12 19 19"/></svg></button>
 <button id="menu" aria-label="Game menu"><svg viewBox="0 0 24 24"><path d="M3 6H21M3 12H21M3 18H21"/></svg></button></nav></header>
@@ -15,7 +15,7 @@
 <div id="street"></div><div id="hero"></div><div id="hand"></div>
 <div id="info"></div><div id="controls"></div></main>
 <aside>
- <div class="deskTitle"><span>♠</span><div>TABLE FEED<small id="tableMode"></small></div></div>
+ <div class="deskTitle"><img src="./kings.svg" alt="" draggable="false"><div>TABLE FEED<small id="tableMode"></small></div></div>
  <div class="deskTabs"><button id="logTab">Actions</button><button id="chatTab">Chat</button></div>
  <section id="feed"></section><div id="deskChat"></div>
  <div class="deskFooter"><button id="deskRoom">Play with friends</button><button id="deskHelp">Rules</button></div>

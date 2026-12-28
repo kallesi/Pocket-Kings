@@ -13,7 +13,7 @@ export const modes: Record<
   velvet: {
     title: 'Italian Brainrot',
     sub: '9 characters · 3 lineups',
-    brand: 'Velvet Aces',
+    brand: 'Pocket Kings',
     names: [
       'Tralalero Tralala',
       'Tung Tung Tung Sahur',
@@ -205,7 +205,7 @@ export function quip(theme: string, key: string, fallback: string) {
 // Keep poker terms and player-authored messages in their original language.
 const zh = new Map(
   Object.entries({
-    'Velvet Aces': '东北大乱斗',
+    'Pocket Kings': '东北大乱斗',
     Resume: '接着整',
     'Leave & play solo': '离桌，自己玩儿',
     'New solo game': '单人开新局',

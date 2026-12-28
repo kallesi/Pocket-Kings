@@ -1,4 +1,4 @@
-# Velvet Aces
+# <img src="public/kings.svg" width="48" alt=""> Pocket Kings
 
 Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. Blinds are 10/20 with 2,500 starting chips. Bot banter contains explicit language.
 
@@ -8,14 +8,14 @@ In solo Italian Brainrot, use **Menu → Choose opponents** to select one of thr
 
 <p align="center">
   <img src="docs/screenshots/deal.png" width="38%" alt="Gloved dealer pitching the second round of cards on a phone">
-  <img src="docs/screenshots/portrait.png" width="38%" alt="Portrait table with an ace and a six, the flop and the betting controls">
+  <img src="docs/screenshots/portrait.png" width="38%" alt="Portrait table with hole cards, the flop and the betting controls">
 </p>
 
 ![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
 
 ## Play from phones
 
-Open [Velvet Aces](https://kallesi.github.io/Velvet-Aces/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.
 
 1. Connect the phones to the same Wi-Fi and tap the Wi-Fi icon. One player selects **Host on this device**. Share the seven-character room code privately. Friends enter it and select **Join**.
 2. With no internet, launch the previously cached PWA. Choose **Create offline invite** on the host. Send the entire invitation privately to one friend, for example via AirDrop in a note. They choose **Pair with an invite**, paste it and return the generated reply. The host pastes the reply and taps **Connect**. Repeat for each friend.
@@ -30,7 +30,7 @@ Use a network that permits direct connections. Guest Wi-Fi isolation, VPNs and b
 
 The client uses TypeScript, Preact and Vite. The table components live in `src/table.tsx`. WebGL and card animations run independently of component updates. The browser loads PeerJS when a player uses room codes. The production service worker caches that library alongside the game so manual pairing and solo play remain available offline.
 
-Use Node.js 22.12 or newer and run `npm ci`. Use `npm run dev` for the Vite development server. Test offline behavior against the production build. Publish the contents of `dist/` at the site root or a subpath such as `/Velvet-Aces/`.
+Use Node.js 22.12 or newer and run `npm ci`. Use `npm run dev` for the Vite development server. Test offline behavior against the production build. Publish the contents of `dist/` at the site root or a subpath such as `/Pocket-Kings/`.
 
 ## Optional local Node server
 
