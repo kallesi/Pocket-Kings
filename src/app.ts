@@ -1,3 +1,4 @@
+import { readBlinds, saveBlinds, validBlinds, defaultBlinds, maxBlind, type Blinds } from './blinds.ts'
 import { balances, ended } from './bank.ts'
 import { drawTable, drawFeed, fmt, describe, streets } from './table.tsx'
 import type { Move } from './poker.ts'
@@ -8,7 +9,7 @@ import { finishBotHand, deal, act, options, pot, category, hands, bot } from './
 import { impact, moveFX, dealFX } from './fx.ts'
 import { clickSound, cue, mute, unlock } from './sound.ts'
 function $(s: '#signalIn' | '#signalOut'): HTMLTextAreaElement
-function $(s: '#size' | '#name' | '#code'): HTMLInputElement
+function $(s: '#smallBlind' | '#bigBlind' | '#size' | '#name' | '#code'): HTMLInputElement
 function $(s: '#chatTab' | '#plus' | '#minus'): HTMLButtonElement
 function $(s: '#amount'): HTMLOutputElement
 function $(s: string): HTMLElement
@@ -64,7 +65,13 @@ function displayName(i: number) {
 }
 const hit = (i: number, fallback: string) => modes[mode].hits?.[i] ?? fallback
 const names = ['You', 'Goblin', 'Gigachad', 'Doomer']
-let game = deal(names),
+const blindLabel = ({ small, big }: Blinds) => fmt(small) + ' / ' + fmt(big)
+const startingChips = ({ big }: Blinds) => Math.max(2500, big)
+function soloDeal(previous?: ReturnType<typeof deal>) {
+  const blinds = readBlinds()
+  return deal(names, previous, startingChips(blinds), blinds)
+}
+let game = soloDeal(),
   me = 0,
   room: TableView = null,
   end = 0,
@@ -261,6 +268,36 @@ modal.oncancel = (e) => {
   e.preventDefault()
   close()
 }
+function blindSettings(blinds: Blinds) {
+  const field = (id: string, label: string, value: number) =>
+    '<label>' +
+    label +
+    '<input type="number" inputmode="numeric" min="1" max="' +
+    maxBlind +
+    '" step="1" id="' +
+    id +
+    '" value="' +
+    value +
+    '"></label>'
+  panel(
+    cn() ? '盲注设置' : 'Settings',
+    '<div class="bankFields">' +
+      field('smallBlind', cn() ? '小盲 · SB' : 'Small blind', blinds.small) +
+      field('bigBlind', cn() ? '大盲 · BB' : 'Big blind', blinds.big) +
+      '</div>' +
+      '<p>' +
+      (cn() ? '本桌盲注 · ' : 'Current table · ') +
+      blindLabel(game.blinds) +
+      '<br>' +
+      (cn()
+        ? '保存在本机，下把单人牌和新开的房间生效。已开的房间盲注不变。'
+        : 'Saved on this device for your next solo hand and new rooms you host. Existing rooms keep their blinds.') +
+      '</p>' +
+      '<p id="blindError" role="alert"></p>' +
+      button('saveBlinds', cn() ? '保存' : 'Save blinds', 'primary') +
+      button('resetBlinds', (cn() ? '恢复默认 · ' : 'Reset to ') + blindLabel(defaultBlinds)),
+  )
+}
 function raise() {
   const o = options(game),
     label = game.high ? 'Raise to' : 'Bet',
@@ -365,8 +402,9 @@ function feed() {
   $('#tableMode').textContent = room
     ? tr('Room ' + room.code) + ' · ' + room.names.length + (cn() ? ' 人' : ' seats')
     : cn()
-      ? '单人 · Blinds 10 / 20'
-      : 'Solo · Blinds 10 / 20'
+      ? '单人'
+      : 'Solo'
+  $('#tableMode').textContent += ' · Blinds ' + blindLabel(g.blinds)
   $('#deskRoom').textContent = room ? tr('Room ' + room.code) : cn() ? '跟老铁开桌' : 'Play with friends'
   drawFeed(g, displayName)
   $('#feed').scrollTop = $('#feed').scrollHeight
@@ -452,7 +490,7 @@ function fresh(team?: number) {
   sessionStorage.removeItem('table')
   me = 0
   close()
-  game = deal(names)
+  game = soloDeal()
   render()
 }
 function wifi() {
@@ -498,7 +536,7 @@ function connect(op: string) {
     if (op === 'join' && !/^[A-Z2-9]{7}$/.test(code))
       return status('Enter the seven-character room code.')
     const session = newPeer()
-    if (op === 'host') session.start()
+    if (op === 'host') session.start(readBlinds())
     else if (op === 'join') {
       connecting = true
       status('Connecting…')
@@ -658,8 +696,10 @@ function lobby() {
       ? ''
       : '<div class="bankFields"><label>Buy-in · ' +
         (cn() ? '筹码' : 'chips') +
-        '<input id="buyIn" type="number" inputmode="numeric" min="20" max="1000000" step="1" value="' +
-        safe(modal.querySelector<HTMLInputElement>('#buyIn')?.value ?? '2500') +
+        '<input id="buyIn" type="number" inputmode="numeric" min="' +
+        room.blinds.big +
+        '" max="1000000" step="1" value="' +
+        safe(modal.querySelector<HTMLInputElement>('#buyIn')?.value ?? startingChips(room.blinds)) +
         '"></label><label>' +
         (cn() ? '每次 €（选填）' : '€ per buy-in') +
         '<input id="cash" inputmode="decimal" placeholder="' +
@@ -690,6 +730,9 @@ function lobby() {
   panel(
     'Room ' + safe(room.code),
     seats +
+      '<p id="roomBlinds">Blinds · ' +
+      blindLabel(room.blinds) +
+      '</p>' +
       info +
       controls +
       (playing && game.bank ? button('ledger', cn() ? '牌桌账本' : 'Table bank') : '') +
@@ -832,14 +875,42 @@ document.onclick = (e) => {
   unlock()
   if (!['sound', 'fold', 'call', 'confirm', 'next'].includes(b.id)) clickSound()
   switch (b.id) {
+    case 'settings':
+      blindSettings(readBlinds())
+      break
+    case 'resetBlinds':
+      blindSettings(defaultBlinds)
+      break
+    case 'saveBlinds': {
+      const blinds = { small: $('#smallBlind').valueAsNumber, big: $('#bigBlind').valueAsNumber }
+      const error = $('#blindError')
+      if (!validBlinds(blinds)) {
+        error.textContent = cn()
+          ? '盲注得是正整数，大盲得比小盲大，最多 1,000,000。'
+          : 'Use whole chips from 1 to 1,000,000. The big blind must exceed the small blind.'
+        break
+      }
+      if (!saveBlinds(blinds)) {
+        error.textContent = cn()
+          ? '保存失败，请检查存储设置。'
+          : 'Could not save. Check your browser storage settings.'
+        break
+      }
+      close()
+      toast((cn() ? '已保存盲注 · ' : 'Blinds saved · ') + blindLabel(blinds))
+      break
+    }
     case 'menu':
       panel(
         'Pocket Kings',
-        '<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>' +
+        '<p>No-limit Texas Hold’em · Blinds ' +
+          blindLabel(game.blinds) +
+          '<br>Play chips only · 30 seconds per turn</p>' +
           button('close2', 'Resume', 'primary') +
           (room?.state && game.bank ? button('ledger', cn() ? '牌桌账本' : 'Table bank') : '') +
           button('solo', room ? 'Leave & play solo' : 'New solo game') +
           button('wifi2', room ? 'Room ' + safe(room.code) : 'Play on Wi-Fi') +
+          button('settings', cn() ? '设置 · 盲注' : 'Settings · Blinds') +
           button('modes', 'Table style · ' + modes[mode].brand) +
           (mode === 'velvet' && !room ? button('roster', 'Choose opponents') : '') +
           button('history', 'Hand history') +
@@ -867,7 +938,13 @@ document.onclick = (e) => {
           (cn()
             ? '轮到你时，往上甩手牌，看到提示后松手就能 Fold。往回拖就取消。'
             : 'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.') +
-          '</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.</p><p>Strongest first<br>' +
+          '</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>' +
+          tr(
+            'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.',
+          )
+            .replace('{sb}', fmt(game.blinds.small))
+            .replace('{bb}', fmt(game.blinds.big)) +
+          '</p><p>Strongest first<br>' +
           [...hands].reverse().join(' · ') +
           '</p>',
       )
@@ -931,7 +1008,11 @@ document.onclick = (e) => {
     }
     case 'lanHost':
     case 'lanJoin':
-      request(b.id === 'lanHost' ? 'host' : 'join', { name: $('#name').value, code: $('#code').value })
+      request(b.id === 'lanHost' ? 'host' : 'join', {
+        name: $('#name').value,
+        code: $('#code').value,
+        blinds: b.id === 'lanHost' ? readBlinds() : undefined,
+      })
       break
     case 'chat':
     case 'roomChat':
@@ -992,8 +1073,10 @@ document.onclick = (e) => {
       const buyIn = Number(modal.querySelector<HTMLInputElement>('#buyIn').value)
       const cash = modal.querySelector<HTMLInputElement>('#cash').value.trim().replace(',', '.') || '0'
       const cents = Math.round(Number(cash) * 100)
-      if (!Number.isInteger(buyIn) || buyIn < 20 || buyIn > 1000000)
-        return toast(cn() ? '筹码必须为整数 20–1,000,000' : 'Enter 20–1,000,000 whole chips')
+      if (!Number.isInteger(buyIn) || buyIn < room.blinds.big || buyIn > 1000000)
+        return toast(
+          (cn() ? '筹码必须为整数 ' : 'Enter whole chips · ') + fmt(room.blinds.big) + '–1,000,000',
+        )
       if (!/^\d+(?:\.\d{1,2})?$/.test(cash) || cents > 100000000)
         return toast(cn() ? '请输入有效欧元金额' : 'Enter a euro amount up to €1,000,000')
       request('start', { buyIn, cents })
@@ -1010,7 +1093,7 @@ document.onclick = (e) => {
       if (room) request('next', { rev: game.rev })
       else if (game.over || !game.players[0].stack) fresh()
       else {
-        game = deal(names, game)
+        game = soloDeal(game)
         render()
       }
       break

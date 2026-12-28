@@ -1,3 +1,4 @@
+import { defaultBlinds, validBlinds } from './blinds.ts'
 import { deal, type Game } from './poker.ts'
 
 export interface Bank {
@@ -14,17 +15,24 @@ interface Account {
   rebuys: number
   bot: boolean
 }
-export function startSession(names: string[], bots: boolean[], buyIn = 2500, cents = 0) {
+export function startSession(
+  names: string[],
+  bots: boolean[],
+  buyIn = 2500,
+  cents = 0,
+  blinds = defaultBlinds,
+) {
   if (
     !Number.isSafeInteger(buyIn) ||
-    buyIn < 20 ||
+    !validBlinds(blinds) ||
+    buyIn < blinds.big ||
     buyIn > 1000000 ||
     !Number.isSafeInteger(cents) ||
     cents < 0 ||
     cents > 100000000
   )
     return
-  const g = deal(names, null, buyIn)
+  const g = deal(names, null, buyIn, blinds)
   g.bank = { buyIn, cents, rebuys: names.map(() => 0), bots: [...bots], retired: [], ending: false }
   return g
 }

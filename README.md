@@ -1,6 +1,6 @@
 # <img src="public/kings.svg" width="48" alt=""> Pocket Kings
 
-Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. Blinds are 10/20 with 2,500 starting chips. Bot banter contains explicit language.
+Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 10/20 with 2,500 starting chips. Bot banter contains explicit language.
 
 In solo Italian Brainrot, use **Menu → Choose opponents** to select one of three lineups with nine player handles. A new solo game rotates lineups. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
@@ -12,6 +12,12 @@ In solo Italian Brainrot, use **Menu → Choose opponents** to select one of thr
 </p>
 
 ![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
+
+## Blind settings
+
+Open **Menu → Settings · Blinds** to set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save blinds** to remember the pair on this device. To restore 10/20, tap **Reset to 10 / 20** and save.
+
+The next solo hand and new rooms you host use these values. Everyone sees the host’s blinds in the lobby. They stay fixed for the session, including after rebuys and host changes. Joining a room leaves your local preferences intact. A new game’s starting stack defaults to 2,500 chips or the big blind, whichever is higher.
 
 ## Play from phones
 

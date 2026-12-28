@@ -139,3 +139,35 @@ for (let n = 0; n < 100; n++) {
   assert(g.history.length > 4)
 }
 console.log('Passed bot fast-forward and remaining human turn checks')
+
+{
+  const blinds = { small: 15, big: 40 }
+  const names = ['A', 'B', 'C']
+  const g = deal(names, null, 2500, blinds)
+  assert.deepEqual(
+    g.history.map((h) => h.amount),
+    [15, 40],
+  )
+  assert.equal(options(g).min, 80)
+  assert(!act(g, 'raise', 79))
+  assert(act(g, 'raise', 100))
+  assert.equal(options(g).min, 160)
+  while (!g.board.length) assert(act(g, 'call'))
+  assert.equal(options(g).min, 40)
+  assert(!act(g, 'raise', 39))
+  assert(act(g, 'raise', 40))
+  while (!g.result) assert(act(g, 'call'))
+  const next = deal(names, g)
+  assert.deepEqual(next.blinds, blinds)
+  assert.equal(next.players[next.sb].bet, 15)
+  assert.equal(next.players[next.bb].bet, 40)
+  assert.equal(deal(names).high, 20)
+  assert.deepEqual(
+    chooseMove(
+      { ...decision, board: [], high: 40, call: 40, min: 80, pool: 55, big: 40, hole: cards('A2 A3') },
+      0.1,
+    ),
+    ['raise', 80],
+  )
+  console.log('Passed custom blind payments, street minimums, bot sizing and rotation')
+}

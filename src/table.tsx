@@ -99,8 +99,8 @@ function Markers({ g, i }: { g: Game; i: number }) {
   return (
     <span class="positions">
       {g.button === i && disc('D', 'Dealer')}
-      {g.sb === i && disc('SB', 'Small blind · 10')}
-      {g.bb === i && disc('BB', 'Big blind · 20')}
+      {g.sb === i && disc('SB', 'Small blind · ' + fmt(g.blinds.small))}
+      {g.bb === i && disc('BB', 'Big blind · ' + fmt(g.blinds.big))}
     </span>
   )
 }

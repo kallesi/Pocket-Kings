@@ -1,3 +1,4 @@
+import { defaultBlinds, type Blinds } from './blinds.ts'
 import type { Bank } from './bank.ts'
 export interface Player {
   name: string
@@ -17,6 +18,7 @@ export interface Action {
   allIn?: boolean
 }
 export interface Game {
+  blinds: Blinds
   bank?: Bank
   players: Player[]
   board: string[]
@@ -105,7 +107,12 @@ function randomIndex(size: number) {
   while (word[0] >= limit)
   return word[0] % size
 }
-export function deal(names: string[], prev: Game | null = null, buyIn = 2500): Game {
+export function deal(
+  names: string[],
+  prev: Game | null = null,
+  buyIn = 2500,
+  blinds: Blinds = prev?.blinds ?? defaultBlinds,
+): Game {
   const deck = [...suits].flatMap((_, i) => [...ranks].map((r) => r + i))
   // Shuffle once, before any seat receives cards. All streets consume this deck.
   for (let i = deck.length - 1; i > 0; i--) {
@@ -119,6 +126,7 @@ export function deal(names: string[], prev: Game | null = null, buyIn = 2500): G
   })
   const g: Game = {
     bank: prev?.bank,
+    blinds,
     turn: -1,
     sb: -1,
     bb: -1,
@@ -129,7 +137,7 @@ export function deal(names: string[], prev: Game | null = null, buyIn = 2500): G
     history: [],
     hand: (prev?.hand || 0) + 1,
     high: 0,
-    min: 20,
+    min: blinds.big,
     rev: (prev?.rev || 0) + 1,
   }
   g.button = prev ? next(g, prev.button, alive) : randomIndex(players.length)
@@ -143,11 +151,11 @@ export function deal(names: string[], prev: Game | null = null, buyIn = 2500): G
       if (alive(player)) player.hole.push(deck.shift())
     }
   }
-  pay(players[sb], 10)
-  pay(players[bb], 20)
+  pay(players[sb], blinds.small)
+  pay(players[bb], blinds.big)
   players[sb].last = 'SB'
   players[bb].last = 'BB'
-  g.high = 20
+  g.high = blinds.big
   for (const i of [sb, bb])
     g.history.push({ i, street: 0, action: players[i].last, amount: players[i].bet })
   advance(g, bb)
@@ -207,7 +215,7 @@ function advance(g: Game, from: number) {
     if (g.board.length === 5) break
     g.board.push(...g.deck.splice(0, g.board.length ? 1 : 3))
     g.high = 0
-    g.min = 20
+    g.min = g.blinds.big
     from = g.button
     for (const p of active) {
       p.bet = 0
@@ -253,7 +261,14 @@ export function chooseMove(
     min,
     max,
     raise,
-  }: ReturnType<typeof options> & { hole: string[]; board: string[]; high: number; pool: number },
+    big = defaultBlinds.big,
+  }: ReturnType<typeof options> & {
+    hole: string[]
+    board: string[]
+    high: number
+    pool: number
+    big?: number
+  },
   roll = Math.random(),
 ): [Move, number?] {
   const [hi, lo] = hole.map(rank).sort((a, b) => b - a)
@@ -266,7 +281,7 @@ export function chooseMove(
     : hand > shared && hand >= 2 && (hand >= 4 || paired)
   const premium = !pre && hand >= 3 && hand > shared
   const decent = pre ? hi === lo || (hi >= 12 && lo >= 9) : paired
-  const facing = high > (pre ? 20 : 0)
+  const facing = high > (pre ? big : 0)
   const price = call / (pool + call)
   // Keep bluffs rare, and reserve re-raises for made hands.
   const aggression = facing
@@ -280,8 +295,11 @@ export function chooseMove(
         : decent
           ? 0.075
           : 0.012
-  const target = Math.max(min, high + Math.min(80, Math.max(20, Math.round(pool / 30) * 10)))
-  if (raise && roll < aggression && target < max && high < 100) return ['raise', target]
+  const target = Math.max(
+    min,
+    high + Math.min(4 * big, Math.max(big, Math.round((Math.round(pool / (1.5 * big)) * big) / 2))),
+  )
+  if (raise && roll < aggression && target < max && high < 5 * big) return ['raise', target]
   if (!call) return ['call']
   const base = premium ? 1 : strong ? 0.94 : decent ? 0.8 : pre ? 0.35 + hi / 38 : 0.16 + hi / 50
   const pressure = price * (facing ? 1.35 : 0.65) + (call > max * 0.35 ? 0.18 : 0)
@@ -293,6 +311,7 @@ export function bot(g: Game) {
     board: g.board,
     high: g.high,
     pool: pot(g),
+    big: g.blinds.big,
     ...options(g),
   })
   return act(g, ...move)

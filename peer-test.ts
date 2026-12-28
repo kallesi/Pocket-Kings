@@ -41,7 +41,8 @@ for (const finish of [false, true]) {
   })
   const [a, b, c] = players
   try {
-    a.start()
+    const stakes = { small: 15, big: 40 }
+    a.start(stakes)
     connect(a, b)
     connect(a, c)
     // Establish the backup link directly (skip SDP on this in-memory transport).
@@ -53,12 +54,18 @@ for (const finish of [false, true]) {
     c.attach({ listen: (fn) => (right.recv = fn), send: (m) => queue.push(() => left.recv(m)) }, b.id)
     flush()
     assert(a.ready)
-    b.send('start')
+    assert.deepEqual(b.view.blinds, stakes)
+    b.send('start', { blinds: { small: 1, big: 2 } })
     flush()
     assert(!a.game)
     a.send('start')
     flush()
     for (const p of players) {
+      assert.deepEqual(p.view.state.blinds, stakes)
+      assert.deepEqual(
+        p.view.state.history.map((h) => h.amount),
+        [15, 40],
+      )
       assert(!('deck' in p.view.state))
       assert.equal(p.view.state.players.flatMap((s) => s.hole).filter(Boolean).length, 2)
     }
@@ -87,6 +94,11 @@ for (const finish of [false, true]) {
       flush()
       assert.equal(c.game.hand, 2)
     }
+    assert.deepEqual(c.game.blinds, stakes)
+    assert.deepEqual(
+      c.game.history.slice(0, 2).map((h) => h.amount),
+      [15, 40],
+    )
     c.lost(b.id)
     flush()
     assert(c.host)

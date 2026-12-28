@@ -1,4 +1,5 @@
 import { startSession, nextSessionHand, endSession, rebuy, replaceSeat } from './bank.ts'
+import { defaultBlinds, validBlinds, type Blinds } from './blinds.ts'
 import { Links } from './links.ts'
 import { finishBotHand, deal, act, options, bot } from './poker.ts'
 
@@ -31,6 +32,7 @@ function privateView(game: Game, index: number) {
 import type { Game, Move } from './poker.ts'
 import type { Link } from './links.ts'
 export interface Command {
+  blinds?: Blinds
   buyIn?: number
   cents?: number
   hand?: number
@@ -41,6 +43,7 @@ export interface Command {
   rev?: number
 }
 export interface TableView {
+  blinds: Blinds
   token?: string
   addresses?: string[]
   state: Omit<Game, 'deck'>
@@ -55,6 +58,7 @@ export interface TableView {
   peer: boolean
 }
 export class PeerTable {
+  blinds: Blinds = defaultBlinds
   id: string
   name: string
   leader: string
@@ -97,7 +101,9 @@ export class PeerTable {
   get me() {
     return this.seats.findIndex((s) => s.id === this.id)
   }
-  start() {
+  start(blinds = defaultBlinds) {
+    if (!validBlinds(blinds)) return
+    this.blinds = { ...blinds }
     this.leader = this.id
     this.seats = [{ id: this.id, name: this.name || 'Player 1' }]
     this.advertise()
@@ -232,6 +238,8 @@ export class PeerTable {
     if (!Array.isArray(msg.seats) || msg.seats.length > 4 || !msg.seats.some((s) => s.id === this.id))
       return
     if (!Array.isArray(msg.messages) || msg.messages.length > 40) return
+    if (!validBlinds(msg.blinds) || (msg.state && !validBlinds(msg.state.blinds))) return
+    this.blinds = msg.blinds
     this.seats = msg.seats
     this.code = msg.code
     this.messages = msg.messages
@@ -264,6 +272,7 @@ export class PeerTable {
     const base = {
       op: 'sync',
       peer: true,
+      blinds: this.blinds,
       leader: this.leader,
       code: this.code,
       seats: this.seats,
@@ -322,6 +331,7 @@ export class PeerTable {
             this.seats.map((s) => !s.id),
             buyIn,
             cents,
+            this.blinds,
           )
       if (!next) return
       this.game = next

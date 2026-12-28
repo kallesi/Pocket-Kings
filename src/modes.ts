@@ -280,8 +280,8 @@ const zh = new Map(
     'Mesh connection failed. Check Wi-Fi isolation.': '直连失败，检查 Wi-Fi 是否开启了设备隔离。',
     'Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.':
       '手里两张，桌上五张，凑出最牛的五张。没人下注就能 Check，跟注选 Call，下注选 Bet，加注选 Raise，不想跟就 Fold。',
-    'The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.':
-      'Dealer（D）每把轮换。SB 出 10，BB 出 20。俩人玩儿时 Dealer 兼 SB。超时自动 Check 或 Fold。每把都重新洗牌，电脑玩家只能看自己的牌和公开信息。',
+    'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.':
+      'Dealer（D）每把轮换。SB 出 {sb}，BB 出 {bb}。俩人玩儿时 Dealer 兼 SB。超时自动 Check 或 Fold。每把都重新洗牌，电脑玩家只能看自己的牌和公开信息。',
     'Strongest first': '牌型从大到小',
     'Local server': '本地服务器',
     'Reconnecting…': '正在重连…',

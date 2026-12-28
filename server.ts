@@ -1,4 +1,5 @@
 import { startSession, nextSessionHand, endSession, rebuy } from './src/bank.ts'
+import { defaultBlinds, validBlinds, type Blinds } from './src/blinds.ts'
 import http from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { randomUUID, randomInt } from 'node:crypto'
@@ -7,6 +8,7 @@ import { finishBotHand, act, options, bot } from './src/poker.ts'
 import type { Game } from './src/poker.ts'
 import type { Command } from './src/peer-table.ts'
 interface Room {
+  blinds: Blinds
   tokens: string[]
   names: string[]
   messages: { id: string; text: string; name: string }[]
@@ -49,7 +51,9 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
   if (b.op === 'host') {
     do code = String(randomInt(1000, 10000))
     while (rooms.has(code))
-    r = { tokens: [], names: [], messages: [] }
+    const blinds = b.blinds ?? defaultBlinds
+    if (!validBlinds(blinds)) return { error: 'Invalid blinds' }
+    r = { tokens: [], names: [], messages: [], blinds }
     rooms.set(code, r)
   }
   if (!r) return { error: 'Table unavailable' }
@@ -91,6 +95,7 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
       r.tokens.map((t) => t === null),
       b.buyIn,
       b.cents,
+      r.blinds,
     )
     if (!r.g) return { error: 'Invalid buy-in' }
     schedule(r)
@@ -122,6 +127,7 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
     code,
     me,
     messages: r.messages,
+    blinds: r.blinds,
     bots: r.tokens.map((t) => t === null),
     token: r.tokens[me],
     names: r.names,
