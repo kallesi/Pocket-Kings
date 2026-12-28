@@ -356,3 +356,5 @@ dialog button.roster{line-height:1.55;color:#ffe4a0}
 .account b{font:22px/1.1 Bar;text-align:right;font-variant-numeric:tabular-nums}
 .account .gain{color:#7dffdc}.account .loss{color:#ff8a9e}
 #controls:has(#rebuy) button{font-size:clamp(15px,4.6cqw,26px)}
+
+#blindError{color:#ffabb5}#blindError:empty{display:none}
