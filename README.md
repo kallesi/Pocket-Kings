@@ -8,6 +8,8 @@ At showdown, each remaining hand is revealed clockwise with its rank. Tap **Skip
 
 Choose **Play Solo** to deal the first hand. **Menu → Main Menu** pauses solo play. **Resume Game** continues the hand while the app stays open. **Restart Game** asks for confirmation before resetting all solo stacks and dealing again. Your saved settings carry over.
 
+Use **Settings → Solo bots** to choose 1–9 opponents. Three is the default. Changes apply when starting or restarting a game. **Local Multiplayer** supports up to nine human players and up to nine bots, with ten seats in total. Tables with five or more seats use compact opponent panels.
+
 In solo Italian Brainrot, use **Menu → Choose opponents** to select one of three lineups with nine player handles. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
 ## Screenshots
@@ -77,7 +79,7 @@ npm start
 Open the printed LAN address on each phone on the same Wi-Fi. Allow the computer’s firewall to accept local connections on port 3000 if necessary. Internet access isn't needed once the files and Node are on the host.
 
 1. Tap **Local Multiplayer**, choose **Use local Node server**, enter a nickname and choose **Host table**.
-2. Friends choose **Use local Node server** and **Join** with the four-digit code. The host can add or remove bots before dealing. Each table seats two to four players including bots.
+2. Friends choose **Use local Node server** and **Join** with the four-digit code. The host can add or remove bots before dealing. The same ten-seat limit applies.
 3. The host selects **Deal cards** and starts subsequent hands. Keep the computer awake. A tab reload can resume a seat. Disconnects use the turn timer. Leaving does not transfer host control.
 
 Rooms are held in memory until server shutdown or an hour of inactivity. Use on a trusted network only. The local service uses HTTP and has no account authentication. Do not expose it directly to the internet.

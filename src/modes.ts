@@ -31,7 +31,17 @@ export const modes: Record<
     title: '东北大乱斗',
     sub: 'Harbin nights · Northeastern Chinese banter',
     brand: '东北大乱斗',
-    names: ['冻梨哥', '铁岭彪哥', '锅包肉姐', '老冰棍儿'],
+    names: [
+      '冻梨哥',
+      '铁岭彪哥',
+      '锅包肉姐',
+      '老冰棍儿',
+      '大碴子',
+      '雪王叔',
+      '铁锅妹',
+      '大葱哥',
+      '小烧烤',
+    ],
     quick: ['老铁，稳住！', '你瞅啥？', '贼拉牛！'],
     lines: {
       Fold: [
@@ -104,7 +114,17 @@ export const modes: Record<
     title: 'Bompton After Dark',
     sub: 'Chrome, palm trees & parking-lot beef',
     brand: 'Bompton',
-    names: ['Lil Chrome', 'Big Rims', 'DJ Fold', 'Pops'],
+    names: [
+      'Lil Chrome',
+      'Big Rims',
+      'DJ Fold',
+      'Pops',
+      'Dub',
+      'Miss Cash',
+      'Lil Dice',
+      'Big Stack',
+      'Lucky Lou',
+    ],
     quick: ['Say less', 'Run it back', 'You wildin’'],
     hits: [
       'ALL GAS!',

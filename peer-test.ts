@@ -174,3 +174,47 @@ console.log(
   }
   console.log('Passed peer bank permissions, duplicate taps, host migration and final lock')
 }
+
+{
+  const peers = Array.from({ length: 9 }, (_, i) => {
+    const peer = new PeerTable(
+      'Seat ' + (i + 1),
+      () => {},
+      () => {},
+    )
+    peer.transport.code = async () => {}
+    peer.transport.exchange = () => new Promise(() => {})
+    return peer
+  })
+  const host = peers[0]
+  try {
+    host.start()
+    for (const guest of peers.slice(1)) connect(host, guest)
+    for (let i = 1; i < peers.length; i++)
+      for (let j = i + 1; j < peers.length; j++) {
+        const left = peers[i],
+          right = peers[j]
+        let a: (msg: object) => void, b: (msg: object) => void
+        left.attach({ listen: (fn) => (a = fn), send: (m) => queue.push(() => b(m)) }, right.id)
+        right.attach({ listen: (fn) => (b = fn), send: (m) => queue.push(() => a(m)) }, left.id)
+        flush()
+      }
+    assert(host.ready)
+    host.send('start')
+    flush()
+    for (const peer of peers) {
+      assert.equal(peer.game.players.length, 9)
+      if (!peer.host) assert.equal(peer.game.players.flatMap((p) => p.hole).filter(Boolean).length, 2)
+    }
+    while (!host.game.result) {
+      const turn = host.game.turn
+      peers[turn].send('play', { type: 'call', rev: host.game.rev })
+      flush()
+    }
+    assert(peers.every((p) => p.game.result && p.game.board.length === 5))
+  } finally {
+    peers.forEach((p) => p.destroy())
+    queue.length = 0
+  }
+  console.log('Passed nine-player peer table and private deal through showdown')
+}

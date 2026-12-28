@@ -1,3 +1,4 @@
+import { maxHumans, maxSeats, nextBotName } from './src/seats.ts'
 import { startSession, nextSessionHand, endSession, rebuy } from './src/bank.ts'
 import { defaultBlinds, validBlinds, type Blinds } from './src/blinds.ts'
 import http from 'node:http'
@@ -59,7 +60,8 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
   if (!r) return { error: 'Table unavailable' }
   let me = typeof b.token === 'string' ? r.tokens.indexOf(b.token) : -1
   if (['host', 'join'].includes(b.op)) {
-    if (r.g || r.names.length >= 4) return { error: 'Table full or already started' }
+    if (r.g || r.names.length >= maxSeats || r.tokens.filter(Boolean).length >= maxHumans)
+      return { error: 'Table full or already started' }
     me = r.names.length
     r.tokens.push(randomUUID())
     r.names.push(
@@ -78,8 +80,8 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
   }
   const g = r.g
   if (!g && !me && b.op === 'setBlinds' && validBlinds(b.blinds)) r.blinds = b.blinds
-  if (!g && !me && b.op === 'addBot' && r.names.length < 4) {
-    const nick = ['Goblin', 'Gigachad', 'Doomer'].find((n) => !r.names.includes(n)) || 'Bot'
+  if (!g && !me && b.op === 'addBot' && r.names.length < maxSeats) {
+    const nick = nextBotName(r.names)
     r.names.push(nick)
     r.tokens.push(null)
   }

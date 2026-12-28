@@ -128,7 +128,7 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
     <div
       class={'seat s' + pos + (v.fold ? ' fold' : '') + (i === g.turn ? ' active' : '')}
       data-player={i}
-      style={{ '--portrait': 'url(' + art + '.webp)' }}
+      style={{ order: offset, '--portrait': 'url(' + art + '.webp)' }}
     >
       <div
         class="face"
@@ -139,7 +139,7 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
         <Markers g={g} i={i} />
       </div>
       <div class="tag">
-        {t.displayName(i)}
+        <span class="seatName">{t.displayName(i)}</span>
         {t.bots?.[i] && <small> BOT</small>}
         <Balance unit={g.bank?.buyIn} chips={v.stack} />
       </div>
@@ -314,6 +314,10 @@ export function drawTable(t: TableProps) {
   const watching = summary && !p.fold
   const net = watching ? handNet(g, me) : 0
   render(watching ? <Showdown key={g.hand} table={t} summary={summary} /> : null, root('showdown'))
+  const seats = root('seats')
+  seats.classList.toggle('crowd', g.players.length > 4)
+  seats.style.setProperty('--cols', g.players.length === 5 ? '2' : '3')
+  seats.style.setProperty('--rows', g.players.length > 7 ? '3' : '2')
   const latest: Action[] = []
   for (const event of g.history) latest[event.i] = event
   render(
@@ -322,7 +326,7 @@ export function drawTable(t: TableProps) {
         i === me ? null : <Seat key={g.hand + '-' + i} table={t} i={i} entry={latest[i]} />,
       )}
     </>,
-    root('seats'),
+    seats,
   )
   render(
     <>

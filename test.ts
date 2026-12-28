@@ -56,10 +56,13 @@ assert.deepEqual(
   g.players.map((_, i) => handNet(g, i)),
   [0, 0, 0],
 )
-for (let n = 2; n <= 4; n++) {
+for (let n = 2; n <= 10; n++) {
   let prev = null
   for (let k = 0; k < 500; k++) {
-    const game = deal(['A', 'B', 'C', 'D'].slice(0, n), prev)
+    const game = deal(
+      Array.from({ length: n }, (_, i) => String(i)),
+      prev,
+    )
     let steps = 0
     while (!game.result) {
       assert(++steps < 200)
@@ -76,7 +79,7 @@ for (let n = 2; n <= 4; n++) {
     prev = game.over ? null : game
   }
 }
-console.log('Passed hand rankings, side pots, ties and 1500 hands')
+console.log('Passed hand rankings, side pots, ties and 4500 hands at 2–10 seats')
 const round = deal(['A', 'B', 'C'])
 assert(act(round, 'raise', 60))
 assert(act(round, 'call'))

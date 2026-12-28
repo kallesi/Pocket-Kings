@@ -1,3 +1,4 @@
+import { botNames, maxBots, maxSeats } from './seats.ts'
 import {
   readBlinds,
   saveBlinds,
@@ -64,23 +65,56 @@ function lineupCards() {
     .join('')
 }
 function chooseLineup() {
-  panel('Italian Brainrot', '<p>Pick three opponents to start a new solo game.</p>' + lineupCards())
+  panel(
+    'Italian Brainrot',
+    '<p>Choose the first opponents for a new solo game. Larger tables use the next lineups too.</p>' +
+      lineupCards(),
+  )
 }
-const portrait = (i: number) => (i + 3) % 4
+function characterIndex(i: number) {
+  if (room?.state && room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
+  const start = mode === 'velvet' && !room?.state ? lineup * 3 : 0
+  return (start + i + maxBots - 1) % maxBots
+}
+const portrait = (i: number) => characterIndex(i) % 4
 function displayName(i: number) {
   if (i === me) return 'You'
   const p = game.players[i]
   if (room?.state && !room.bots[i]) return p.name
-  if (mode === 'velvet' && !room?.state) return lineups[lineup][i - 1]
-  return modes[mode].names?.[portrait(i)] || p.name
+  return modes[mode].names?.[characterIndex(i)] || p.name
 }
 const hit = (i: number, fallback: string) => modes[mode].hits?.[i] ?? fallback
-const names = ['You', 'Goblin', 'Gigachad', 'Doomer']
+const savedBots = Number(localStorage.soloBots)
+let soloBots = Number.isInteger(savedBots) && savedBots >= 1 && savedBots <= maxBots ? savedBots : 3
+function botSelector() {
+  const choices = botNames
+    .map(
+      (_, i) =>
+        '<option value="' +
+        (i + 1) +
+        '"' +
+        (i + 1 === soloBots ? ' selected' : '') +
+        '>' +
+        (i + 1) +
+        '</option>',
+    )
+    .join('')
+  return (
+    '<label class="soloCount">Solo bots<select id="soloBots">' +
+    choices +
+    '</select></label><small id="countHint"></small>'
+  )
+}
+function countHint() {
+  $('#countHint').textContent =
+    game && game.players.length !== soloBots + 1 ? 'Restart Game to use this table size.' : ''
+}
 const blindLabel = ({ small, big }: Blinds) => fmt(small) + ' / ' + fmt(big)
 const startingChips = ({ big }: Blinds) => Math.max(defaultBuyIn, big)
 function soloDeal(previous?: ReturnType<typeof deal>) {
   const blinds = readBlinds()
-  return deal(names, previous, startingChips(blinds), blinds)
+  const count = previous ? previous.players.length - 1 : soloBots
+  return deal(['You', ...botNames.slice(0, count)], previous, startingChips(blinds), blinds)
 }
 let game: ReturnType<typeof soloDeal>,
   me = 0,
@@ -137,7 +171,7 @@ function render(repaint = false) {
     portrait,
     blocked: !!room?.state && (!isHost() || room.ready === false),
     linking: !!room?.state && room.ready === false && isHost(),
-    character: (i) => (room?.state ? modes.velvet.names[portrait(i)] : lineups[lineup][i - 1]),
+    character: (i) => modes.velvet.names[characterIndex(i)],
   })
   if (done?.[me] && !g.show && !repaint) {
     impact(hit(7, 'W') + ' +' + fmt(done[me]), true)
@@ -344,6 +378,7 @@ function settingsPanel(blinds: Blinds) {
   const options =
     '<div id="preferences">' +
     button('settingsSound', soundLabel()) +
+    (!room?.state ? botSelector() : '') +
     section('Table style', modes[mode].title, modeCards()) +
     (mode === 'velvet' && !room?.state
       ? section('Choose opponents', 'Lineup ' + (lineup + 1), lineupCards())
@@ -361,6 +396,15 @@ function settingsPanel(blinds: Blinds) {
       button('saveBlinds', 'Save blinds', 'primary') +
       button('resetBlinds', 'Reset to ' + blindLabel(defaultBlinds)),
   )
+  const selector = modal.querySelector<HTMLSelectElement>('#soloBots')
+  if (selector) {
+    countHint()
+    selector.onchange = () => {
+      soloBots = Number(selector.value)
+      localStorage.soloBots = selector.value
+      countHint()
+    }
+  }
 }
 function raise() {
   const o = options(game),
@@ -743,7 +787,7 @@ function lobby() {
     .map(
       (n, i) =>
         '<div class="playerLine"><span>' +
-        safe(room.bots[i] && modes[mode].names ? modes[mode].names[portrait(i)] : n) +
+        safe(room.bots[i] ? modes[mode].names[room.bots.slice(0, i).filter(Boolean).length] : n) +
         '</span><b>' +
         (room.bots[i] ? 'BOT' : i === (room.hostIndex ?? 0) ? 'HOST' : '') +
         (i === room.me ? ' · YOU' : '') +
@@ -772,7 +816,7 @@ function lobby() {
         '" value="' +
         safe(modal.querySelector<HTMLInputElement>('#cash')?.value ?? '') +
         '"></label></div><div class="row">' +
-        button('addBot', '+ Add bot', '', room.names.length === 4) +
+        button('addBot', '+ Add bot', '', room.names.length >= maxSeats) +
         button('removeBot', 'Remove bot', '', !room.bots.includes(true)) +
         '</div>' +
         button(
@@ -794,8 +838,12 @@ function lobby() {
       : ''
   panel(
     'Room ' + safe(room.code),
-    seats +
-      '<p id="roomBlinds">Blinds · ' +
+    '<div class="rosterList">' +
+      seats +
+      '</div>' +
+      '<p id="roomBlinds">' +
+      room.names.length +
+      ' seated · Blinds · ' +
       blindLabel(room.blinds) +
       '</p>' +
       info +

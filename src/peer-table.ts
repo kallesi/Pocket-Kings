@@ -1,3 +1,4 @@
+import { maxHumans, maxSeats, nextBotName } from './seats.ts'
 import { startSession, nextSessionHand, endSession, rebuy, replaceSeat } from './bank.ts'
 import { defaultBlinds, validBlinds, type Blinds } from './blinds.ts'
 import { Links } from './links.ts'
@@ -162,14 +163,15 @@ export class PeerTable {
         if (this.seats.some((s) => s.id === msg.id)) return
         const slot = this.seats.findIndex((s) => !s.id)
         if (
+          this.seats.filter((s) => s.id).length >= maxHumans ||
           this.game?.bank?.ending ||
           (this.game && !this.game.result) ||
-          (this.seats.length === 4 && slot < 0)
+          (this.seats.length >= maxSeats && slot < 0)
         ) {
           link.send({ error: 'Table full or hand in progress. Try between hands.' })
           return
         }
-        const i = this.game || this.seats.length === 4 ? slot : this.seats.length
+        const i = this.game || this.seats.length >= maxSeats ? slot : this.seats.length
         if (i < 0) {
           link.send({ error: 'No open seats.' })
           return
@@ -235,7 +237,12 @@ export class PeerTable {
       return
     }
     if (msg.op !== 'sync') return
-    if (!Array.isArray(msg.seats) || msg.seats.length > 4 || !msg.seats.some((s) => s.id === this.id))
+    if (
+      !Array.isArray(msg.seats) ||
+      msg.seats.length > maxSeats ||
+      msg.seats.filter((s) => s.id).length > maxHumans ||
+      !msg.seats.some((s) => s.id === this.id)
+    )
       return
     if (!Array.isArray(msg.messages) || msg.messages.length > 40) return
     if (!validBlinds(msg.blinds) || (msg.state && !validBlinds(msg.state.blinds))) return
@@ -317,8 +324,8 @@ export class PeerTable {
       return this.publish()
     }
     if (op === 'endSession' && endSession(g, hand)) return this.publish()
-    if (!g && op === 'addBot' && this.seats.length < 4) {
-      const name = ['Goblin', 'Gigachad', 'Doomer'].find((n) => !this.names.includes(n)) || 'Bot'
+    if (!g && op === 'addBot' && this.seats.length < maxSeats) {
+      const name = nextBotName(this.names)
       this.seats.push({ id: null, name })
     } else if (!g && op === 'removeBot') {
       const at = this.seats.map((s) => !s.id).lastIndexOf(true)
