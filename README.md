@@ -4,7 +4,7 @@ Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-f
 
 ## Play from phones
 
-Open [Velvet Aces](https://kallesi.github.io/Velvet-Aces/) on each device. Use **Menu → Table style** to pick Velvet Aces, 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.
+Open [Velvet Aces](https://kallesi.github.io/Velvet-Aces/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.
 
 1. Connect the phones to the same Wi-Fi and tap the Wi-Fi icon. One player selects **Host on this device**. Share the seven-character room code privately. Friends enter it and select **Join**.
 2. With no internet, launch the previously cached PWA. Choose **Create offline invite** on the host. Send the entire invitation privately to one friend, for example via AirDrop in a note. They choose **Pair with an invite**, paste it and return the generated reply. The host pastes the reply and taps **Connect**. Repeat for each friend.

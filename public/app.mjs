@@ -21,11 +21,12 @@ function setMode(){
 function modePicker(){
  panel('Table style',Object.entries(modes).map(([id,m])=>button('mode-'+id,m.title+'<small>'+m.sub+'</small>','modeCard '+id+(mode===id?' chosen':''))).join('')+'<p>Changes the art and banter on this device. Same cards, same rules.</p>')
 }
+const portrait=i=>(i+3)%4
 function displayName(i){
  if(i===me)return cn()?'你':'You'
  const p=game.players[i]
  if(room&&!room.bots[i])return p.name
- return modes[mode].names?.[(i+2)%3]||p.name
+ return modes[mode].names?.[portrait(i)]||p.name
 }
 const hit=(i,fallback)=>modes[mode].hits?.[i]??fallback
 const names=['You','Goblin','Gigachad','Doomer']
@@ -86,7 +87,7 @@ function render(repaint=false){
   if(i===me)return
   const offset=(i-me+g.players.length)%g.players.length
   const pos=g.players.length===2?2:g.players.length===3&&offset===2?3:offset
-  const avatar=room?.bots[i]?Math.max(0,names.indexOf(v.name)-1):(i+3)%4
+  const avatar=portrait(i)
   const sel='[data-player="'+i+'"]'
   let seat=$(sel)
   if(!seat){
@@ -142,14 +143,14 @@ function play(type,n){
  if(act(game,type,n)){render();reactionFX(me)}
 }
 const banter={
- Fold:['fuck this hand','strategic bullshit','it’s so fucking over'],
- Call:['shit, there goes rent','nice bluff, jackass','fuck it, I call'],
- Check:['free shit? yes pls','scared? like hell','my hand is ass'],
- Raise:['fuck your budget','pay the damn tax','double down on stupid'],
- Bet:['eat shit, spreadsheet','big chip energy, bitch','fuck it, we ball'],
- 'All in':['fuck it. rent’s due.','balls of fucking steel','bye bye, shitcoins'],
- Win:['holy shit, food!','easy fucking game','we’re so fucking back'],
- Lose:['rigged as shit','what the actual fuck','goddamn river']
+ Fold:['ciao, shit cards','tick tock, fuck off','claws off this crap','pear pressure!'],
+ Call:['vroom vroom, I call','ding ding, bullshit','callamari!','coo coo, I call'],
+ Check:['just floatin’','snooze, bitch','park the dozer','free seeds?'],
+ Raise:['full throttalino!','time’s up, cazzo!','bulldozissimo!','pearmageddon!'],
+ Bet:['gas ain’t free','rent’s due, ding dong','pinch a chip','coo coo, pay up'],
+ 'All in':['fuck it, no brakes','alarmageddon!','all claws in!','bet the orchard!'],
+ Win:['orca porca!','ding ding, paid!','lobster mobster!','pearfection!'],
+ Lose:['sunk my damn ski','who broke time?!','boiled alive, fuck','fucking fruit salad']
 }
 function reactionFX(i){
  const entry=game.history?.at(-1)
@@ -176,7 +177,7 @@ function react(i){
  if(i==null||i<0||i===me||room&&!room.bots[i])return
  const seat=$('[data-player="'+i+'"]')
  if(!seat)return
- const p=game.players[i],idx=Math.max(0,names.indexOf(p.name)-1)
+ const p=game.players[i],idx=portrait(i)
  const key=game.result?.[i]?'Win':p.fold?'Fold':game.result?'Lose':p.last||game.history?.at(-1)?.action||'Check'
  const bubble=document.createElement('div')
  bubble.className='quip'
@@ -380,7 +381,7 @@ async function pair(op){
  }catch(e){status(e.message==='No local connection'?'No local connection. Check your browser and Wi-Fi settings.':'Invalid or expired pairing text. Create a fresh invitation.')}
 }
 function lobby(){
- const seats=room.names.map((n,i)=>'<div class="playerLine"><span>'+safe(room.bots[i]&&modes[mode].names?modes[mode].names[(i+2)%3]:n)+'</span><b>'+(room.bots[i]?(cn()?'电脑':'BOT'):i===(room.hostIndex??0)?(cn()?'房主':'HOST'):'')+(i===me?(cn()?' · 你':' · YOU'):'')+'</b></div>').join('')
+ const seats=room.names.map((n,i)=>'<div class="playerLine"><span>'+safe(room.bots[i]&&modes[mode].names?modes[mode].names[portrait(i)]:n)+'</span><b>'+(room.bots[i]?(cn()?'电脑':'BOT'):i===(room.hostIndex??0)?(cn()?'房主':'HOST'):'')+(i===me?(cn()?' · 你':' · YOU'):'')+'</b></div>').join('')
  const host=isHost(),playing=!!room.state
  const controls=!host||playing?'':('<div class="row">'+button('addBot','+ Add bot','',room.names.length===4)+button('removeBot','Remove bot','',!room.bots.includes(true))+'</div>'+button('start',room.ready===false?'Linking players…':'Deal cards','primary',room.names.length<2||room.ready===false))
  const info=room.peer?(host?'<p id="error">'+safe(signalStatus||'Share your room code. Keep this tab open.')+'</p>':'<p>Direct connection · '+(playing?'Chat stays at this table.':'Waiting for host to deal.')+'</p>'):'<p>'+safe(room.addresses.join(' '))+'</p>'

@@ -1,8 +1,8 @@
 export const modes={
- velvet:{title:'Velvet Aces',sub:'The original purple madhouse',brand:'Velvet Aces',quick:['Nice hand','All luck','Run it back']},
+ velvet:{title:'Italian Brainrot',sub:'Orcaschi, Tic Tac Totto & Crustadozer',brand:'Velvet Aces',names:['Orcaschi','Tic Tac Totto','Crustadozer','Peraccione'],quick:['Mamma mia','Brrravo','Run it back']},
  dongbei:{
   title:'东北大乱斗',sub:'哈尔滨 · 冻梨、锅包肉、整点儿大的',brand:'东北大乱斗',
-  names:['冻梨哥','铁岭彪哥','锅包肉王'],quick:['老铁，稳住！','你瞅啥？','贼拉牛！'],
+  names:['冻梨哥','铁岭彪哥','锅包肉姐','老冰棍儿'],quick:['老铁，稳住！','你瞅啥？','贼拉牛！'],
   hits:['全押！咋地！','整一把！','哎呀妈呀！','拉倒吧！','妥了！','完犊子了','凉透了','真带劲'],
   lines:{
    Fold:['拉倒吧，啥破牌！','这牌忒磕碜了','不扯了，烤串去','这把指定白给','俺先猫一会儿','哎呀，整岔劈了'],
@@ -17,7 +17,7 @@ export const modes={
  },
  bompton:{
   title:'Bompton After Dark',sub:'Chrome, palm trees & parking-lot beef',brand:'Bompton',
-  names:['Lil Chrome','Big Rims','DJ Fold'],quick:['Say less','Run it back','You wildin’'],
+  names:['Lil Chrome','Big Rims','DJ Fold','Pops'],quick:['Say less','Run it back','You wildin’'],
   hits:['ALL GAS!','RUN IT UP','YO, CHILL!','I’M GOOD','LOCKED IN','GOT SMOKED','I’M OUT','BIG W'],
   lines:{
    Fold:['Nah, I’m straight','Man, hell nah','Y’all got that','I’m out, fool','These cards dusty','I’m takin’ the 105'],

@@ -23,7 +23,7 @@ main{width:min(100%,130dvh,1250px);margin:auto;position:relative;flex:1;containe
 .seat,#pool,#board,#hero,#street,#hand,#info,#controls{position:absolute;left:50%;transform:translate(-50%,-50%)}
 .seat{top:11%;font-size:clamp(12px,1.84cqh,18px);width:15.5em;pointer-events:none}
 .s1,.s3{top:33%;left:14%}.s3{left:86%}
-.face{margin:auto;width:10.4cqh;aspect-ratio:1;border-radius:50%;background:url(faces.png) var(--x) var(--y)/200% 200%;border:3px solid #ffd379;box-shadow:0 0 0 3px #753312,0 0 0 4px #f8b545,0 4px 14px black}
+.face{margin:auto;width:10.4cqh;aspect-ratio:1;border-radius:50%;background:url(brainrot.webp) var(--x) var(--y)/200% 200%;border:3px solid #ffd379;box-shadow:0 0 0 3px #753312,0 0 0 4px #f8b545,0 4px 14px black}
 .active .face{box-shadow:0 0 0 4px #41ffba,0 0 30px #43ffb7;animation:pulse 1s infinite alternate}
 .tag{position:relative;margin:-1cqh auto 0;background:linear-gradient(#331836,#130b1b);border:1.5px solid #df9946;box-shadow:0 4px 8px #17062099;border-radius:.9em;width:max-content;min-width:7em;padding:.2em .8em .32em;line-height:1.32}
 .gold,.tag b{color:#ffd473}.tag b{display:block;font-size:1.06em}
@@ -268,11 +268,11 @@ body[data-mode=bompton]{background-image:linear-gradient(#06072270,transparent 3
 [data-mode=bompton] .brand{font-style:italic;background-image:linear-gradient(white 25%,#61ecff 48%,#3b1654 52%,#ff7bde 73%,white);filter:drop-shadow(0 1px 5px #ff42b5)}
 [data-mode=bompton] .tag,[data-mode=bompton] #hand{border-color:#5bf4fe;background:linear-gradient(#271a58,#0a092b)}
 [data-mode=bompton] .quip{color:#1d124d;border-color:#12e4fe;background:#cef6ff}
-body:not([data-mode=velvet]) .quip{white-space:normal;width:max-content;max-width:min(160px,30cqw);font-size:clamp(11px,1.8cqh,16px)}
+.seat .quip{white-space:normal;width:max-content;max-width:min(160px,30cqw);font-size:clamp(11px,1.8cqh,16px)}
 @media(max-aspect-ratio:1/1){
- body:not([data-mode=velvet]) .s2 .quip{left:135%;top:20%}
- body:not([data-mode=velvet]) .s1 .quip{left:57%}
- body:not([data-mode=velvet]) .s3 .quip{left:43%}
+ .s2 .quip{left:135%;top:20%}
+ .s1 .quip{left:57%}
+ .s3 .quip{left:43%}
 }
 @media(max-aspect-ratio:1/1){
  body[data-mode=dongbei]{background-color:#30000a;background-image:linear-gradient(#16000466,transparent 11%,#41000c 39%,#170006 91%),url(dongbei.webp)}
@@ -288,3 +288,6 @@ aside .compose input{font-size:16px;padding:12px 9px}
  #controls{top:94.5%;height:8cqh}
  #info{top:85.5%}
 }
+
+[data-mode=dongbei] .face{background-image:url(dongbei-cast.webp)}
+[data-mode=bompton] .face{background-image:url(bompton-cast.webp)}
