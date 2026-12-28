@@ -561,37 +561,30 @@ dialog:not(.sizing):has(#roomBlinds)>#start{margin-bottom:14px!important}
  #preferences .scope{font-size:12px}
 }
 
-/* Casino Royale */
-.noir{--art:url(noir.webp)}
-#preferences .modeCard.noir{background-position:center,center 32%;font-family:Georgia,serif!important;letter-spacing:.04em}
-body[data-mode=noir]{background:linear-gradient(#05101c38,#03101cb8),url(noir.webp) center top/cover no-repeat #040d17}
-body[data-mode=noir].atHome{background:#020811 url(noir.webp) center top/cover no-repeat}
-[data-mode=noir] #home{background:linear-gradient(transparent 8%,#020c1b33 28%,#01081199 58%,#01070fd6)}
-[data-mode=noir] :is(#home h1,.brand){font-family:Georgia,serif;text-transform:uppercase;letter-spacing:.06em;font-weight:400;background-image:linear-gradient(#fff9dc,#e8ba6e 65%,#ffe8ae);filter:drop-shadow(0 3px 4px #010613)}
-[data-mode=noir] #home h1{font-size:min(8.6vw,43px,6.2dvh);line-height:1.26;letter-spacing:.035em}
-[data-mode=noir] #homeStakes,[data-mode=noir] .menuMeta{color:#e5e0d1}
-[data-mode=noir] .crest{filter:drop-shadow(0 8px 18px #000b);width:clamp(86px,min(22dvh,46vw),190px)}
-[data-mode=noir] .brand{font-size:clamp(13px,3.8vw,27px)}
-[data-mode=noir] .face{background-image:url(noir-cast.webp);background-size:300% 300%;border-color:#eac67e;box-shadow:0 0 0 2px #081421,0 0 0 3px #ddb57675,0 4px 12px #000c}
-[data-mode=noir] .active .face{box-shadow:0 0 0 3px #88ffdb,0 0 22px #39eaba}
-[data-mode=noir] .rail{background:linear-gradient(120deg,#0c131d,#403733 22%,#080d13 40%,#202e39 74%,#0a1119);border-color:#ceaa69;box-shadow:0 0 0 3px #17191c,0 0 0 4px #ffda8c,0 1.6cqh #060c14,0 2cqh 3cqh #000b,inset 0 0 0 5px #030b15}
-[data-mode=noir] .felt{background:radial-gradient(ellipse at 48% 42%,#125755,#033437 56%,#011920);border:2px solid #c5a46b;box-shadow:0 0 0 4px #0a1620,0 0 0 5px #a2844a,inset 0 0 6cqh #010914}
-[data-mode=noir] .felt:after{outline:1px solid #dcb77140;border:1px solid #e6cc8057;outline-offset:3px}
-[data-mode=noir] :is(.tag,#hand,.last:not(.wager),.quip){background:linear-gradient(#172d40,#040c17);color:#fff3d4;border-color:#c49c59;box-shadow:0 3px 8px #0009}
-[data-mode=noir] .tag{font:clamp(13px,1.9cqh,20px)/1.16 Bar;letter-spacing:.015em}
-[data-mode=noir] .quip{font:italic clamp(13px,1.95cqh,18px)/1.15 Georgia,serif}
-[data-mode=noir] .card.back{background:repeating-linear-gradient(45deg,#cfad6b42 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#cfad6b42 0 1px,#081e35 1px 5px);color:#ffdc8d;border-color:#f5e5bb;box-shadow:inset 0 0 0 2px #0d2339,inset 0 0 0 3px #b8995c,0 3px 5px #020d17}
-[data-mode=noir] :is(button:not(.primary,.mint,.coral,.amber,.modeCard),input,select,textarea){background:linear-gradient(#16273b,#08121f);color:#ffeac0;border-color:#bca57773;box-shadow:0 3px 6px #0005}
-[data-mode=noir] :is(dialog,aside){background:linear-gradient(145deg,#172e3b,#06101d 70%);border-color:#c59f63}
-[data-mode=noir] dialog h2{font-family:Georgia,serif;color:#fce0a5}
-[data-mode=noir] :is(.primary,.amber){--light:#ffedc1;--dark:#d6a757;--base:#785728;color:#14130e}
-[data-mode=noir] #controls .coral{--light:#bf4351;--dark:#851b30;--base:#450e1a}
-[data-mode=noir] .mint{--light:#ade6d7;--dark:#53bfad;--base:#226c6d}
-[data-mode=noir] .filmTitle{letter-spacing:.36em}
-[data-mode=noir] .cinema{background:radial-gradient(ellipse,var(--wash,#0d3941),transparent 80%),linear-gradient(#010b17ad,#010b17ed),url(noir.webp) center 38%/cover}
-[data-mode=noir] .impact b{font:italic bold min(9vw,9vh)/1 Georgia,serif;color:#ffe1a0;transform:rotate(-4deg);-webkit-text-stroke:.08em #09141b}
-[data-mode=noir] .impact:after{background:repeating-conic-gradient(#e4c384aa 0deg 1deg,transparent 1.4deg 12deg)}
-@media(min-aspect-ratio:6/5){body[data-mode=noir].atHome{background-position:center 25%}}
-[data-mode=noir] .card.empty{border:1px dashed #e2c48280;background:#05162145;box-shadow:inset 0 2px 6px #0003}
-[data-mode=noir] .brand{text-shadow:0 2px 4px #0005}
-[data-mode=noir] #home h1{background-image:linear-gradient(#fff9dc,#ffd893 65%,#ffedbd);filter:drop-shadow(0 1px 3px #010613) drop-shadow(0 2px 12px #020c18)}
+/* Macau ’88 */
+.macau{--art:url(macau.webp)}
+#preferences .modeCard.macau{background-position:center,center 40%}
+body[data-mode=macau]{background:linear-gradient(#1b031d25,#17031ecd 72%,#140314),url(macau.webp) center top/cover no-repeat #22071c}
+body[data-mode=macau].atHome{background:#180616 url(macau.webp) center top/cover no-repeat}
+[data-mode=macau] #home{background:linear-gradient(transparent 8%,#24061a22 24%,#1203229c 54%,#150419f2)}
+[data-mode=macau] :is(#home h1,.brand){font-family:Bar,"PingFang HK","Noto Sans CJK TC",sans-serif;font-weight:1000;font-style:italic;letter-spacing:.015em;background-image:linear-gradient(#fffdf1 16%,#ffe472 50%,#ffb13c 72%,#fff5b0);filter:drop-shadow(0 3px #ab1629) drop-shadow(0 0 8px #fa2667)}
+[data-mode=macau] #home h1{font-size:min(15vw,72px,8.5dvh);line-height:1.28;padding-right:.15em}
+[data-mode=macau] .subtitle{color:#86ffee;text-shadow:0 0 8px #05bdb9}
+[data-mode=macau] .crest{filter:drop-shadow(0 5px 16px #2b0416);width:clamp(86px,min(22dvh,46vw),190px)}
+[data-mode=macau] .brand{font-size:clamp(19px,5.4vw,32px);padding-right:6px}
+[data-mode=macau] .face{background-image:url(macau-cast.webp);background-size:300% 300%;border-color:#ffe888;box-shadow:0 0 0 2px #941a35,0 0 12px #fb397d88}
+[data-mode=macau] .active .face{box-shadow:0 0 0 3px #88ffdb,0 0 22px #39eaba}
+[data-mode=macau] .rail{background:linear-gradient(125deg,#48052d,#b3283c 22%,#46042b 42%,#9f133c 75%,#270524);border-color:#ffd370;box-shadow:0 0 0 3px #820b23,0 0 0 5px #ffe293,0 0 22px #ff0e5a,0 1.6cqh #41072a,0 2cqh 3cqh #000b,inset 0 0 0 4px #65082a}
+[data-mode=macau] .felt{background:radial-gradient(ellipse at 48% 42%,#128d76,#006559 53%,#022843);border:2px solid #ffdc72;box-shadow:0 0 0 4px #6d1423,0 0 0 5px #f4a653,inset 0 0 5cqh #001b38}
+[data-mode=macau] .felt:after{outline:2px dotted #ffe697aa;border:1px solid #e6cc8057;outline-offset:4px}
+[data-mode=macau] :is(.tag,#hand,.last:not(.wager)){background:linear-gradient(#7a173a,#2e0829);color:#fff3d4;border-color:#ffc256;box-shadow:0 3px 8px #0009}
+[data-mode=macau] .tag{font:bold clamp(12px,1.8cqh,19px)/1.2 Jak,"PingFang HK",sans-serif}
+[data-mode=macau] .quip{background:#fff3a7;border:2px solid #ff6451;color:#61152a;font:900 clamp(12px,1.85cqh,18px)/1.25 "PingFang HK","Noto Sans CJK TC",sans-serif;word-break:normal}
+[data-mode=macau] .card.back{background:repeating-linear-gradient(45deg,#ffdc7055 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ffdc7055 0 1px,#a31032 1px 5px);color:#ffdc8d;border-color:#ffed93;box-shadow:inset 0 0 0 2px #93102e,inset 0 0 0 3px #ffcc78,0 3px 5px #280219}
+[data-mode=macau] :is(dialog,aside){background:linear-gradient(145deg,#5f1036,#210924 68%);border-color:#ffc571}
+[data-mode=macau] dialog h2{font-family:Bar,"PingFang HK",sans-serif;color:#ffe7a0}
+[data-mode=macau] :is(.primary,.amber){--light:#fff1a7;--dark:#ffac31;--base:#b93826;color:#471125}
+[data-mode=macau] .cinema{background:radial-gradient(ellipse,var(--wash,#5e162d),transparent 80%),linear-gradient(#280318aa,#180518e8),url(macau.webp) center 38%/cover}
+[data-mode=macau] .impact b{font:1000 italic min(11vw,10vh)/1.2 "PingFang HK",sans-serif;color:#fff092;-webkit-text-stroke:.08em #7a0824}
+[data-mode=macau] .card.empty{border:1px dashed #ffe6969c;background:#021d2545}
+@media(min-aspect-ratio:6/5){body[data-mode=macau].atHome{background-position:center 35%}}
