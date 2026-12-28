@@ -1,3 +1,4 @@
+import { reactFace } from './reactions.ts'
 import { dealerArt } from './dealer.ts'
 import { cardSound } from './sound.ts'
 const canvas = document.querySelector('canvas'),
@@ -211,6 +212,7 @@ export function moveFX(seat: HTMLElement, action: string, allIn = false) {
   const pool = document.querySelector('#pool .stacks')
   const origin = seat.querySelector('.pair') || seat
   const face = seat.querySelector('.face') || seat
+  if (face !== seat) reactFace(face, action, allIn)
   const winner = action === 'Win'
   const center = (el: Element) => {
     const r = el.getBoundingClientRect()
