@@ -442,8 +442,8 @@ main:has(#controls[inert]) :is(#street,#hand){visibility:hidden}
 [data-mode=dongbei] #home h1{font-family:"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;font-weight:900;letter-spacing:.04em;line-height:1.35}
 
 /* Larger tables keep the board and thumb controls in their usual places. */
-.soloCount{display:flex;align-items:center;justify-content:space-between;padding:0 12px;font:15px Jak;border-radius:14px;background:#140b1e80;border:1px solid #ffdc9140}
-.soloCount select{font:18px Jak;color:#ffe5a0;background:#301c32;border:none;border-radius:10px;padding:8px;width:78px;min-height:44px}
+.soloCount{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px;gap:12px;font:15px Jak;border-radius:14px;background:#140b1e80;border:1px solid #ffdc9140}
+.soloCount select{font:18px Jak;color:#ffe5a0;background:#301c32;border:none;border-radius:10px;padding:8px 12px;margin:0;color-scheme:dark;width:78px;min-height:44px}
 #countHint{color:#ffdc95;font:13px Jak}
 #countHint:empty{display:none}
 .rosterList{max-height:24dvh;overflow:auto;scrollbar-color:#ffc765 transparent}
