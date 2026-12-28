@@ -561,17 +561,17 @@ dialog:not(.sizing):has(#roomBlinds)>#start{margin-bottom:14px!important}
  #preferences .scope{font-size:12px}
 }
 
-/* Casino Noir */
+/* Casino Royale */
 .noir{--art:url(noir.webp)}
 #preferences .modeCard.noir{background-position:center,center 32%;font-family:Georgia,serif!important;letter-spacing:.04em}
 body[data-mode=noir]{background:linear-gradient(#05101c38,#03101cb8),url(noir.webp) center top/cover no-repeat #040d17}
 body[data-mode=noir].atHome{background:#020811 url(noir.webp) center top/cover no-repeat}
 [data-mode=noir] #home{background:linear-gradient(transparent 8%,#020c1b33 28%,#01081199 58%,#01070fd6)}
 [data-mode=noir] :is(#home h1,.brand){font-family:Georgia,serif;text-transform:uppercase;letter-spacing:.06em;font-weight:400;background-image:linear-gradient(#fff9dc,#e8ba6e 65%,#ffe8ae);filter:drop-shadow(0 3px 4px #010613)}
-[data-mode=noir] #home h1{font-size:min(10.3vw,49px,6.6dvh);line-height:1.26;letter-spacing:.035em}
+[data-mode=noir] #home h1{font-size:min(8.6vw,43px,6.2dvh);line-height:1.26;letter-spacing:.035em}
 [data-mode=noir] #homeStakes,[data-mode=noir] .menuMeta{color:#e5e0d1}
 [data-mode=noir] .crest{filter:drop-shadow(0 8px 18px #000b);width:clamp(86px,min(22dvh,46vw),190px)}
-[data-mode=noir] .brand{font-size:clamp(14px,4.2vw,29px)}
+[data-mode=noir] .brand{font-size:clamp(13px,3.8vw,27px)}
 [data-mode=noir] .face{background-image:url(noir-cast.webp);background-size:300% 300%;border-color:#eac67e;box-shadow:0 0 0 2px #081421,0 0 0 3px #ddb57675,0 4px 12px #000c}
 [data-mode=noir] .active .face{box-shadow:0 0 0 3px #88ffdb,0 0 22px #39eaba}
 [data-mode=noir] .rail{background:linear-gradient(120deg,#0c131d,#403733 22%,#080d13 40%,#202e39 74%,#0a1119);border-color:#ceaa69;box-shadow:0 0 0 3px #17191c,0 0 0 4px #ffda8c,0 1.6cqh #060c14,0 2cqh 3cqh #000b,inset 0 0 0 5px #030b15}
