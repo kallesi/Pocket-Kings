@@ -23,7 +23,7 @@ main{width:min(100%,130dvh,1250px);margin:auto;position:relative;flex:1;containe
 .seat,#pool,#board,#hero,#street,#hand,#info,#controls{position:absolute;left:50%;transform:translate(-50%,-50%)}
 .seat{top:11%;font-size:clamp(12px,1.84cqh,18px);width:15.5em;pointer-events:none}
 .s1,.s3{top:33%;left:14%}.s3{left:86%}
-.face{margin:auto;width:10.4cqh;aspect-ratio:1;border-radius:50%;background:url(brainrot.webp) var(--x) var(--y)/200% 200%;border:3px solid #ffd379;box-shadow:0 0 0 3px #753312,0 0 0 4px #f8b545,0 4px 14px black}
+.face{margin:auto;width:10.4cqh;aspect-ratio:1;border-radius:50%;background-position:var(--x) var(--y);background-size:200% 200%;border:3px solid #ffd379;box-shadow:0 0 0 3px #753312,0 0 0 4px #f8b545,0 4px 14px black}
 .active .face{box-shadow:0 0 0 4px #41ffba,0 0 30px #43ffb7;animation:pulse 1s infinite alternate}
 .tag{position:relative;margin:-1cqh auto 0;background:linear-gradient(#331836,#130b1b);border:1.5px solid #df9946;box-shadow:0 4px 8px #17062099;border-radius:.9em;width:max-content;min-width:7em;padding:.2em .8em .32em;line-height:1.32}
 .gold,.tag b{color:#ffd473}.tag b{display:block;font-size:1.06em}
@@ -291,3 +291,12 @@ aside .compose input{font-size:16px;padding:12px 9px}
 
 [data-mode=dongbei] .face{background-image:url(dongbei-cast.webp)}
 [data-mode=bompton] .face{background-image:url(bompton-cast.webp)}
+
+[data-mode=velvet] .face{display:grid;place-items:center;background:radial-gradient(circle at 35% 22%,#783887,#240c3a 75%);outline:1px dashed #ffd379;outline-offset:-7px}
+[data-mode=velvet] .face:before{content:attr(data-suit);font:5.8cqh Georgia,serif;color:#ffdf86;text-shadow:0 3px #8e3d1c}
+[data-mode=velvet] .face:is([data-suit="♥"],[data-suit="♦"]):before{color:#ff7491}
+[data-mode=velvet] .tag{font:clamp(12px,1.9cqh,18px)/1.08 Bar;max-width:min(100%,8.6em);text-wrap:balance;overflow-wrap:normal}
+[data-mode=velvet] .tag b{margin-top:3px}
+[data-mode=velvet] #time{max-width:52%;font:clamp(13px,2.1cqh,20px)/1.06 Bar;text-wrap:balance}
+#clock{flex:none}
+@media(max-aspect-ratio:1/1){[data-mode=velvet] .tag{font-size:min(3.55cqw,1.9cqh);min-width:0;width:94%;padding-inline:3px}}
