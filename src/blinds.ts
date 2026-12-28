@@ -1,5 +1,6 @@
 export type Blinds = Readonly<{ small: number; big: number }>
-export const defaultBlinds: Blinds = { small: 10, big: 20 }
+export const defaultBlinds: Blinds = { small: 1, big: 2 }
+export const defaultBuyIn = 200
 export const maxBlind = 1_000_000
 export function validBlinds(value: unknown): value is Blinds {
   if (!value || typeof value !== 'object' || !('small' in value) || !('big' in value)) return false

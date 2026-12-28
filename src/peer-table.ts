@@ -298,7 +298,7 @@ export class PeerTable {
     if (this.host) this.command(this.id, { ...data, op })
     else this.links.get(this.leader)?.send({ ...data, op })
   }
-  command(id: string, { op, text, type, n, rev, buyIn, cents, hand }: Command) {
+  command(id: string, { op, text, type, n, rev, buyIn, cents, hand, blinds }: Command) {
     const i = this.seats.findIndex((s) => s.id === id)
     if (i < 0) return
     const g = this.game
@@ -312,6 +312,10 @@ export class PeerTable {
     }
     if (op === 'rebuy' && rebuy(g, i, hand)) return this.publish()
     if (id !== this.id) return
+    if (!g && op === 'setBlinds' && validBlinds(blinds)) {
+      this.blinds = { ...blinds }
+      return this.publish()
+    }
     if (op === 'endSession' && endSession(g, hand)) return this.publish()
     if (!g && op === 'addBot' && this.seats.length < 4) {
       const name = ['Goblin', 'Gigachad', 'Doomer'].find((n) => !this.names.includes(n)) || 'Bot'

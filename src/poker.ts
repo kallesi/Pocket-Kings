@@ -1,4 +1,4 @@
-import { defaultBlinds, type Blinds } from './blinds.ts'
+import { defaultBuyIn, defaultBlinds, type Blinds } from './blinds.ts'
 import type { Bank } from './bank.ts'
 export interface Player {
   name: string
@@ -110,7 +110,7 @@ function randomIndex(size: number) {
 export function deal(
   names: string[],
   prev: Game | null = null,
-  buyIn = 2500,
+  buyIn = defaultBuyIn,
   blinds: Blinds = prev?.blinds ?? defaultBlinds,
 ): Game {
   const deck = [...suits].flatMap((_, i) => [...ranks].map((r) => r + i))

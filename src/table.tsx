@@ -1,3 +1,4 @@
+import { defaultBuyIn } from './blinds.ts'
 import { canContinue, ended } from './bank.ts'
 import { render } from 'preact'
 import { category, hands, options, pot, suits, type Game, type Action } from './poker.ts'
@@ -63,8 +64,8 @@ function Card({ value: c }: { value?: string | null }) {
     </div>
   )
 }
-// Square-root scaling keeps short stacks visible across the 0–10,000 chip range.
-export function Balance({ chips, unit = 2500 }: { chips: number; unit?: number }) {
+// Square-root scaling keeps short stacks visible as the table grows.
+export function Balance({ chips, unit = defaultBuyIn }: { chips: number; unit?: number }) {
   const layers = Math.min(9, Math.ceil(Math.sqrt((chips / unit) * 20)))
   return (
     <b class="balance">

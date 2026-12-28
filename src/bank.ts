@@ -1,4 +1,4 @@
-import { defaultBlinds, validBlinds } from './blinds.ts'
+import { defaultBuyIn, defaultBlinds, validBlinds } from './blinds.ts'
 import { deal, type Game } from './poker.ts'
 
 export interface Bank {
@@ -18,7 +18,7 @@ interface Account {
 export function startSession(
   names: string[],
   bots: boolean[],
-  buyIn = 2500,
+  buyIn = defaultBuyIn,
   cents = 0,
   blinds = defaultBlinds,
 ) {

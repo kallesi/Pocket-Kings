@@ -77,6 +77,7 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
     r.messages = r.messages.slice(-40)
   }
   const g = r.g
+  if (!g && !me && b.op === 'setBlinds' && validBlinds(b.blinds)) r.blinds = b.blinds
   if (!g && !me && b.op === 'addBot' && r.names.length < 4) {
     const nick = ['Goblin', 'Gigachad', 'Doomer'].find((n) => !r.names.includes(n)) || 'Bot'
     r.names.push(nick)

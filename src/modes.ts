@@ -209,7 +209,7 @@ const zh = new Map(
     Resume: '接着整',
     'Leave & play solo': '离桌，自己玩儿',
     'New solo game': '单人开新局',
-    'Play on Wi-Fi': '跟老铁联机',
+    'Local Multiplayer': '本地联机',
     'How to play': '咋玩儿',
     'Hand history': '本局记录',
     'Table style': '牌桌风格',
@@ -221,7 +221,6 @@ const zh = new Map(
     'Waiting for host': '等房主发牌',
     'Next hand': '下一把',
     'Play again': '再来一局',
-    'Play together': '跟老铁整两把',
     'Connect on the same Wi-Fi. Keep the game open on at least one device. Use a code with internet or pair manually offline.':
       '大家连同一个 Wi-Fi，至少留一台设备开着游戏。能上网就用房间码，没网就手动配对。',
     Nickname: '起个名儿',

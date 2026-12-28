@@ -1,29 +1,34 @@
 # <img src="public/kings.svg" width="48" alt=""> Pocket Kings
 
-Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 10/20 with 2,500 starting chips. Bot banter contains explicit language.
+Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 1/2 with 200 starting chips. Bot banter contains explicit language.
 
-In solo Italian Brainrot, use **Menu → Choose opponents** to select one of three lineups with nine player handles. A new solo game rotates lineups. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
+Choose **Play Solo** to deal the first hand. **Menu → Main Menu** pauses solo play. **Resume Game** continues the hand while the app stays open. **Restart Game** asks for confirmation before resetting all solo stacks and dealing again. Your saved settings carry over.
+
+In solo Italian Brainrot, use **Menu → Choose opponents** to select one of three lineups with nine player handles. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/deal.png" width="38%" alt="Gloved dealer pitching the second round of cards on a phone">
-  <img src="docs/screenshots/portrait.png" width="38%" alt="Portrait table with hole cards, the flop and the betting controls">
+  <img src="docs/screenshots/home.png" width="30%" alt="Pocket Kings launch menu with solo play, local multiplayer and settings">
+  <img src="docs/screenshots/deal.png" width="30%" alt="Gloved dealer pitching the second round of cards on a phone">
+  <img src="docs/screenshots/portrait.png" width="30%" alt="Portrait table with hole cards, the flop and the betting controls">
 </p>
 
 ![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
 
 ## Blind settings
 
-Open **Menu → Settings · Blinds** to set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save blinds** to remember the pair on this device. To restore 10/20, tap **Reset to 10 / 20** and save.
+Open **Menu → Settings · Blinds** to set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save blinds** to remember the pair on this device. To restore 1/2, tap **Reset to 1 / 2** and save.
 
-The next solo hand and new rooms you host use these values. Everyone sees the host’s blinds in the lobby. They stay fixed for the session, including after rebuys and host changes. Joining a room leaves your local preferences intact. A new game’s starting stack defaults to 2,500 chips or the big blind, whichever is higher.
+**Local Multiplayer** shows the same saved settings. The next solo hand and new rooms you host use these values. Everyone sees the host’s blinds in the lobby. The host can change them under **Edit blinds** until the first deal. After that they stay fixed, including after rebuys and host changes. Joining a room leaves your local preferences intact. A new game’s starting stack defaults to 200 chips or the big blind, whichever is higher.
 
 ## Play from phones
 
 Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.
 
-1. Connect the phones to the same Wi-Fi and tap the Wi-Fi icon. One player selects **Host on this device**. Share the seven-character room code privately. Friends enter it and select **Join**.
+Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
+
+1. Connect the phones to the same Wi-Fi and tap **Local Multiplayer**. One player selects **Host on this device**. Share the seven-character room code privately. Friends enter it and select **Join**.
 2. With no internet, launch the previously cached PWA. Choose **Create offline invite** on the host. Send the entire invitation privately to one friend, for example via AirDrop in a note. They choose **Pair with an invite**, paste it and return the generated reply. The host pastes the reply and taps **Connect**. Repeat for each friend.
 3. Once all seats are linked, the host can fill any remaining seats with bots and deal. Players can use chat from the lobby and table. The desktop sidebar shows hand actions and chat. The last 40 chat entries are kept in room memory, including for players joining between hands.
 4. Keep at least one device awake with the game in the foreground. The game requests a screen wake lock where supported. If the host leaves, another connected player takes over and gets a new room code. Completed hands keep their payouts. An interrupted hand is refunded and redealt because guests never receive the deck. A bot fills a departed seat during play. A friend can replace a bot between hands.
@@ -36,13 +41,13 @@ Use a network that permits direct connections. Guest Wi-Fi isolation, VPNs and b
 
 <img src="docs/screenshots/balances.png" align="right" width="190" alt="Final balances after a €5 buy-in and one rebuy">
 
-The host sets the starting stack before dealing. The default is 2,500 chips. Leave **€ per buy-in** blank for chips only, or enter a value to display the equivalent in euros. Pocket Kings tracks a score and never collects or transfers money.
+The host sets the starting stack before dealing. The default is 200 chips. Leave **€ per buy-in** blank for chips only, or enter a value to display the equivalent in euros. Pocket Kings tracks a score and never collects or transfers money.
 
 After a hand pays out, a player with zero chips can confirm **Rebuy** for another full starting stack. There is no rebuy limit. A player can also sit out until a later hand. The host can deal when at least two seats are funded, including lobby bots that rebuy automatically.
 
 Open **Bank** between hands or **Menu → Table bank** at any time. The host selects **End session** and confirms. If a hand is underway, it finishes first. Everyone sees the same final ledger. Save it before leaving the room.
 
-**Net chips = final stack − (1 + rebuys) × starting stack.** For example, with 2,500 chips per €10 buy-in, two rebuys and 9,000 chips left, the net is +1,500 chips or +€6. Fractional cents are distributed by largest remainder so the full table balances.
+**Net chips = final stack − (1 + rebuys) × starting stack.** For example, with 200 chips per €10 buy-in, two rebuys and 720 chips left, the net is +120 chips or +€6. Fractional cents are distributed by largest remainder so the full table balances.
 
 Use human-only tables for a balance among friends. Bots have their own results. In peer play a bot takes over a disconnected seat and continues playing its stack, but cannot borrow for that person. If another player replaces the seat, its previous result is recorded separately and the newcomer starts with a fresh buy-in.
 
@@ -65,7 +70,7 @@ npm start
 
 Open the printed LAN address on each phone on the same Wi-Fi. Allow the computer’s firewall to accept local connections on port 3000 if necessary. Internet access isn't needed once the files and Node are on the host.
 
-1. Tap the Wi-Fi icon, choose **Use local Node server**, enter a nickname and choose **Host table**.
+1. Tap **Local Multiplayer**, choose **Use local Node server**, enter a nickname and choose **Host table**.
 2. Friends choose **Use local Node server** and **Join** with the four-digit code. The host can add or remove bots before dealing. Each table seats two to four players including bots.
 3. The host selects **Deal cards** and starts subsequent hands. Keep the computer awake. A tab reload can resume a seat. Disconnects use the turn timer. Leaving does not transfer host control.
 

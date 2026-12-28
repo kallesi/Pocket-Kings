@@ -42,7 +42,7 @@ for (const finish of [false, true]) {
   const [a, b, c] = players
   try {
     const stakes = { small: 15, big: 40 }
-    a.start(stakes)
+    a.start()
     connect(a, b)
     connect(a, c)
     // Establish the backup link directly (skip SDP on this in-memory transport).
@@ -54,11 +54,19 @@ for (const finish of [false, true]) {
     c.attach({ listen: (fn) => (right.recv = fn), send: (m) => queue.push(() => left.recv(m)) }, b.id)
     flush()
     assert(a.ready)
+    assert.deepEqual(b.view.blinds, { small: 1, big: 2 })
+    b.send('setBlinds', { blinds: stakes })
+    flush()
+    assert.equal(a.blinds.big, 2)
+    a.send('setBlinds', { blinds: stakes })
+    flush()
     assert.deepEqual(b.view.blinds, stakes)
     b.send('start', { blinds: { small: 1, big: 2 } })
     flush()
     assert(!a.game)
     a.send('start')
+    flush()
+    a.send('setBlinds', { blinds: { small: 2, big: 4 } })
     flush()
     for (const p of players) {
       assert.deepEqual(p.view.state.blinds, stakes)
@@ -105,7 +113,7 @@ for (const finish of [false, true]) {
     assert.deepEqual(c.view.bots, [true, true, false])
     assert.equal(
       c.game.players.reduce((n, p) => n + p.stack + p.total, 0),
-      7500,
+      600,
     )
   } finally {
     for (const p of players) p.destroy()

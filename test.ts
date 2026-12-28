@@ -42,7 +42,7 @@ for (let n = 2; n <= 4; n++) {
     assert.equal(new Set([...game.deck, ...game.board, ...game.players.flatMap((p) => p.hole)]).size, 52)
     assert.equal(
       game.players.reduce((sum, p) => sum + p.stack, 0),
-      n * 2500,
+      n * 200,
     )
     prev = game.over ? null : game
   }
@@ -56,11 +56,11 @@ assert.equal(round.board.length, 3)
 assert.deepEqual(
   round.history.map((a) => [a.action, a.amount]),
   [
-    ['SB', 10],
-    ['BB', 20],
+    ['SB', 1],
+    ['BB', 2],
     ['Raise', 60],
-    ['Call', 50],
-    ['Call', 40],
+    ['Call', 59],
+    ['Call', 58],
   ],
 )
 assert(act(round, 'call'))
@@ -76,8 +76,8 @@ for (const n of [2, 3, 4]) {
       (start + i + (n === 2 ? 0 : 1)) % n,
       (start + i + (n === 2 ? 1 : 2)) % n,
     ])
-    assert.equal(hand.players[hand.sb].bet, 10)
-    assert.equal(hand.players[hand.bb].bet, 20)
+    assert.equal(hand.players[hand.sb].bet, 1)
+    assert.equal(hand.players[hand.bb].bet, 2)
     while (!hand.result) act(hand, 'call')
     assert.deepEqual([hand.button, hand.sb, hand.bb], roles)
     hand = deal(names, hand)
@@ -110,6 +110,7 @@ const decision = {
   high: 0,
   pool: 120,
   call: 0,
+  big: 20,
   min: 20,
   max: 2400,
   raise: true,
@@ -134,7 +135,7 @@ for (let n = 0; n < 100; n++) {
   assert.deepEqual(g.board, board.slice(0, g.board.length))
   assert.equal(
     g.players.reduce((sum, p) => sum + p.stack, 0),
-    10000,
+    800,
   )
   assert(g.history.length > 4)
 }
@@ -161,7 +162,7 @@ console.log('Passed bot fast-forward and remaining human turn checks')
   assert.deepEqual(next.blinds, blinds)
   assert.equal(next.players[next.sb].bet, 15)
   assert.equal(next.players[next.bb].bet, 40)
-  assert.equal(deal(names).high, 20)
+  assert.equal(deal(names).high, 2)
   assert.deepEqual(
     chooseMove(
       { ...decision, board: [], high: 40, call: 40, min: 80, pool: 55, big: 40, hole: cards('A2 A3') },
