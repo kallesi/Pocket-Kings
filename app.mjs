@@ -93,7 +93,7 @@ function render(repaint=false){
   if(!seat){
    seat=document.createElement('div')
    seat.dataset.player=i
-   seat.innerHTML='<div class="face" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="role"></div><div class="tag"></div><div class="pair"></div><div class="last"></div>'
+   seat.innerHTML='<div class="face" aria-hidden="true" data-suit="'+suits[avatar]+'" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="role"></div><div class="tag"></div><div class="pair"></div><div class="last"></div>'
    seats.append(seat)
   }
   seat.className='seat s'+pos+(v.fold?' fold':'')+(i===g.turn?' active':'')
@@ -143,14 +143,14 @@ function play(type,n){
  if(act(game,type,n)){render();reactionFX(me)}
 }
 const banter={
- Fold:['ciao, shit cards','tick tock, fuck off','claws off this crap','pear pressure!'],
- Call:['vroom vroom, I call','ding ding, bullshit','callamari!','coo coo, I call'],
- Check:['just floatin’','snooze, bitch','park the dozer','free seeds?'],
- Raise:['full throttalino!','time’s up, cazzo!','bulldozissimo!','pearmageddon!'],
- Bet:['gas ain’t free','rent’s due, ding dong','pinch a chip','coo coo, pay up'],
- 'All in':['fuck it, no brakes','alarmageddon!','all claws in!','bet the orchard!'],
- Win:['orca porca!','ding ding, paid!','lobster mobster!','pearfection!'],
- Lose:['sunk my damn ski','who broke time?!','boiled alive, fuck','fucking fruit salad']
+ Fold:['ciao, shit cards','nope nope nope','fold of the year','rent saved'],
+ Call:['caught you bluffing','that’s my damn rent','fuck it, I call','I gotta see this'],
+ Check:['free? sì!','still broke','you first, boss','free is my budget'],
+ Raise:['arrivederci, chips','pay up, cazzo!','raise the roof','tax season'],
+ Bet:['pizza money','rent’s due','just a lil’ bet','pay up'],
+ 'All in':['fuck it, no brakes','take the damn keys','ciao, savings!','bet the house!'],
+ Win:['mamma mia!','easy money','skill issue','we’re so back'],
+ Lose:['what the fuck?!','rigged as shit','I blame the river','there goes dinner']
 }
 function reactionFX(i){
  const entry=game.history?.at(-1)
