@@ -3,7 +3,7 @@ import {impact,moveFX} from './fx.mjs'
 import {clickSound,cue,mute,unlock} from './sound.mjs'
 const $=s=>document.querySelector(s), modal=$('dialog')
 const names=['You','Goblin','Gigachad','Doomer']
-let game=deal(names,null,true),me=0,room=null,end=0,paused=0,muted=localStorage.mute==='yes',busy=false
+let game=deal(names),me=0,room=null,end=0,paused=0,muted=localStorage.mute==='yes',busy=false
 const fmt=n=>n.toLocaleString('en-US')
 const chip='<i class="chip"></i>'
 const stacks=['#13ae98','#f44251','#ffac18'].map((c,j)=>'<div class="stack" style="--c:'+c+';--h:'+ [3,6,4][j]+'">'+Array.from({length:[3,6,4][j]},(_,i)=>'<i class="chip" style="--i:'+i+'"></i>').join('')+'</div>').join('')
@@ -99,7 +99,7 @@ function render(){
 }
 function clock(){
  const c=$('#clock');if(!c)return
- const seconds=game.intro?30:Math.max(0,Math.ceil((end-(paused||Date.now()))/1000))
+ const seconds=Math.max(0,Math.ceil((end-(paused||Date.now()))/1000))
  if(c.textContent===String(seconds))return
  if($('#betTime'))$('#betTime').textContent=seconds+'s'
  c.textContent=seconds;c.style.setProperty('--pct',seconds/30*100+'%')
@@ -156,7 +156,7 @@ function react(i){
 }
 setInterval(()=>{
  clock()
- if(room||paused||game.result||game.intro||Date.now()<(game.turn===0?end:end-28500))return
+ if(room||paused||game.result||Date.now()<(game.turn===0?end:end-28500))return
  if(modal.open)close()
  if(!game.turn)return play(options(game).call?'fold':'call')
  const i=game.turn
@@ -256,7 +256,7 @@ document.onclick=e=>{
  switch(b.id){
  case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('history','Hand history')+button('help','How to play'));break
  case 'history':historyPanel();break
- case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. The clock starts after the opening practice decision.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
+ case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
  case 'sound':muted=!muted;mute(muted);localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break
  case 'wifi':case 'wifi2':room?room.state?panel('Room '+room.code,'<p>'+room.names.join(' • ')+'</p>'+button('solo','Leave table')):lobby():wifi();break
