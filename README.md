@@ -22,6 +22,15 @@ In solo Italian Brainrot, use **Settings → Choose opponents** to select one of
 
 ![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
 
+## Casino Noir
+
+Choose **Settings → Table style → Casino Noir**, then tap **Save**. Nine undercover rivals play in a private Riviera salon with midnight teal felt, brass trim and a navy deck. The portraits and background are original artwork cached for offline play.
+
+<p>
+  <img src="docs/screenshots/noir.png" width="32%" alt="Casino Noir launch screen overlooking the Riviera">
+  <img src="docs/screenshots/noir-table.png" width="32%" alt="Casino Noir poker table with three undercover rivals">
+</p>
+
 ## Settings
 
 Open **Settings** from the main menu or the table to change sound effects, table style, solo Italian Brainrot opponents and blinds. Tap **Save** to apply your changes on this device. **Cancel** or **×** discards your edits. Open **How to play** from the main menu or the table for rules and hand rankings. Changing the lineup here keeps a paused solo hand intact.
@@ -32,7 +41,7 @@ Set the small and big blinds independently in whole chips. The big blind must ex
 
 ## Play from phones
 
-Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Table style** to pick Italian Brainrot (default), 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Table style** to pick Italian Brainrot (default), Casino Noir, 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
 
 Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
 

@@ -27,12 +27,15 @@ function $(s: string) {
 }
 const modal = document.querySelector('dialog')
 let mode = Object.hasOwn(modes, localStorage.mode) ? localStorage.mode : 'velvet'
-const gameTitle = () => (mode === 'dongbei' ? modes[mode].brand : 'Pocket Kings')
+const gameTitle = () => (mode === 'dongbei' || mode === 'noir' ? modes[mode].brand : 'Pocket Kings')
 function setMode() {
   $('#home h1').textContent = gameTitle()
   document.title = gameTitle() + ' • Texas Hold’em'
   document.querySelectorAll('.quip').forEach((el) => el.remove())
   document.body.dataset.mode = mode
+  document
+    .querySelector('meta[name="theme-color"]')
+    .setAttribute('content', mode === 'noir' ? '#050f1b' : '#13091c')
   $('.brand span').textContent = modes[mode].brand
 }
 function modeCards() {
@@ -63,7 +66,14 @@ function lineupCards() {
     .join('')
 }
 function characterIndex(i: number) {
-  if (room?.state && room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
+  if (room?.state) {
+    if (room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
+    if (mode === 'noir')
+      return (
+        room.bots.filter(Boolean).length +
+        room.bots.slice(0, i).filter((bot, seat) => !bot && seat !== me).length
+      )
+  }
   const start = mode === 'velvet' && !room?.state ? lineup * 3 : 0
   return (start + i + maxBots - 1) % maxBots
 }
@@ -161,7 +171,8 @@ function render(repaint = false) {
     me,
     bots: room?.state ? room.bots : undefined,
     displayName,
-    portrait,
+    portrait: mode === 'noir' ? characterIndex : portrait,
+    portraitColumns: mode === 'noir' ? 3 : 2,
     blocked: !!room?.state && (!isHost() || room.ready === false),
     linking: !!room?.state && room.ready === false && isHost(),
     character: (i) => modes.velvet.names[characterIndex(i)],

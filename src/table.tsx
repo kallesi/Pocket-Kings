@@ -35,6 +35,7 @@ interface TableProps {
   linking: boolean
   displayName: (i: number) => string
   portrait: (i: number) => number
+  portraitColumns: number
   character: (i: number) => string
 }
 const suitPaths = [
@@ -172,7 +173,9 @@ function railPosition(count: number, offset: number) {
 function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Action }) {
   const { g, me } = t,
     v = g.players[i],
-    avatar = t.portrait(i)
+    avatar = t.portrait(i),
+    columns = t.portraitColumns,
+    step = 100 / (columns - 1)
   const offset = (i - me + g.players.length) % g.players.length
   const pos = g.players.length === 2 ? 2 : g.players.length === 3 && offset === 2 ? 3 : offset
   const live = !g.result && !v.fold && v.bet > 0
@@ -186,7 +189,10 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
       <div
         class="face"
         aria-hidden="true"
-        style={{ '--x': (avatar % 2) * 100 + '%', '--y': Math.floor(avatar / 2) * 100 + '%' }}
+        style={{
+          '--x': (avatar % columns) * step + '%',
+          '--y': Math.floor(avatar / columns) * step + '%',
+        }}
       />
       <div class="role">
         <Markers g={g} i={i} />
