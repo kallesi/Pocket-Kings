@@ -1,3 +1,4 @@
+import { canContinue, ended } from './bank.ts'
 import { render } from 'preact'
 import { category, hands, options, pot, suits, type Game, type Action } from './poker.ts'
 
@@ -63,8 +64,8 @@ function Card({ value: c }: { value?: string | null }) {
   )
 }
 // Square-root scaling keeps short stacks visible across the 0–10,000 chip range.
-export function Balance({ chips }: { chips: number }) {
-  const layers = Math.ceil(Math.sqrt(chips / 125))
+export function Balance({ chips, unit = 2500 }: { chips: number; unit?: number }) {
+  const layers = Math.min(9, Math.ceil(Math.sqrt((chips / unit) * 20)))
   return (
     <b class="balance">
       {chips > 0 && (
@@ -128,7 +129,7 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
       <div class="tag">
         {t.displayName(i)}
         {t.bots?.[i] && <small> BOT</small>}
-        <Balance chips={v.stack} />
+        <Balance unit={g.bank?.buyIn} chips={v.stack} />
       </div>
       <div class="pair">
         {v.hole.map((c, j) => (
@@ -161,7 +162,45 @@ const stacks = (
     ))}
   </div>
 )
-function Controls({ g, me, blocked, tr, linking, bots }: TableProps) {
+function Controls({ g, me, blocked, tr, linking, bots, cn }: TableProps) {
+  if (g.result && g.bank) {
+    const broke = g.players[me].stack === 0
+    if (ended(g))
+      return (
+        <button id="ledger" class="amber">
+          {cn ? '最终结算' : 'Final balances'}
+        </button>
+      )
+    return (
+      <>
+        <button class="mint" id="ledger">
+          {cn ? '账本' : 'Bank'}
+        </button>
+        {broke && (
+          <button class="amber" id="rebuy">
+            {cn ? '再借一次' : 'Rebuy'}
+          </button>
+        )}
+        {(!blocked || !broke) && (
+          <button id="next" class="amber" disabled={blocked || !canContinue(g)}>
+            {linking
+              ? cn
+                ? '连接中'
+                : 'Linking…'
+              : blocked
+                ? cn
+                  ? '等房主'
+                  : 'Waiting for host'
+                : !canContinue(g)
+                  ? cn
+                    ? '等补码'
+                    : 'Waiting…'
+                  : tr('Next hand')}
+          </button>
+        )}
+      </>
+    )
+  }
   if (g.result)
     return (
       <button id="next" disabled={blocked} class="amber">
@@ -254,7 +293,7 @@ export function drawTable(t: TableProps) {
       <div class="stats">
         <Markers g={g} i={me} />
         {cn ? ' 你 ' : ' You '}
-        <Balance chips={p.stack} />
+        <Balance unit={g.bank?.buyIn} chips={p.stack} />
         <small>{describe(latest[me])}</small>
       </div>
       <div id="time" key={done ? 'done' : 'live'}>

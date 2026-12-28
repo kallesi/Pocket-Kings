@@ -26,6 +26,22 @@ Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use
 
 Use a network that permits direct connections. Guest Wi-Fi isolation, VPNs and browsers that block local WebRTC can prevent both pairing methods. A disconnected device may be replaced after 9 seconds. A partition can split the room into independent games. Closing all tabs ends the session. Refreshing a peer tab leaves that seat. There is no always-on server or cloud save.
 
+## Group buy-ins and rebuys
+
+<img src="docs/screenshots/balances.png" align="right" width="190" alt="Final balances after a €5 buy-in and one rebuy">
+
+The host sets the starting stack before dealing. The default is 2,500 chips. Leave **€ per buy-in** blank for chips only, or enter a value to display the equivalent in euros. Pocket Kings tracks a score and never collects or transfers money.
+
+After a hand pays out, a player with zero chips can confirm **Rebuy** for another full starting stack. There is no rebuy limit. A player can also sit out until a later hand. The host can deal when at least two seats are funded, including lobby bots that rebuy automatically.
+
+Open **Bank** between hands or **Menu → Table bank** at any time. The host selects **End session** and confirms. If a hand is underway, it finishes first. Everyone sees the same final ledger. Save it before leaving the room.
+
+**Net chips = final stack − (1 + rebuys) × starting stack.** For example, with 2,500 chips per €10 buy-in, two rebuys and 9,000 chips left, the net is +1,500 chips or +€6. Fractional cents are distributed by largest remainder so the full table balances.
+
+Use human-only tables for a balance among friends. Bots have their own results. In peer play a bot takes over a disconnected seat and continues playing its stack, but cannot borrow for that person. If another player replaces the seat, its previous result is recorded separately and the newcomer starts with a fresh buy-in.
+
+<br clear="right">
+
 ## Development
 
 The client uses TypeScript, Preact and Vite. The table components live in `src/table.tsx`. WebGL and card animations run independently of component updates. The browser loads PeerJS when a player uses room codes. The production service worker caches that library alongside the game so manual pairing and solo play remain available offline.

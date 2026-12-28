@@ -103,3 +103,54 @@ for (const finish of [false, true]) {
 console.log(
   'Passed peer permissions, private cards, chat, staggered elections, refunds and completed payouts',
 )
+
+{
+  const make = (name: string) => {
+    const p = Object.assign(
+      new PeerTable(
+        name,
+        (data) => {
+          p.view = data
+        },
+        () => {},
+      ),
+      { view: null as TableView },
+    )
+    p.transport.code = async () => {}
+    return p
+  }
+  const a = make('Ace'),
+    b = make('Fox')
+  try {
+    a.start()
+    connect(a, b)
+    a.send('start', { buyIn: 200, cents: 1000 })
+    flush()
+    assert.equal(b.view.state.bank.buyIn, 200)
+    b.send('endSession', { hand: 1 })
+    flush()
+    assert(!a.game.bank.ending)
+    a.game.players[0].stack = 400
+    a.game.players[1].stack = 0
+    a.game.result = [400, 0]
+    a.game.turn = -1
+    a.publish()
+    flush()
+    b.send('rebuy', { hand: 1 })
+    b.send('rebuy', { hand: 1 })
+    flush()
+    assert.deepEqual(b.view.state.bank.rebuys, [0, 1])
+    b.lost(a.id)
+    assert(b.host)
+    assert.deepEqual(b.game.bank.rebuys, [0, 1])
+    b.send('endSession', { hand: 1 })
+    b.send('next', { rev: b.game.rev })
+    assert.equal(b.game.hand, 1)
+    assert(b.view.state.bank.ending)
+  } finally {
+    a.destroy()
+    b.destroy()
+    queue.length = 0
+  }
+  console.log('Passed peer bank permissions, duplicate taps, host migration and final lock')
+}

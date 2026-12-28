@@ -1,8 +1,9 @@
+import { startSession, nextSessionHand, endSession, rebuy } from './src/bank.ts'
 import http from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { randomUUID, randomInt } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { finishBotHand, deal, act, options, bot } from './src/poker.ts'
+import { finishBotHand, act, options, bot } from './src/poker.ts'
 import type { Game } from './src/poker.ts'
 import type { Command } from './src/peer-table.ts'
 interface Room {
@@ -85,13 +86,24 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
     }
   }
   if (b.op === 'start' && !me && !g && r.names.length >= 2) {
-    r.g = deal(r.names)
+    r.g = startSession(
+      r.names,
+      r.tokens.map((t) => t === null),
+      b.buyIn,
+      b.cents,
+    )
+    if (!r.g) return { error: 'Invalid buy-in' }
     schedule(r)
   }
+  if (b.op === 'rebuy') rebuy(g, me, b.hand)
+  if (b.op === 'endSession' && !me) endSession(g, b.hand)
   if (g && g.rev === b.rev) {
     if (b.op === 'next' && g.result && !me) {
-      r.g = deal(r.names, g.over ? null : g)
-      schedule(r)
+      const next = nextSessionHand(g, r.names, b.rev)
+      if (next) {
+        r.g = next
+        schedule(r)
+      }
     }
     if (b.op === 'play' && me === g.turn && act(g, b.type, b.n)) schedule(r)
   }

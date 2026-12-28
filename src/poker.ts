@@ -1,3 +1,4 @@
+import type { Bank } from './bank.ts'
 export interface Player {
   name: string
   stack: number
@@ -16,6 +17,7 @@ export interface Action {
   allIn?: boolean
 }
 export interface Game {
+  bank?: Bank
   players: Player[]
   board: string[]
   deck: string[]
@@ -103,7 +105,7 @@ function randomIndex(size: number) {
   while (word[0] >= limit)
   return word[0] % size
 }
-export function deal(names: string[], prev: Game | null = null): Game {
+export function deal(names: string[], prev: Game | null = null, buyIn = 2500): Game {
   const deck = [...suits].flatMap((_, i) => [...ranks].map((r) => r + i))
   // Shuffle once, before any seat receives cards. All streets consume this deck.
   for (let i = deck.length - 1; i > 0; i--) {
@@ -112,10 +114,11 @@ export function deal(names: string[], prev: Game | null = null): Game {
   }
   const board: string[] = []
   const players = names.map<Player>((name, i) => {
-    const stack = prev ? prev.players[i].stack : 2500
+    const stack = prev ? prev.players[i].stack : buyIn
     return { name, stack, fold: !stack, bet: 0, total: 0, hole: [], acted: null, last: '' }
   })
   const g: Game = {
+    bank: prev?.bank,
     turn: -1,
     sb: -1,
     bb: -1,

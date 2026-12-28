@@ -1,3 +1,4 @@
+import { startSession, nextSessionHand, endSession, rebuy, replaceSeat } from './bank.ts'
 import { Links } from './links.ts'
 import { finishBotHand, deal, act, options, bot } from './poker.ts'
 
@@ -30,6 +31,9 @@ function privateView(game: Game, index: number) {
 import type { Game, Move } from './poker.ts'
 import type { Link } from './links.ts'
 export interface Command {
+  buyIn?: number
+  cents?: number
+  hand?: number
   op: string
   type?: Move
   text?: string
@@ -151,7 +155,11 @@ export class PeerTable {
           return
         if (this.seats.some((s) => s.id === msg.id)) return
         const slot = this.seats.findIndex((s) => !s.id)
-        if ((this.game && !this.game.result) || (this.seats.length === 4 && slot < 0)) {
+        if (
+          this.game?.bank?.ending ||
+          (this.game && !this.game.result) ||
+          (this.seats.length === 4 && slot < 0)
+        ) {
           link.send({ error: 'Table full or hand in progress. Try between hands.' })
           return
         }
@@ -162,7 +170,7 @@ export class PeerTable {
         }
         const seat = { id: msg.id, name: nick(msg.name) || 'Player ' + (i + 1) }
         this.seats[i] = seat
-        if (this.game) this.game.players[i].name = seat.name
+        if (this.game) replaceSeat(this.game, i, seat.name)
         this.bind(link, seat.id)
         this.manual = null
         this.notice(seat.name + ' joined')
@@ -227,7 +235,7 @@ export class PeerTable {
     this.seats = msg.seats
     this.code = msg.code
     this.messages = msg.messages
-    this.game = msg.state && { ...msg.state, deck: [] } && { ...msg.state, deck: [] }
+    this.game = msg.state && { ...msg.state, deck: [] }
     this.end = Date.now() + msg.left
     this.update({ ...msg, me: this.me })
     // Earlier seats initiate exactly one direct link to each later seat.
@@ -281,7 +289,7 @@ export class PeerTable {
     if (this.host) this.command(this.id, { ...data, op })
     else this.links.get(this.leader)?.send({ ...data, op })
   }
-  command(id: string, { op, text, type, n, rev }: Command) {
+  command(id: string, { op, text, type, n, rev, buyIn, cents, hand }: Command) {
     const i = this.seats.findIndex((s) => s.id === id)
     if (i < 0) return
     const g = this.game
@@ -293,7 +301,9 @@ export class PeerTable {
       if (act(g, type, n)) this.schedule()
       return
     }
+    if (op === 'rebuy' && rebuy(g, i, hand)) return this.publish()
     if (id !== this.id) return
+    if (op === 'endSession' && endSession(g, hand)) return this.publish()
     if (!g && op === 'addBot' && this.seats.length < 4) {
       const name = ['Goblin', 'Gigachad', 'Doomer'].find((n) => !this.names.includes(n)) || 'Bot'
       this.seats.push({ id: null, name })
@@ -305,7 +315,16 @@ export class PeerTable {
       this.seats.length >= 2 &&
       ((!g && op === 'start') || (op === 'next' && g?.result && g.rev === rev))
     ) {
-      this.game = deal(this.names, g?.over ? null : g)
+      const next = g
+        ? nextSessionHand(g, this.names, rev)
+        : startSession(
+            this.names,
+            this.seats.map((s) => !s.id),
+            buyIn,
+            cents,
+          )
+      if (!next) return
+      this.game = next
       return this.schedule()
     }
     this.publish()

@@ -1,3 +1,4 @@
+import { balances, ended } from './bank.ts'
 import { drawTable, drawFeed, fmt, describe, streets } from './table.tsx'
 import type { Move } from './poker.ts'
 import { swipeFold } from './swipe.ts'
@@ -554,6 +555,82 @@ async function pair(op: string) {
     )
   }
 }
+const euros = (cents: number) => '€' + (Math.abs(cents) / 100).toFixed(2)
+const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '')
+function ledger() {
+  const bank = game.bank
+  if (!bank || !room) return
+  const final = ended(game)
+  const rows = balances(game)
+  const list = rows
+    .map(({ i, name, stack, bot, rebuys, paid, net, cents }) => {
+      const retired = i >= game.players.length
+      const label =
+        safe(name) +
+        (i === me ? (cn() ? ' · 你' : ' · You') : '') +
+        (bot ? ' · BOT' : '') +
+        (retired ? (cn() ? ' · 已离桌' : ' · Left') : '')
+      const result = game.result
+        ? '<b class="' +
+          (net < 0 ? 'loss' : 'gain') +
+          '">' +
+          signed(net) +
+          fmt(Math.abs(net)) +
+          (bank.cents ? '<br>' + signed(cents) + euros(cents) : '') +
+          '</b>'
+        : ''
+      return (
+        '<div class="account"><div>' +
+        label +
+        '<small>' +
+        fmt(stack) +
+        (cn() ? ' 剩余 · 借 ' : ' left · ') +
+        rebuys +
+        (cn() ? ' 次' : rebuys === 1 ? ' rebuy' : ' rebuys') +
+        '<br>' +
+        fmt(paid) +
+        (cn() ? ' 总投入' : ' total in') +
+        '</small></div>' +
+        result +
+        '</div>'
+      )
+    })
+    .join('')
+  panel(
+    final ? (cn() ? '最终结算' : 'Final balances') : cn() ? '牌桌账本' : 'Table bank',
+    '<section id="accounts"><p>Buy-in · ' +
+      fmt(bank.buyIn) +
+      (bank.cents ? ' = ' + euros(bank.cents) : '') +
+      '</p>' +
+      list +
+      '<p>' +
+      (game.result
+        ? cn()
+          ? '净额 = 剩余筹码 − 首次买入 − 全部借码。'
+          : 'Net = chips left − initial buy-in − all rebuys.'
+        : cn()
+          ? '本手结束后显示净额。'
+          : 'Net balances appear after this hand.') +
+      '</p>' +
+      (bank.cents && rows.some((r) => r.bot)
+        ? '<p>' +
+          (cn() ? '含电脑玩家，真人净额可能不平衡。' : 'Includes bots. Human totals may not balance.') +
+          '</p>'
+        : '') +
+      (final
+        ? button('solo', cn() ? '离桌' : 'Leave table', 'primary')
+        : (game.result && !bank.ending && !game.players[me].stack
+            ? button('rebuy', (cn() ? '再借 ' : 'Rebuy ') + fmt(bank.buyIn), 'primary')
+            : '') +
+          (bank.ending
+            ? '<p>' + (cn() ? '最后一手' : 'Last hand in progress') + '</p>'
+            : isHost()
+              ? button('endAsk', cn() ? '结束本局' : 'End session')
+              : '') +
+          button('close2', cn() ? '回牌桌' : 'Back to game')) +
+      '</section>',
+  )
+}
 function lobby() {
   const seats = room.names
     .map(
@@ -579,7 +656,17 @@ function lobby() {
   const controls =
     !host || playing
       ? ''
-      : '<div class="row">' +
+      : '<div class="bankFields"><label>Buy-in · ' +
+        (cn() ? '筹码' : 'chips') +
+        '<input id="buyIn" type="number" inputmode="numeric" min="20" max="1000000" step="1" value="' +
+        safe(modal.querySelector<HTMLInputElement>('#buyIn')?.value ?? '2500') +
+        '"></label><label>' +
+        (cn() ? '每次 €（选填）' : '€ per buy-in') +
+        '<input id="cash" inputmode="decimal" placeholder="' +
+        (cn() ? '选填' : 'Optional') +
+        '" value="' +
+        safe(modal.querySelector<HTMLInputElement>('#cash')?.value ?? '') +
+        '"></label></div><div class="row">' +
         button('addBot', '+ Add bot', '', room.names.length === 4) +
         button('removeBot', 'Remove bot', '', !room.bots.includes(true)) +
         '</div>' +
@@ -597,10 +684,18 @@ function lobby() {
         '</p>'
     : '<p>' + safe(room.addresses.join(' ')) + '</p>'
   const invite =
-    room.peer && host && (!playing || room.state.result) ? button('invite', 'Create offline invite') : ''
+    room.peer && host && (!playing || (room.state.result && !room.state.bank?.ending))
+      ? button('invite', 'Create offline invite')
+      : ''
   panel(
     'Room ' + safe(room.code),
-    seats + info + controls + invite + button('roomChat', 'Table chat') + button('solo', 'Leave table'),
+    seats +
+      info +
+      controls +
+      (playing && game.bank ? button('ledger', cn() ? '牌桌账本' : 'Table bank') : '') +
+      invite +
+      button('roomChat', 'Table chat') +
+      button('solo', 'Leave table'),
   )
   updateChat()
 }
@@ -621,7 +716,8 @@ function applyRoom(data: TableView) {
   end = Date.now() + data.left
   const handChanged = !before?.state || game.hand !== data.state.hand
   const transfer = before?.hostIndex !== data.hostIndex
-  if (handChanged || game.rev !== data.state.rev || changed) {
+  const bankChanged = before?.state?.bank?.ending !== data.state.bank?.ending
+  if (handChanged || game.rev !== data.state.rev || changed || bankChanged) {
     const actor = before?.state?.turn
     if (
       !before?.state ||
@@ -630,8 +726,9 @@ function applyRoom(data: TableView) {
     )
       close()
     game = { ...data.state, deck: [] }
-    render()
-    if (!handChanged && !transfer && before?.state?.rev !== game.rev) {
+    const moved = !handChanged && game.history.length > before.state.history.length
+    render(!moved)
+    if (moved && !transfer) {
       const last = game.history?.at(-1)?.i ?? actor
       const first = game.history?.[before.state.history.length]
       if (first?.i === me && first.action === 'Fold') reactionFX(me, first)
@@ -640,6 +737,15 @@ function applyRoom(data: TableView) {
         reactionFX(last)
       }
     }
+    if (ended(game)) {
+      ledger()
+      return
+    }
+    if (modal.open && $('#accounts')) {
+      if (handChanged) close()
+      else ledger()
+    }
+    if (bankChanged && game.bank?.ending) toast(cn() ? '最后一手' : 'Last hand · settling after payout')
     if (transfer && before?.state && modal.open && $('#roomChat')) lobby()
     if (transfer && before?.state)
       toast(
@@ -731,6 +837,7 @@ document.onclick = (e) => {
         'Pocket Kings',
         '<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>' +
           button('close2', 'Resume', 'primary') +
+          (room?.state && game.bank ? button('ledger', cn() ? '牌桌账本' : 'Table bank') : '') +
           button('solo', room ? 'Leave & play solo' : 'New solo game') +
           button('wifi2', room ? 'Room ' + safe(room.code) : 'Play on Wi-Fi') +
           button('modes', 'Table style · ' + modes[mode].brand) +
@@ -838,9 +945,62 @@ document.onclick = (e) => {
     case 'backTable':
       room?.state ? close() : lobby()
       break
+    case 'ledger':
+      ledger()
+      break
+    case 'rebuy':
+      if (room && game.bank && game.result && !game.players[me].stack && !ended(game)) {
+        const { buyIn, cents } = game.bank
+        panel(
+          cn() ? '再借一次？' : 'Rebuy?',
+          '<p>' +
+            fmt(buyIn) +
+            (cn() ? ' 筹码' : ' chips') +
+            (cents ? ' · ' + euros(cents) : '') +
+            '<br>' +
+            (cn() ? '结算时从余额扣除。' : 'Deducted from your final balance.') +
+            '</p>' +
+            button('borrow', cn() ? '确认借码' : 'Confirm rebuy', 'primary') +
+            button('close2', cn() ? '取消' : 'Cancel'),
+        )
+        $('#borrow').dataset.hand = String(game.hand)
+      }
+      break
+    case 'borrow':
+    case 'finishSession':
+      close()
+      request(b.id === 'borrow' ? 'rebuy' : 'endSession', { hand: Number(b.dataset.hand) })
+      break
+    case 'endAsk':
+      panel(
+        cn() ? '结束本局？' : 'End session?',
+        '<p>' +
+          (game.result
+            ? cn()
+              ? '所有人将看到最终净额。'
+              : 'Show final net balances to everyone.'
+            : cn()
+              ? '本手派彩后自动结算。'
+              : 'Finish the current hand, then show final balances to everyone.') +
+          '</p>' +
+          button('finishSession', cn() ? '确认结束' : 'Confirm end', 'primary') +
+          button('ledger', cn() ? '取消' : 'Cancel'),
+      )
+      $('#finishSession').dataset.hand = String(game.hand)
+      break
+    case 'start': {
+      const buyIn = Number(modal.querySelector<HTMLInputElement>('#buyIn').value)
+      const cash = modal.querySelector<HTMLInputElement>('#cash').value.trim().replace(',', '.') || '0'
+      const cents = Math.round(Number(cash) * 100)
+      if (!Number.isInteger(buyIn) || buyIn < 20 || buyIn > 1000000)
+        return toast(cn() ? '筹码必须为整数 20–1,000,000' : 'Enter 20–1,000,000 whole chips')
+      if (!/^\d+(?:\.\d{1,2})?$/.test(cash) || cents > 100000000)
+        return toast(cn() ? '请输入有效欧元金额' : 'Enter a euro amount up to €1,000,000')
+      request('start', { buyIn, cents })
+      break
+    }
     case 'addBot':
     case 'removeBot':
-    case 'start':
       request(b.id)
       break
     case 'solo':
