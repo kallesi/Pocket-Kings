@@ -38,30 +38,37 @@ function setMode() {
   document.body.dataset.mode = mode
   $('.brand span').textContent = modes[mode].brand
 }
+function modeCards() {
+  return Object.entries(modes)
+    .map(([id, m]) =>
+      button(
+        'mode-' + id,
+        m.title + '<small>' + m.sub + '</small>',
+        'modeCard ' + id + (mode === id ? ' chosen' : ''),
+      ),
+    )
+    .join('')
+}
 function modePicker() {
   panel(
     'Table style',
-    Object.entries(modes)
-      .map(([id, m]) =>
-        button(
-          'mode-' + id,
-          m.title + '<small>' + m.sub + '</small>',
-          'modeCard ' + id + (mode === id ? ' chosen' : ''),
-        ),
-      )
-      .join('') + '<p>Changes the art and banter on this device. Same cards, same rules.</p>',
+    modeCards() + '<p>Changes the art and banter on this device. Same cards, same rules.</p>',
   )
 }
 const lineups = Array.from({ length: modes.velvet.names.length / 3 }, (_, i) =>
   modes.velvet.names.slice(i * 3, i * 3 + 3),
 )
-let lineup = 0
+const savedLineup = Number(localStorage.lineup)
+let lineup = lineups[savedLineup] ? savedLineup : 0
+function lineupCards() {
+  return lineups
+    .map((group, i) =>
+      button('team' + i, group.join('<br>'), 'roster' + (i === lineup ? ' chosen' : '')),
+    )
+    .join('')
+}
 function chooseLineup() {
-  panel(
-    'Italian Brainrot',
-    '<p>Pick three opponents to start a new solo game.</p>' +
-      lineups.map((group, i) => button('team' + i, group.join('<br>'), 'roster')).join(''),
-  )
+  panel('Italian Brainrot', '<p>Pick three opponents to start a new solo game.</p>' + lineupCards())
 }
 const portrait = (i: number) => (i + 3) % 4
 function displayName(i: number) {
@@ -330,11 +337,54 @@ function commitBlinds() {
     request('setBlinds', { blinds })
   return blinds
 }
-function blindSettings(blinds: Blinds) {
+function rules(blinds: Blinds) {
+  return (
+    '<p>' +
+    (cn()
+      ? '轮到你时，往上甩手牌，看到提示后松手就能 Fold。往回拖就取消。'
+      : 'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.') +
+    '</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>' +
+    tr(
+      'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.',
+    )
+      .replace('{sb}', fmt(blinds.small))
+      .replace('{bb}', fmt(blinds.big)) +
+    '</p><p>Strongest first<br>' +
+    [...hands].reverse().join(' · ') +
+    '</p>'
+  )
+}
+function soundLabel() {
+  return (
+    (cn() ? '音效' : 'Sound effects') +
+    '<b>' +
+    (cn() ? (muted ? '关' : '开') : muted ? 'Off' : 'On') +
+    '</b>'
+  )
+}
+function settingsPanel(blinds: Blinds) {
+  const section = (title: string, value: string, body: string) =>
+    '<details name="preferences"><summary>' +
+    title +
+    '<small>' +
+    value +
+    '</small></summary>' +
+    body +
+    '</details>'
+  const options =
+    '<div id="preferences">' +
+    button('settingsSound', soundLabel()) +
+    section(tr('Table style'), modes[mode].title, modeCards()) +
+    (mode === 'velvet' && !room?.state
+      ? section('Choose opponents', 'Lineup ' + (lineup + 1), lineupCards())
+      : '') +
+    section(tr('How to play'), '', rules(game?.blinds ?? blinds)) +
+    '</div>'
   panel(
-    cn() ? '盲注设置' : 'Settings',
-    blindFields(blinds) +
-      '<p>' +
+    cn() ? '设置' : 'Settings',
+    options +
+      blindFields(blinds) +
+      '<p class="settingsHint">' +
       (game && !atHome()
         ? (cn() ? '本桌盲注 · ' : 'Current table · ') + blindLabel(game.blinds) + '<br>'
         : '') +
@@ -342,7 +392,7 @@ function blindSettings(blinds: Blinds) {
         ? '保存在本机，下把单人牌和新开的房间生效。房间首次发牌后盲注锁定。'
         : 'Saved on this device for your next solo hand and new rooms you host. Room blinds lock on the first deal.') +
       '</p>' +
-      button('saveBlinds', cn() ? '保存' : 'Save blinds', 'primary') +
+      button('saveBlinds', cn() ? '保存盲注' : 'Save blinds', 'primary') +
       button('resetBlinds', (cn() ? '恢复默认 · ' : 'Reset to ') + blindLabel(defaultBlinds)),
   )
 }
@@ -540,6 +590,7 @@ function updateHome() {
       : 'Play Solo'
   $('#homeRestart').hidden = !game
   $('#homeLocal').textContent = room?.code ? tr('Room ' + room.code) : tr('Local Multiplayer')
+  $('#homeRestart').textContent = cn() ? '重新开始' : 'Restart Game'
   $('#homeSettings').textContent = cn() ? '设置' : 'Settings'
 }
 function startSolo() {
@@ -932,6 +983,21 @@ setInterval(() => {
   if (room && !room.peer) request('poll')
 }, 650)
 $('#sound').classList.toggle('muted', muted)
+function refreshAppearance() {
+  if ($('#preferences')) {
+    const small = $('#smallBlind').value
+    const big = $('#bigBlind').value
+    settingsPanel(readBlinds())
+    $('#smallBlind').value = small
+    $('#bigBlind').value = big
+    updateHome()
+  } else close()
+  if (game) {
+    const keep = end
+    render(true)
+    end = keep
+  }
+}
 document.onclick = (e) => {
   if (!(e.target instanceof Element)) return
   const b = e.target.closest('button')
@@ -941,10 +1007,7 @@ document.onclick = (e) => {
     localStorage.mode = mode
     setMode()
     $('#deskChat').replaceChildren()
-    close()
-    const keep = end
-    render(true)
-    end = keep
+    refreshAppearance()
     return
   }
   if (b.id.startsWith('say')) {
@@ -987,7 +1050,7 @@ document.onclick = (e) => {
       break
     case 'homeSettings':
     case 'settings':
-      blindSettings(readBlinds())
+      settingsPanel(readBlinds())
       break
     case 'resetBlinds':
       $('#smallBlind').value = String(defaultBlinds.small)
@@ -1016,7 +1079,7 @@ document.onclick = (e) => {
             : '') +
           (room ? button('solo', 'Leave & play solo') : '') +
           button('wifi2', room ? 'Room ' + safe(room.code) : 'Local Multiplayer') +
-          button('settings', cn() ? '设置 · 盲注' : 'Settings · Blinds') +
+          button('settings', cn() ? '设置' : 'Settings') +
           button('modes', 'Table style · ' + modes[mode].brand) +
           (mode === 'velvet' && !room ? button('roster', 'Choose opponents') : '') +
           button('history', 'Hand history') +
@@ -1032,38 +1095,28 @@ document.onclick = (e) => {
     case 'team0':
     case 'team1':
     case 'team2':
-      fresh(Number(b.id.slice(-1)))
+      lineup = Number(b.id.slice(-1))
+      localStorage.lineup = String(lineup)
+      if ($('#preferences')) refreshAppearance()
+      else fresh(lineup)
       break
     case 'history':
       historyPanel()
       break
     case 'help':
-      panel(
-        'How to play',
-        '<p>' +
-          (cn()
-            ? '轮到你时，往上甩手牌，看到提示后松手就能 Fold。往回拖就取消。'
-            : 'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.') +
-          '</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>' +
-          tr(
-            'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.',
-          )
-            .replace('{sb}', fmt(game.blinds.small))
-            .replace('{bb}', fmt(game.blinds.big)) +
-          '</p><p>Strongest first<br>' +
-          [...hands].reverse().join(' · ') +
-          '</p>',
-      )
+      panel('How to play', rules(game.blinds))
       break
     case 'close':
     case 'close2':
       close()
       break
+    case 'settingsSound':
     case 'sound':
       muted = !muted
       mute(muted)
       localStorage.mute = muted ? 'yes' : 'no'
-      b.classList.toggle('muted', muted)
+      $('#sound').classList.toggle('muted', muted)
+      if (b.id === 'settingsSound') b.innerHTML = soundLabel()
       break
     case 'homeLocal':
     case 'wifi':

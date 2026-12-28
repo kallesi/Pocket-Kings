@@ -16,9 +16,11 @@ In solo Italian Brainrot, use **Menu → Choose opponents** to select one of thr
 
 ![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
 
-## Blind settings
+## Settings
 
-Open **Menu → Settings · Blinds** to set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save blinds** to remember the pair on this device. To restore 1/2, tap **Reset to 1 / 2** and save.
+Open **Settings** from the main menu or the table to change sound effects, table style, solo Italian Brainrot opponents and blinds, or read the rules. Sound, style and lineup changes save immediately on this device. Changing the lineup here keeps a paused solo hand intact.
+
+Set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save blinds** to remember the pair on this device. To restore 1/2, tap **Reset to 1 / 2** and save.
 
 **Local Multiplayer** shows the same saved settings. The next solo hand and new rooms you host use these values. Everyone sees the host’s blinds in the lobby. The host can change them under **Edit blinds** until the first deal. After that they stay fixed, including after rebuys and host changes. Joining a room leaves your local preferences intact. A new game’s starting stack defaults to 200 chips or the big blind, whichever is higher.
 
