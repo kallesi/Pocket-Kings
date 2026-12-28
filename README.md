@@ -103,6 +103,8 @@ Rooms are held in memory until server shutdown or an hour of inactivity. Use on 
 
 ## Offline solo and iPhone
 
+Open **Settings → Update App** while online to check for a new release. Once the download finishes, tap **Reload App** to use it. Finish your game and save any settings first. You can also close Settings and use the update the next time you open the app.
+
 Serve the contents of `dist/` over HTTPS or open localhost on the server computer. On iPhone, open the HTTPS page in Safari, choose **Share → Add to Home Screen**, then launch it online once to cache the files. A plain HTTP LAN address supports live play but iOS requires a secure origin to cache the app offline. Reloading solo starts a new game.
 
 The static directory works at a subpath such as GitHub Pages. Direct peer play runs from the static site. The optional Node server is a separate fallback. The build generates a cache version from the service worker and compiled files.

@@ -1,3 +1,4 @@
+import { canUpdate, updateApp } from './update.ts'
 import { botNames, maxBots, maxSeats } from './seats.ts'
 import {
   readBlinds,
@@ -419,6 +420,9 @@ function settingsPanel(blinds: Blinds) {
         ? 'For your next solo hand or new room. This table keeps its blinds.'
         : 'Applies to your next solo hand and rooms you host.') +
       '</small>' +
+      (canUpdate
+        ? button('updateApp', 'Update App') + '<small class="scope" id="updateStatus" role="status"></small>'
+        : '') +
       '</div><div class="saveBar">' +
       button('close2', 'Cancel') +
       button('saveBlinds', 'Save', 'primary') +
@@ -1222,6 +1226,12 @@ document.onclick = (e) => {
     case 'close':
       close()
       break
+    case 'updateApp':
+      void updateApp(b, $('#updateStatus'))
+      break
+    case 'reloadApp':
+      location.reload()
+      break
     case 'settingsSound': {
       const enabled = b.getAttribute('aria-pressed') !== 'true'
       b.setAttribute('aria-pressed', String(enabled))
@@ -1399,4 +1409,3 @@ if (sessionStorage.table) {
   room = JSON.parse(sessionStorage.table)
   request('poll')
 }
-if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')
