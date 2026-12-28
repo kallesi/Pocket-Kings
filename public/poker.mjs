@@ -25,24 +25,34 @@ function pay(p,n){
  n=Math.min(n,p.stack)
  p.stack-=n;p.total+=n;p.bet+=n
 }
-export function deal(names,prev=null,starter=false){
+// Reject the incomplete range at the top so every index is equally likely.
+function randomIndex(size){
+ const word=new Uint32Array(1)
+ const limit=Math.floor(2**32/size)*size
+ do crypto.getRandomValues(word);while(word[0]>=limit)
+ return word[0]%size
+}
+export function deal(names,prev=null){
  const deck=[...suits].flatMap((_,i)=>[...ranks].map(r=>r+i))
- const take=c=>deck.splice(c?deck.indexOf(c):Math.floor(Math.random()*deck.length),1)[0]
- const board=starter?['A1','72','K3'].map(take):[]
+ // Shuffle once, before any seat receives cards. All streets consume this deck.
+ for(let i=deck.length-1;i>0;i--){
+  const j=randomIndex(i+1)
+  ;[deck[i],deck[j]]=[deck[j],deck[i]]
+ }
+ const board=[]
  const players=names.map((name,i)=>{
   const stack=prev?prev.players[i].stack:2500
-  return {name,stack,fold:!stack,bet:0,total:0,hole:!stack?[]:starter&&!i?[take('A0'),take('K1')]:[take(),take()],acted:null,last:''}
+  return {name,stack,fold:!stack,bet:0,total:0,hole:[],acted:null,last:''}
  })
- for(let i=deck.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]
- }
  const g={players,board,deck,history:[],hand:(prev?.hand||0)+1,high:0,min:20,rev:(prev?.rev||0)+1}
- g.button=prev?next(g,prev.button,alive):players.length-1
+ g.button=prev?next(g,prev.button,alive):randomIndex(players.length)
  const sb=players.filter(alive).length===2?g.button:next(g,g.button,alive),bb=next(g,sb,alive)
  g.sb=sb;g.bb=bb
- if(starter){
-  players.forEach((p,i)=>{pay(p,100);p.bet=0;g.history.push({i,street:0,action:'Posted',amount:100})})
-  g.turn=0;g.intro=true;return g
+ for(let round=0;round<2;round++){
+  for(let offset=1;offset<=players.length;offset++){
+   const player=players[(g.button+offset)%players.length]
+   if(alive(player))player.hole.push(deck.shift())
+  }
  }
  pay(players[sb],10);pay(players[bb],20)
  players[sb].last='SB';players[bb].last='BB';g.high=20
@@ -67,7 +77,7 @@ export function act(g,type,n){
  const allIn=!p.stack
  g.history.push({i:g.turn,street:g.board.length,action:p.last,amount:type==='call'?o.call:type==='raise'?n:0,allIn})
  if(allIn)p.last='All in'
- p.acted=g.high;g.rev++;g.intro=false
+ p.acted=g.high;g.rev++
  advance(g,g.turn);return true
 }
 function advance(g,from){
@@ -103,11 +113,29 @@ export function settle(g){
  }
  g.turn=-1;g.result=wins;g.over=ps.filter(p=>p.stack).length<2
 }
+// Strategy receives only this seat's cards, public cards and legal betting data.
+export function chooseMove({hole,board,high,pool,call,min,max,raise},roll=Math.random()){
+ const [hi,lo]=hole.map(rank).sort((a,b)=>b-a)
+ const pre=board.length===0
+ const hand=category([...hole,...board])
+ const shared=pre?0:category(board)
+ const paired=hi===lo||board.some(c=>[hi,lo].includes(rank(c)))
+ const strong=pre?(hi===lo&&hi>=10||hi===14&&lo>=12):
+  hand>shared&&hand>=2&&(hand>=4||paired)
+ const premium=!pre&&hand>=3&&hand>shared
+ const decent=pre?(hi===lo||hi>=12&&lo>=9):paired
+ const facing=high>(pre?20:0)
+ const price=call/(pool+call)
+ // Keep bluffs rare, and reserve re-raises for made hands.
+ const aggression=facing?(premium?.045:0):premium?.24:strong?.16:decent?.075:.012
+ const target=Math.max(min,high+Math.min(80,Math.max(20,Math.round(pool/30)*10)))
+ if(raise&&roll<aggression&&target<max&&high<100)return ['raise',target]
+ if(!call)return ['call']
+ const base=premium?1:strong?.94:decent?.8:pre?.35+hi/38:.16+hi/50
+ const pressure=price*(facing?1.35:.65)+(call>max*.35?.18:0)
+ return [roll<(premium?.97:base-pressure)?'call':'fold']
+}
 export function bot(g){
- const p=g.players[g.turn],o=options(g),v=category([...p.hole,...g.board])
- const strength=v>=2?.95:v===1?.7:Math.max(...p.hole.map(rank))/25
- const r=Math.random(),price=o.call/(pot(g)+o.call)
- if(o.raise&&r<(strength>.8?.32:.09)&&g.high<180)
-  return act(g,'raise',Math.min(o.max,Math.max(o.min,g.high+Math.ceil(pot(g)/40)*20)))
- return act(g,o.call&&r>strength+.32-price?'fold':'call')
+ const move=chooseMove({hole:g.players[g.turn].hole,board:g.board,high:g.high,pool:pot(g),...options(g)})
+ return act(g,...move)
 }

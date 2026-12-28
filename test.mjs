@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {deal,act,bot,settle,score,category,options} from './public/poker.mjs'
+import {deal,act,bot,settle,score,category,options,chooseMove} from './public/poker.mjs'
 const cards=s=>s.split(' ')
 assert.equal(category(cards('A0 K0 Q0 J0 T0 90 91')),9)
 assert.equal(category(cards('A0 A1 A2 K0 K1 K2 30')),6)
@@ -37,9 +37,10 @@ assert.equal(round.history.at(-1).action,'Check')
 for(const n of [2,3,4]){
  const names=['A','B','C','D'].slice(0,n)
  let hand=deal(names)
+ const start=hand.button
  for(let i=0;i<n;i++){
   const roles=[hand.button,hand.sb,hand.bb]
-  assert.deepEqual(roles,[(i+n-1)%n,n===2?(i+1)%2:i,n===2?i:(i+1)%n])
+  assert.deepEqual(roles,[(start+i)%n,(start+i+(n===2?0:1))%n,(start+i+(n===2?1:2))%n])
   assert.equal(hand.players[hand.sb].bet,10)
   assert.equal(hand.players[hand.bb].bet,20)
   while(!hand.result)act(hand,'call')
@@ -47,9 +48,29 @@ for(const n of [2,3,4]){
   hand=deal(names,hand)
  }
 }
-const practice=deal(['A','B','C','D'],null,true)
-assert.deepEqual([practice.button,practice.sb,practice.bb],[3,0,1])
-practice.players[1].stack=0
-const shortTable=deal(['A','B','C','D'],practice)
+const previous=deal(['A','B','C','D'])
+previous.button=3
+previous.players[1].stack=0
+const shortTable=deal(['A','B','C','D'],previous)
 assert.deepEqual([shortTable.button,shortTable.sb,shortTable.bb],[0,2,3])
 console.log('Blind rotation passed')
+// The board is committed before anyone acts, including on the opening deal.
+const opening=deal(['A','B','C','D'])
+assert.equal(opening.board.length,0)
+const runout=opening.deck.slice(0,5)
+while(!opening.result)assert(act(opening,'call'))
+assert.deepEqual(opening.board,runout)
+
+// Stop before settlement so the evaluator never needs the protected cards.
+const restricted=deal(['A','B','C','D'])
+const deny=()=>assert.fail('Bot accessed hidden cards')
+Object.defineProperty(restricted,'deck',{get:deny})
+restricted.players.forEach((p,i)=>{
+ if(i!==restricted.turn)Object.defineProperty(p,'hole',{get:deny})
+})
+assert(bot(restricted))
+const decision={hole:cards('20 73'),board:cards('A0 A1 K2 K3 90'),high:0,pool:120,call:0,min:20,max:2400,raise:true}
+assert.deepEqual(chooseMove(decision,.1),['call'])
+assert.deepEqual(chooseMove({...decision,high:80,call:80,min:160},.5),['fold'])
+assert.deepEqual(chooseMove({...decision,hole:cards('A2 A3')},.1),['raise',40])
+console.log('Opening deal, fixed runout, bot visibility and shared board passed')
