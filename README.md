@@ -30,7 +30,7 @@ Set the small and big blinds independently in whole chips. The big blind must ex
 
 ## Play from phones
 
-Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), Dongbei (东北) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
 
 Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
 

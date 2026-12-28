@@ -439,3 +439,4 @@ dialog .settingsHint{font:13px/1.5 Jak;color:#dbc8dd;margin:4px 0 10px}
 .flopTitle:after{rotate:180deg}
 @media(prefers-reduced-motion:no-preference){.callPrice{animation:land .28s ease-out}}
 main:has(#controls[inert]) :is(#street,#hand){visibility:hidden}
+[data-mode=dongbei] #home h1{font-family:"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;font-weight:900;letter-spacing:.04em;line-height:1.35}

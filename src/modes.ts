@@ -28,9 +28,9 @@ export const modes: Record<
     quick: ['Mamma mia', 'Brrravo', 'Run it back'],
   },
   dongbei: {
-    title: 'Dongbei',
+    title: '东北大乱斗',
     sub: 'Harbin nights · Northeastern Chinese banter',
-    brand: 'Dongbei',
+    brand: '东北大乱斗',
     names: ['冻梨哥', '铁岭彪哥', '锅包肉姐', '老冰棍儿'],
     quick: ['老铁，稳住！', '你瞅啥？', '贼拉牛！'],
     lines: {

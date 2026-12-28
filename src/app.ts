@@ -26,7 +26,10 @@ function $(s: string) {
 }
 const modal = document.querySelector('dialog')
 let mode = Object.hasOwn(modes, localStorage.mode) ? localStorage.mode : 'velvet'
+const gameTitle = () => (mode === 'dongbei' ? modes[mode].brand : 'Pocket Kings')
 function setMode() {
+  $('#home h1').textContent = gameTitle()
+  document.title = gameTitle() + ' • Texas Hold’em'
   document.querySelectorAll('.quip').forEach((el) => el.remove())
   document.body.dataset.mode = mode
   $('.brand span').textContent = modes[mode].brand
@@ -999,7 +1002,7 @@ document.onclick = (e) => {
     }
     case 'menu':
       panel(
-        'Pocket Kings',
+        gameTitle(),
         '<p>No-limit Texas Hold’em · Blinds ' +
           blindLabel(game.blinds) +
           '<br>' +
