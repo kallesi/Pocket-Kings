@@ -36,15 +36,16 @@ export function deal(names,prev=null,starter=false){
  for(let i=deck.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]
  }
- const g={players,board,deck,hand:(prev?.hand||0)+1,high:0,min:20,rev:(prev?.rev||0)+1}
+ const g={players,board,deck,history:[],hand:(prev?.hand||0)+1,high:0,min:20,rev:(prev?.rev||0)+1}
  g.button=prev?next(g,prev.button,alive):players.length-1
  if(starter){
-  players.forEach(p=>{pay(p,100);p.bet=0})
+  players.forEach((p,i)=>{pay(p,100);p.bet=0;g.history.push({i,street:0,action:'Posted',amount:100})})
   g.turn=0;g.intro=true;return g
  }
  const sb=players.filter(alive).length===2?g.button:next(g,g.button,alive),bb=next(g,sb,alive)
  pay(players[sb],10);pay(players[bb],20)
  players[sb].last='SB';players[bb].last='BB';g.high=20
+ for(const i of [sb,bb])g.history.push({i,street:0,action:players[i].last,amount:players[i].bet})
  advance(g,bb)
  return g
 }
@@ -62,7 +63,9 @@ export function act(g,type,n){
   pay(p,n-p.bet);p.last=g.high?'Raise':'Bet'
   g.min=Math.max(g.min,n-g.high);g.high=n
  }else return false
- if(!p.stack)p.last='All in'
+ const allIn=!p.stack
+ g.history.push({i:g.turn,street:g.board.length,action:p.last,amount:type==='call'?o.call:type==='raise'?n:0,allIn})
+ if(allIn)p.last='All in'
  p.acted=g.high;g.rev++;g.intro=false
  advance(g,g.turn);return true
 }

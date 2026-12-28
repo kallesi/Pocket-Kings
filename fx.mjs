@@ -62,7 +62,7 @@ if(gl&&!reduced){
  let last=0
  function frame(t){
  requestAnimationFrame(frame)
- if(t-last<32)return
+ if(t-start>1550&&t-last<32)return
  last=t
  if(canvas.width!==innerWidth||canvas.height!==innerHeight){
  canvas.width=innerWidth;canvas.height=innerHeight;gl.viewport(0,0,innerWidth,innerHeight)
