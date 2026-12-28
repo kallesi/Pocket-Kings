@@ -26,8 +26,9 @@ function $(s: string) {
   return document.querySelector<HTMLElement>(s)
 }
 const modal = document.querySelector('dialog')
-let mode = Object.hasOwn(modes, localStorage.mode) ? localStorage.mode : 'velvet'
-const gameTitle = () => (mode === 'dongbei' || mode === 'noir' ? modes[mode].brand : 'Pocket Kings')
+const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
+let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'velvet'
+const gameTitle = () => (mode === 'dongbei' || mode === 'macau' ? modes[mode].brand : 'Pocket Kings')
 function setMode() {
   $('#home h1').textContent = gameTitle()
   document.title = gameTitle() + ' • Texas Hold’em'
@@ -35,7 +36,7 @@ function setMode() {
   document.body.dataset.mode = mode
   document
     .querySelector('meta[name="theme-color"]')
-    .setAttribute('content', mode === 'noir' ? '#050f1b' : '#13091c')
+    .setAttribute('content', mode === 'macau' ? '#23061e' : '#13091c')
   $('.brand span').textContent = modes[mode].brand
 }
 function modeCards() {
@@ -68,7 +69,7 @@ function lineupCards() {
 function characterIndex(i: number) {
   if (room?.state) {
     if (room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
-    if (mode === 'noir')
+    if (mode === 'macau')
       return (
         room.bots.filter(Boolean).length +
         room.bots.slice(0, i).filter((bot, seat) => !bot && seat !== me).length
@@ -171,8 +172,8 @@ function render(repaint = false) {
     me,
     bots: room?.state ? room.bots : undefined,
     displayName,
-    portrait: mode === 'noir' ? characterIndex : portrait,
-    portraitColumns: mode === 'noir' ? 3 : 2,
+    portrait: mode === 'macau' ? characterIndex : portrait,
+    portraitColumns: mode === 'macau' ? 3 : 2,
     blocked: !!room?.state && (!isHost() || room.ready === false),
     linking: !!room?.state && room.ready === false && isHost(),
     character: (i) => modes.velvet.names[characterIndex(i)],
@@ -267,7 +268,8 @@ function react(i: number) {
   const bubble = document.createElement('div')
   bubble.className = 'quip'
   if (mode === 'dongbei') bubble.lang = 'zh-CN'
-  bubble.textContent = quip(mode, key, banter[key]?.[idx] || banter.Check[idx])
+  if (mode === 'macau') bubble.lang = 'yue-Hant'
+  bubble.textContent = quip(mode, key, banter[key]?.[idx] || banter.Check[idx], characterIndex(i))
   seat.querySelector('.quip')?.remove()
   seat.append(bubble)
   setTimeout(() => bubble.remove(), 1900)

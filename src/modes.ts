@@ -7,6 +7,7 @@ export const modes: Record<
     names: string[]
     quick: string[]
     hits?: string[]
+    signatures?: Partial<Record<string, string>>[]
     lines?: Record<string, string[]>
   }
 > = {
@@ -27,73 +28,83 @@ export const modes: Record<
     ],
     quick: ['Mamma mia', 'Brrravo', 'Run it back'],
   },
-  noir: {
-    title: 'Casino Royale',
-    sub: 'Riviera spies · Black tie · Bad alibis',
-    brand: 'Casino Royale',
+  macau: {
+    title: 'Macau ’88',
+    sub: '澳門夜場 · Cantonese comedy',
+    brand: '澳門 ’88',
     names: [
-      'The Count',
-      'Ruby Vale',
-      'Sterling',
-      'Red Fox',
-      'Cipher',
-      'Madame X',
-      'Goldfinch',
-      'Onyx',
-      'The Fixer',
+      '飛機頭威',
+      '髮卷姨',
+      '金超發',
+      '四眼明',
+      '吹波糖玲',
+      '醒目伯',
+      '健美芬',
+      '花恤衫波',
+      '冷面珍',
     ],
-    quick: ['The room is bugged.', 'What’s your cover?', 'Put it on expenses.'],
-    hits: ['ALL IN', 'HIGH STAKES', 'DOUBLE AGENT', 'ABORT', 'ON TARGET', 'EXPOSED', 'BURNED', 'PAYDAY'],
+    quick: ['喂，咪扮嘢啦！', '贏咗請食宵夜！', '留返啲船飛錢呀！'],
+    hits: ['晒冷！', '加碼！', '玩咁大？', '走先喇！', '有料到！', '穿煲！', '散晒！', '收工！'],
+    signatures: [
+      { Check: '啫喱水未乾呀！', Raise: '輸得，個頭唔亂得！', Win: '個頭冇白梳！' },
+      { Check: '等我拆埋個髮卷先。', Call: '阿姨睇住你大㗎！', Win: '聽日電埋個頭！' },
+      { Bet: '副超仲貴過你副牌！', Call: '除低副超都睇穿你。', Lose: '副超原來係假嘅。' },
+      { Check: '等我抹下副眼鏡。', Call: '條數應該啱㗎喎…', Lose: '撳錯計數機呀！' },
+      { Bet: '吹水我就識！', Raise: '個波仲可以吹大啲！', Lose: '穿咗喇，個波。' },
+      { Check: '我等緊你出醜咋。', Call: '後生仔，呢招我教㗎！', Win: '薑係老嘅辣！' },
+      { Bet: '一二三四，出籌碼！', Raise: '郁吓啦，當做早操！', Fold: '抖一組先！' },
+      { Call: '食多碗水蟹粥嘅啫！', Win: '今晚我請，茶芥自付！', Lose: '件花恤衫都輸埋。' },
+      { Check: '笑？加錢先。', Raise: '我冇嬲，係你窮。', Win: '我個樣似講笑咩？' },
+    ],
     lines: {
       Fold: [
-        'My car is waiting.',
-        'Burn the file.',
-        'Wrong passport.',
-        'I was never here.',
-        'Plan B. The bar.',
+        '唔玩喇，趕尾班船！',
+        '呢副牌送都唔要！',
+        '收埋啦，獻世咩！',
+        '我去買盒杏仁餅先。',
+        '屌，兩張都係廢紙！',
       ],
       Check: [
-        'After you.',
-        'The wire is live.',
-        'Just observing.',
-        'The countess is lying.',
-        'You first, darling.',
+        '你先啦，我睇戲。',
+        '唔使錢？梗係睇啦！',
+        '急咩呀，趕住過關呀？',
+        '靜到聽到你吞口水喎。',
+        '你部傳呼機響呀！',
       ],
       Call: [
-        'I know that tell.',
-        'Show me the file.',
-        'I bought your alibi.',
-        'I’ll take that risk.',
-        'Your cuff is blinking.',
+        '跟你啦，吹咩！',
+        '兜咁大個圈，想嚇我？',
+        '我信你個頭呀！',
+        '咁少？當搭巴士囉。',
+        '睇你仲扮到幾時！',
       ],
       Bet: [
-        'A modest bribe.',
-        'Petty cash.',
-        'Bill the embassy.',
-        'For your discretion.',
-        'An advance.',
+        '落少少，試吓水溫。',
+        '豬扒包錢嚟㗎！',
+        '買張船飛先。',
+        '唔好淨係掛住飲茶。',
+        '畀啲誠意嚟睇吓！',
       ],
       Raise: [
-        'Silence costs extra.',
-        'That was the deposit.',
-        'The price just went up.',
-        'Include the yacht.',
-        'Call your handler.',
+        '加餸呀，唔該！',
+        '你估茶餐廳咩？加兩蚊！',
+        '你大我呀？我再大你！',
+        '戲肉而家先嚟！',
+        '我大埋你份糧呀！',
       ],
       'All in': [
-        'There goes my cover.',
-        'Fuck the pension.',
-        'No extraction plan.',
-        'Even the cufflinks.',
-        'The yacht is leased.',
+        '晒冷！聽日食風！',
+        '屌，船飛錢都押埋！',
+        '輸咗游水返香港！',
+        '連部大哥大都押埋！',
+        '鋪頭鎖匙都喺度！',
       ],
-      Win: ['A pleasure, as ever.', 'Tax deductible.', 'Consider us even.', 'I’ll need a larger bag.'],
+      Win: ['多謝晒，唔使找！', '今晚去新馬路食好嘢！', '嗱，呢啲咪叫技術囉！', '笑到假牙都甩埋！'],
       Lose: [
-        'Shred the receipt.',
-        'Bloody hell.',
-        'The watch was fake.',
-        'My cover is blown.',
-        'Cancel the helicopter.',
+        '喂，撳回帶呀唔該！',
+        '仆街，又要食公仔麵！',
+        '早知去氹仔食豬扒包！',
+        '喂，呢場可唔可以再拍過？',
       ],
     },
   },
@@ -275,7 +286,9 @@ export const modes: Record<
   },
 }
 let previous: Record<string, string> = {}
-export function quip(theme: string, key: string, fallback: string) {
+export function quip(theme: string, key: string, fallback: string, character?: number) {
+  const signature = modes[theme].signatures?.[character]?.[key]
+  if (signature && previous[key] !== signature && Math.random() < 0.5) return (previous[key] = signature)
   const choices = modes[theme].lines?.[key]
   if (!choices) return fallback
   const others = choices.filter((x) => x !== previous[key])
