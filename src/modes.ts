@@ -28,9 +28,9 @@ export const modes: Record<
     quick: ['Mamma mia', 'Brrravo', 'Run it back'],
   },
   noir: {
-    title: 'Casino Noir',
+    title: 'Casino Royale',
     sub: 'Riviera spies · Black tie · Bad alibis',
-    brand: 'Casino Noir',
+    brand: 'Casino Royale',
     names: [
       'The Count',
       'Ruby Vale',
