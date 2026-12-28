@@ -4,6 +4,15 @@ Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-f
 
 In solo Italian Brainrot, use **Menu → Choose opponents** to select one of three lineups with nine player handles. A new solo game rotates lineups. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/deal.png" width="38%" alt="Gloved dealer pitching the second round of cards on a phone">
+  <img src="docs/screenshots/portrait.png" width="38%" alt="Portrait table with an ace and a six, the flop and the betting controls">
+</p>
+
+![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
+
 ## Play from phones
 
 Open [Velvet Aces](https://kallesi.github.io/Velvet-Aces/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.

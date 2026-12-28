@@ -24,6 +24,34 @@ interface TableProps {
   portrait: (i: number) => number
   character: (i: number) => string
 }
+const suitPaths = [
+  'M20 1C15 9 2 15 2 25C2 34 14 36 18 28Q18 35 12 39H28Q22 35 22 28C26 36 38 34 38 25C38 15 25 9 20 1Z',
+  'M20 38C15 31 1 23 1 12C1 1 15 -2 20 9C25 -2 39 1 39 12C39 23 25 31 20 38Z',
+  'M14 18A10 10 0 1 1 26 18A9 9 0 1 1 22 29Q22 35 28 39H12Q18 35 18 29A9 9 0 1 1 14 18Z',
+  'M20 0L35 20L20 40L5 20Z',
+]
+function HoleCard({ value }: { value: string }) {
+  const rank = value[0] === 'T' ? '10' : value[0]
+  const suit = Number(value[1])
+  const pip = (
+    <svg aria-hidden="true" viewBox="0 0 40 40">
+      <path d={suitPaths[suit]} />
+    </svg>
+  )
+  const corner = (
+    <div class="corner">
+      {rank}
+      {pip}
+    </div>
+  )
+  return (
+    <div data-c={value} aria-label={rank + suits[suit]} class={'card hole' + (suit % 2 ? ' red' : '')}>
+      {corner}
+      <div class="emblem">{pip}</div>
+      {corner}
+    </div>
+  )
+}
 function Card({ value: c }: { value?: string | null }) {
   if (c === null) return <div class="card back">♠</div>
   if (!c) return <div class="card empty" />
@@ -181,7 +209,7 @@ export function drawTable(t: TableProps) {
   render(
     <>
       {p.hole.map((c, j) => (
-        <Card key={j} value={c} />
+        <HoleCard key={j} value={c} />
       ))}
     </>,
     root('hero'),

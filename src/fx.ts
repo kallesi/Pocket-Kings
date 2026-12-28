@@ -1,3 +1,4 @@
+import { dealerArt } from './dealer.ts'
 import { cardSound } from './sound.ts'
 const canvas = document.querySelector('canvas'),
   gl = canvas.getContext('webgl', {
@@ -340,20 +341,7 @@ export function dealFX(cards: HTMLElement[], reset: boolean) {
   const dealer = document.createElement('div')
   dealer.className = 'dealer'
   dealer.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--w:' + w + 'px'
-  dealer.innerHTML = `<svg viewBox="0 0 300 130">
- <defs>
- <linearGradient id="silk" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".54" stop-color="#efeaf2"/><stop offset="1" stop-color="#938699"/></linearGradient>
- <linearGradient id="tux" x2="0" y2="1"><stop stop-color="#151022"/><stop offset=".38" stop-color="#433956"/><stop offset=".71" stop-color="#21192f"/><stop offset="1" stop-color="#0e0916"/></linearGradient>
- </defs>
- <g stroke="#362134" stroke-width="1.5" fill="url(#silk)">
- <path d="M153 36L191 34Q227 5 269 17Q304 23 288 42Q307 56 288 68Q302 84 279 92Q280 110 252 111L193 99L148 96Z"/>
- <path d="M280 42L258 43M288 68L258 64M280 92L256 85M209 88Q192 71 206 57" fill="none" stroke="#9786a2"/>
- <path d="M123 29L174 33 168 104 119 103Z"/>
- <circle cx="153" cy="85" r="7" fill="#ffc76c"/><circle cx="151" cy="83" r="3" fill="#fff3ac"/>
- <path fill="url(#tux)" d="M0 4L139 23 131 111 0 123Z"/>
- <path stroke="#b48b50" d="M131 23L123 111"/>
- <circle cx="111" cy="88" r="5" fill="#211626"/><circle cx="95" cy="89" r="5" fill="#211626"/>
- </g></svg><div class="card back">♠</div><i></i>`
+  dealer.innerHTML = dealerArt
   layer.append(dealer)
   document.body.append(layer)
   const animations: Animation[] = []
@@ -407,21 +395,17 @@ export function dealFX(cards: HTMLElement[], reset: boolean) {
     back.textContent = '♠'
     layer.append(back)
     play(
-      dealer.querySelector('i'),
-      [
-        { transform: 'none' },
-        { transform: 'translate(24%,-12%) rotate(-14deg)' },
-        { transform: 'none' },
-      ],
+      dealer.querySelector('.thumb'),
+      [{ transform: 'none' }, { transform: 'rotate(-11deg) scaleX(1.09)' }, { transform: 'none' }],
       step,
       delay - 36,
-    )
+    ).effect.updateTiming({ fill: 'none' })
     play(
       dealer.querySelector('.card'),
-      [{ transform: 'none' }, { transform: 'translate(-3px,1px) rotate(-4deg)' }, { transform: 'none' }],
+      [{ transform: 'none' }, { transform: 'translate(-1px,1px) rotate(-2deg)' }, { transform: 'none' }],
       step,
       delay - 25,
-    )
+    ).effect.updateTiming({ fill: 'none' })
     const pose = (u: number, v: number, spin: number, tilt: number, scale: number, flip = 0) =>
       'perspective(650px) translate3d(' +
       u +
