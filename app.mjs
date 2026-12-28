@@ -14,7 +14,13 @@ function card(c){
 }
 function set(sel,html){const e=$(sel);if(e._html!==html){e.innerHTML=html;e._html=html}}
 const button=(id,label,style='',off=false)=>'<button id="'+id+'" class="'+style+'" '+(off?'disabled':'')+'>'+label+'</button>'
-const dealer='<span class="dealer">D</span>'
+function markers(g,i){
+ const disc=(label,title)=>'<span class="disc '+label+'" role="img" aria-label="'+title+'" title="'+title+'">'+label+'</span>'
+ let html=g.button===i?disc('D','Dealer'):''
+ if(g.sb===i)html+=disc('SB','Small blind · 10')
+ if(g.bb===i)html+=disc('BB','Big blind · 20')
+ return html?'<span class="positions">'+html+'</span>':''
+}
 const streets=['Pre-flop','','','Flop','Turn','River']
 function describe(entry){
  if(!entry)return ''
@@ -56,11 +62,12 @@ function render(){
   if(!seat){
    seat=document.createElement('div')
    seat.dataset.player=i
-   seat.innerHTML='<div class="face" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="tag"></div><div class="pair"></div><div class="last"></div>'
+   seat.innerHTML='<div class="face" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="role"></div><div class="tag"></div><div class="pair"></div><div class="last"></div>'
    seats.append(seat)
   }
   seat.className='seat s'+pos+(v.fold?' fold':'')+(i===g.turn?' active':'')
-  set(sel+' .tag',(g.button===i?dealer:'')+v.name+(room?.bots[i]?' <small>BOT</small>':'')+'<b>'+fmt(v.stack)+'</b>')
+  set(sel+' .role',markers(g,i))
+  set(sel+' .tag',v.name+(room?.bots[i]?' <small>BOT</small>':'')+'<b>'+fmt(v.stack)+'</b>')
   set(sel+' .pair',v.hole.map(c=>card(g.show&&!v.fold?c:null)).join(''))
   const entry=latest[i],badge=seat.querySelector('.last')
   badge.className='last '+(entry?.action||'')+(entry?.allIn?' allin':'')
@@ -80,7 +87,7 @@ function render(){
  set('#hero',p.hole.map(card).join(''))
  set('#hand',p.fold?(p.hole.length?'Folded':'Spectating'):hands[category([...p.hole,...g.board])])
  const winners=done&&done.map((n,i)=>n?(i===me?'You':g.players[i].name)+' +'+fmt(n):'').filter(Boolean).join(' · ')
- set('#info','<div class="stats">'+(g.button===me?'<span style="position:relative;width:1em">'+dealer+'</span>':'')+chip+' You <b>'+fmt(p.stack)+'</b><small>'+describe(latest[me])+'</small></div><div id="time">'+(done?winners:(mine?'Your turn':g.players[g.turn].name+'…')+'<div id="clock"></div>')+'</div>')
+ set('#info','<div class="stats">'+(markers(g,me)||chip)+' You <b>'+fmt(p.stack)+'</b><small>'+describe(latest[me])+'</small></div><div id="time">'+(done?winners:(mine?'Your turn':g.players[g.turn].name+'…')+'<div id="clock"></div>')+'</div>')
  if(done){
   set('#controls',button('next',room&&me?'Waiting for host':g.over||!room&&!p.stack?'Play again':'Next hand','amber',room&&me))
   if(done[me]){impact('W +'+fmt(done[me]),true);$('#hero').classList.add('flex');$('#time').classList.add('won')}
@@ -249,7 +256,7 @@ document.onclick=e=>{
  switch(b.id){
  case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('history','Hand history')+button('help','How to play'));break
  case 'history':historyPanel();break
- case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer button rotates. The small and big blinds post 10 and 20 chips. If time runs out you check or fold. The clock starts after the opening practice decision.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
+ case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. The clock starts after the opening practice decision.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
  case 'sound':muted=!muted;mute(muted);localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break
  case 'wifi':case 'wifi2':room?room.state?panel('Room '+room.code,'<p>'+room.names.join(' • ')+'</p>'+button('solo','Leave table')):lobby():wifi();break

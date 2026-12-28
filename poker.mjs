@@ -38,11 +38,12 @@ export function deal(names,prev=null,starter=false){
  }
  const g={players,board,deck,history:[],hand:(prev?.hand||0)+1,high:0,min:20,rev:(prev?.rev||0)+1}
  g.button=prev?next(g,prev.button,alive):players.length-1
+ const sb=players.filter(alive).length===2?g.button:next(g,g.button,alive),bb=next(g,sb,alive)
+ g.sb=sb;g.bb=bb
  if(starter){
   players.forEach((p,i)=>{pay(p,100);p.bet=0;g.history.push({i,street:0,action:'Posted',amount:100})})
   g.turn=0;g.intro=true;return g
  }
- const sb=players.filter(alive).length===2?g.button:next(g,g.button,alive),bb=next(g,sb,alive)
  pay(players[sb],10);pay(players[bb],20)
  players[sb].last='SB';players[bb].last='BB';g.high=20
  for(const i of [sb,bb])g.history.push({i,street:0,action:players[i].last,amount:players[i].bet})
