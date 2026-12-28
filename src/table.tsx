@@ -116,6 +116,59 @@ function Markers({ g, i }: { g: Game; i: number }) {
     </span>
   )
 }
+// Left half of the rail, from the local seat towards the dealer's end.
+// The right side mirrors these anchors. Even tables have a seat at the head.
+const rail: Record<number, [number, number][]> = {
+  5: [
+    [14, 58],
+    [23, 13],
+  ],
+  6: [
+    [14, 59],
+    [15, 21],
+  ],
+  7: [
+    [15, 64],
+    [11, 39],
+    [26, 12],
+  ],
+  8: [
+    [15, 64],
+    [11, 39],
+    [18, 15],
+  ],
+  9: [
+    [15, 65],
+    [11, 46],
+    [12, 27],
+    [32, 10],
+  ],
+  10: [
+    [15, 65],
+    [11, 46],
+    [12, 27],
+    [22, 9],
+  ],
+}
+function railPosition(count: number, offset: number) {
+  if (!rail[count]) return {}
+  const [x, y] = rail[count][Math.min(offset, count - offset) - 1] ?? [50, 7]
+  const side = Math.sign(count / 2 - offset)
+  // Middle seats have less room to lean in alongside the community cards.
+  const besideBoard = y >= 36 && y < 55
+  const shoulder = y < 20 && side !== 0
+  const leanX = besideBoard || y >= 55 ? 1.4 : shoulder ? (count === 10 ? 5 : 4) : 3
+  const leanY = shoulder ? 2 : y < 20 ? 5 : y < 36 ? -1 : y >= 55 ? -2 : 0
+  return {
+    '--seat-x': (side < 0 ? 100 - x : x) + '%',
+    '--seat-y': y + '%',
+    '--lean-x': side * leanX + 'cqw',
+    '--lean-y': leanY + 'cqh',
+    '--zoom': besideBoard ? 1.22 : y >= 55 || count >= 9 ? 1.24 : 1.32,
+    '--inside': side < 0 ? '25%' : '75%',
+    '--outside': side < 0 ? '82%' : '18%',
+  }
+}
 function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Action }) {
   const { g, me } = t,
     v = g.players[i],
@@ -128,7 +181,7 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
     <div
       class={'seat s' + pos + (v.fold ? ' fold' : '') + (i === g.turn ? ' active' : '')}
       data-player={i}
-      style={{ order: offset, '--portrait': 'url(' + art + '.webp)' }}
+      style={{ ...railPosition(g.players.length, offset), '--portrait': 'url(' + art + '.webp)' }}
     >
       <div
         class="face"
@@ -316,8 +369,7 @@ export function drawTable(t: TableProps) {
   render(watching ? <Showdown key={g.hand} table={t} summary={summary} /> : null, root('showdown'))
   const seats = root('seats')
   seats.classList.toggle('crowd', g.players.length > 4)
-  seats.style.setProperty('--cols', g.players.length === 5 ? '2' : '3')
-  seats.style.setProperty('--rows', g.players.length > 7 ? '3' : '2')
+  seats.classList.toggle('myTurn', g.turn === me && !done)
   const latest: Action[] = []
   for (const event of g.history) latest[event.i] = event
   render(
