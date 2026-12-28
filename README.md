@@ -20,6 +20,10 @@ In solo Italian Brainrot, use **Settings → Choose opponents** to select one of
   <img src="docs/screenshots/portrait.png" width="30%" alt="Portrait table with hole cards, the flop and the betting controls">
 </p>
 
+Rotate your phone during a hand to put the menu on the left and betting controls on the right. Your cards and selected raise stay in place.
+
+![Landscape phone table with the flop and side controls](docs/screenshots/landscape.png)
+
 ![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
 
 ## Macau ’88

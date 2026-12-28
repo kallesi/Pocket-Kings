@@ -600,6 +600,8 @@ let peer: PeerTable = null,
   connecting = false,
   signalStatus = ''
 const isHost = () => room?.me === (room?.hostIndex ?? 0)
+// A deal in flight has screen coordinates from the previous orientation.
+matchMedia('(orientation: landscape)').addEventListener('change', () => dealFX([], true))
 const desktop = matchMedia('(min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 6/5)')
 const safe = (s: unknown) => String(s ?? '').replace(/[<>&"']/g, (x) => '&#' + x.charCodeAt(0) + ';')
 function feed() {
