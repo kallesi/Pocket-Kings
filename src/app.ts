@@ -46,12 +46,6 @@ function modeCards() {
     )
     .join('')
 }
-function modePicker() {
-  panel(
-    'Table style',
-    modeCards() + '<p>Changes the art and banter on this device. Same cards, same rules.</p>',
-  )
-}
 const lineups = Array.from({ length: modes.velvet.names.length / 3 }, (_, i) =>
   modes.velvet.names.slice(i * 3, i * 3 + 3),
 )
@@ -60,16 +54,13 @@ let lineup = lineups[savedLineup] ? savedLineup : 0
 function lineupCards() {
   return lineups
     .map((group, i) =>
-      button('team' + i, group.join('<br>'), 'roster' + (i === lineup ? ' chosen' : '')),
+      button(
+        'team' + i,
+        '<b>Lineup ' + (i + 1) + '</b><small>' + group.join(' · ') + '</small>',
+        'roster' + (i === lineup ? ' chosen' : ''),
+      ),
     )
     .join('')
-}
-function chooseLineup() {
-  panel(
-    'Italian Brainrot',
-    '<p>Choose the first opponents for a new solo game. Larger tables use the next lineups too.</p>' +
-      lineupCards(),
-  )
 }
 function characterIndex(i: number) {
   if (room?.state && room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
@@ -107,7 +98,9 @@ function botSelector() {
 }
 function countHint() {
   $('#countHint').textContent =
-    game && game.players.length !== soloBots + 1 ? 'Restart Game to use this table size.' : ''
+    game && game.players.length !== Number(modal.querySelector<HTMLSelectElement>('#soloBots').value) + 1
+      ? 'Restart Game to use this table size.'
+      : ''
 }
 const blindLabel = ({ small, big }: Blinds) => fmt(small) + ' / ' + fmt(big)
 const startingChips = ({ big }: Blinds) => Math.max(defaultBuyIn, big)
@@ -301,6 +294,10 @@ function panel(title: string, body: string, pause = true) {
   $('#close').setAttribute('aria-label', 'Close')
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
+  for (const field of modal.querySelectorAll('.localBlinds input'))
+    field.addEventListener('input', () => {
+      $('#saveBlinds').textContent = 'Save'
+    })
 }
 modal.oncancel = (e) => {
   e.preventDefault()
@@ -330,7 +327,7 @@ function localFields(blinds: Blinds) {
     blindFields(blinds) +
     '<div class="row">' +
     button('resetBlinds', 'Reset') +
-    button('saveBlinds', 'Save blinds') +
+    button('saveBlinds', 'Save') +
     '</div></div>'
   )
 }
@@ -339,6 +336,8 @@ function commitBlinds() {
   const error = $('#blindError')
   if (!validBlinds(blinds)) {
     error.textContent = 'Use whole chips from 1 to 1,000,000. The big blind must exceed the small blind.'
+    error.closest('details')?.setAttribute('open', '')
+    error.scrollIntoView({ block: 'nearest' })
     return
   }
   if (!saveBlinds(blinds)) {
@@ -352,59 +351,148 @@ function commitBlinds() {
 }
 function rules(blinds: Blinds) {
   return (
-    '<p>' +
-    'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.' +
-    '</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>' +
-    'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. Solo play is untimed. In multiplayer, after 30 seconds you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.'
-      .replace('{sb}', fmt(blinds.small))
-      .replace('{bb}', fmt(blinds.big)) +
-    '</p><p>Strongest first<br>' +
-    [...hands].reverse().join(' · ') +
-    '</p>'
+    '<div class="guide"><h3>Win the pot</h3><p>Make the best five-card hand from your two cards and the five on the table, or get everyone else to fold.</p>' +
+    '<h3>Before the deal</h3><p>The dealer button rotates each hand. The small blind posts ' +
+    fmt(blinds.small) +
+    ' and the big blind posts ' +
+    fmt(blinds.big) +
+    '. With two players, the dealer posts the small blind.</p>' +
+    '<h3>Your turn</h3><p>Check for free, call to match, or bet or raise to increase the price. Tap Fold or swipe your cards up to fold.</p>' +
+    '<p>Solo play is untimed. In multiplayer, after 30 seconds you check if possible or fold.</p>' +
+    '<details><summary>Hand rankings</summary><ol>' +
+    [...hands]
+      .reverse()
+      .map((hand) => '<li>' + hand + '</li>')
+      .join('') +
+    '</ol></details></div>'
   )
 }
-function soundLabel() {
-  return 'Sound effects' + '<b>' + (muted ? 'Off' : 'On') + '</b>'
-}
 function settingsPanel(blinds: Blinds) {
-  const section = (title: string, value: string, body: string) =>
-    '<details name="preferences"><summary>' +
+  const section = (id: string, title: string, value: string, body: string) =>
+    '<details name="preferences" id="' +
+    id +
+    '"><summary>' +
     title +
     '<small>' +
     value +
     '</small></summary>' +
     body +
     '</details>'
-  const options =
-    '<div id="preferences">' +
-    button('settingsSound', soundLabel()) +
-    (!room?.state ? botSelector() : '') +
-    section('Table style', modes[mode].title, modeCards()) +
-    (mode === 'velvet' && !room?.state
-      ? section('Choose opponents', 'Lineup ' + (lineup + 1), lineupCards())
-      : '') +
-    section('How to play', '', rules(game?.blinds ?? blinds)) +
-    '</div>'
   panel(
     'Settings',
-    options +
+    '<div id="preferences">' +
+      section('styleChoice', 'Table style', modes[mode].title, modeCards()) +
+      button('settingsSound', 'Sound effects<b>' + (muted ? 'Off' : 'On') + '</b>') +
+      (!room?.state
+        ? '<h3>Solo game</h3>' +
+          botSelector() +
+          section('lineupChoice', 'Choose opponents', 'Lineup ' + (lineup + 1), lineupCards())
+        : '') +
+      '<div class="stakeHeader"><h3>Blinds</h3>' +
+      button('resetBlinds', 'Reset to ' + blindLabel(defaultBlinds)) +
+      '</div>' +
       blindFields(blinds) +
-      '<p class="settingsHint">' +
-      (game && !atHome() ? 'Current table · ' + blindLabel(game.blinds) + '<br>' : '') +
-      'Saved on this device for your next solo hand and new rooms you host. Room blinds lock on the first deal.' +
-      '</p>' +
-      button('saveBlinds', 'Save blinds', 'primary') +
-      button('resetBlinds', 'Reset to ' + blindLabel(defaultBlinds)),
+      '<small class="scope">' +
+      (room?.state
+        ? 'For your next solo hand or new room. This table keeps its blinds.'
+        : 'Applies to your next solo hand and rooms you host.') +
+      '</small>' +
+      '</div><div class="saveBar">' +
+      button('close2', 'Cancel') +
+      button('saveBlinds', 'Save', 'primary') +
+      '</div>',
   )
+  $('#settingsSound').setAttribute('aria-pressed', String(!muted))
   const selector = modal.querySelector<HTMLSelectElement>('#soloBots')
   if (selector) {
+    $('#lineupChoice').hidden = mode !== 'velvet'
     countHint()
-    selector.onchange = () => {
-      soloBots = Number(selector.value)
-      localStorage.soloBots = selector.value
-      countHint()
+    selector.onchange = countHint
+  }
+  for (const item of modal.querySelectorAll('.modeCard,.roster'))
+    item.setAttribute('aria-pressed', String(item.classList.contains('chosen')))
+}
+function chooseSetting(button: HTMLButtonElement) {
+  const section = button.closest('details')
+  for (const item of section.querySelectorAll('button')) {
+    item.classList.toggle('chosen', item === button)
+    item.setAttribute('aria-pressed', String(item === button))
+  }
+  const style = button.id.startsWith('mode-')
+  const id = button.id.slice(5)
+  section.querySelector('summary small').textContent = style
+    ? modes[id].title
+    : 'Lineup ' + (Number(button.id.slice(-1)) + 1)
+  if (style && $('#lineupChoice')) $('#lineupChoice').hidden = id !== 'velvet'
+  section.open = false
+  section.querySelector('summary').focus()
+}
+function applySettings() {
+  const nextMode = modal.querySelector('.modeCard.chosen').id.slice(5)
+  const team = modal.querySelector('.roster.chosen')
+  const nextLineup = team ? Number(team.id.slice(-1)) : lineup
+  const nextBots = Number(modal.querySelector<HTMLSelectElement>('#soloBots')?.value ?? soloBots)
+  const nextMute = $('#settingsSound').getAttribute('aria-pressed') === 'false'
+  const changed = nextMode !== mode || nextLineup !== lineup
+  try {
+    localStorage.mode = nextMode
+    localStorage.lineup = String(nextLineup)
+    localStorage.soloBots = String(nextBots)
+    localStorage.mute = nextMute ? 'yes' : 'no'
+  } catch {
+    $('#blindError').textContent = 'Could not save. Check your browser storage settings.'
+    return
+  }
+  lineup = nextLineup
+  soloBots = nextBots
+  muted = nextMute
+  mute(muted)
+  $('#sound').classList.toggle('muted', muted)
+  if (changed) {
+    mode = nextMode
+    setMode()
+    $('#deskChat').replaceChildren()
+    if (game) {
+      const keep = end
+      render(true)
+      end = keep
     }
   }
+  close()
+}
+function gameMenu() {
+  const shared = !!room?.state
+  panel(
+    gameTitle(),
+    '<div id="pauseMenu"><div class="menuMeta">' +
+      (shared ? 'Room ' + safe(room.code) : 'Solo') +
+      ' · Hand ' +
+      game.hand +
+      ' · Blinds ' +
+      blindLabel(game.blinds) +
+      '</div>' +
+      button('close2', 'Resume', 'primary') +
+      (shared && game.bank ? button('ledger', 'Table bank') : '') +
+      button('wifi2', room ? 'Room ' + safe(room.code) : 'Local Multiplayer') +
+      '<div class="menuPair">' +
+      button('history', 'Hand history') +
+      button('help', 'How to play') +
+      '</div>' +
+      button('settings', 'Settings') +
+      (!shared
+        ? '<div class="menuPair">' +
+          button('mainMenu', 'Main menu') +
+          button('restart', 'Restart game') +
+          '</div>'
+        : '') +
+      '</div>',
+  )
+}
+function menuBack() {
+  modal
+    .querySelector('h2')
+    .insertAdjacentHTML('beforebegin', button('returnMenu', '‹', 'close menuBack'))
+  $('#returnMenu').setAttribute('aria-label', 'Back to game menu')
 }
 function raise() {
   const o = options(game),
@@ -584,9 +672,14 @@ function openChat() {
 const atHome = () => document.body.classList.contains('atHome')
 function updateHome() {
   if (!atHome()) return
-  const blinds = readBlinds()
+  const blinds = game?.blinds ?? readBlinds()
+  const count = game ? game.players.length - 1 : soloBots
   $('#homeStakes').textContent =
-    fmt(startingChips(blinds)) + ' chips' + '  ·  Blinds ' + blindLabel(blinds)
+    (game ? 'Hand ' + game.hand : count + (count === 1 ? ' bot' : ' bots')) +
+    ' · ' +
+    fmt(game ? game.players[0].stack : startingChips(blinds)) +
+    ' chips · Blinds ' +
+    blindLabel(blinds)
   $('#playSolo').textContent = game ? 'Resume Game' : 'Play Solo'
   $('#homeRestart').hidden = !game
   $('#homeLocal').textContent = room?.code ? 'Room ' + room.code : 'Local Multiplayer'
@@ -597,8 +690,7 @@ function startSolo() {
   game = soloDeal()
   render()
 }
-function fresh(team?: number) {
-  if (mode === 'velvet') lineup = team ?? (lineup + 1) % lineups.length
+function fresh() {
   wake?.release()
   wake = null
   peer?.destroy()
@@ -617,16 +709,36 @@ function localMultiplayer() {
   const lan = location.hostname.endsWith('github.io') ? '' : button('lan', 'Use local Node server')
   panel(
     'Local Multiplayer',
-    '<p>Connect on the same Wi-Fi. Keep the game open on at least one device. Use a code with internet or pair manually offline.</p><input placeholder="Nickname" maxlength="10" id="name">' +
-      localFields(readBlinds()) +
-      button('host', 'Host on this device', 'primary') +
-      '<div class="row"><input id="code" placeholder="Room code" autocapitalize="characters" maxlength="7">' +
-      button('join', 'Join') +
+    '<div id="multiplayer"><div class="menuPair switches">' +
+      button('hostTab', 'Host') +
+      button('joinTab', 'Join') +
       '</div>' +
+      '<label>Nickname<input placeholder="Optional" autocomplete="nickname" maxlength="10" id="name"></label>' +
+      '<div id="hostOptions">' +
+      localFields(readBlinds()) +
+      button('host', 'Create room', 'primary') +
+      '<p>Share your code, add bots and choose the buy-in before dealing.</p></div>' +
+      '<div id="joinOptions" hidden><label>Room code<input id="code" placeholder="7 characters" autocapitalize="characters" autocorrect="off" maxlength="7"></label>' +
+      button('join', 'Join room', 'primary') +
       button('manualJoin', 'Pair with an invite') +
+      '</div>' +
+      '<p id="error" role="status"></p><small>Use the same Wi-Fi. Room codes need internet. For offline play, exchange an invite.</small>' +
       lan +
-      '<p id="error" role="status"></p>',
+      '</div>',
   )
+  multiplayerTab(false)
+}
+function multiplayerTab(join: boolean) {
+  if (connecting && !room) {
+    peer?.destroy()
+    peer = null
+    connecting = false
+  }
+  $('#error').textContent = ''
+  $('#hostTab').setAttribute('aria-pressed', String(!join))
+  $('#joinTab').setAttribute('aria-pressed', String(join))
+  $('#hostOptions').hidden = join
+  $('#joinOptions').hidden = !join
 }
 function status(text: string) {
   signalStatus = text
@@ -959,7 +1071,7 @@ async function request(op: string, extra = {}) {
       $('#error').textContent =
         'Run npm start on the host computer and open its Wi-Fi address, or use peer play instead.'
     else if (room)
-      panel('Reconnecting…', '<p>Check your Wi-Fi connection.</p>' + button('solo', 'Return to solo'))
+      panel('Reconnecting…', '<p>Check your Wi-Fi connection.</p>' + button('solo', 'Leave table'))
   } finally {
     busy = false
   }
@@ -968,33 +1080,11 @@ setInterval(() => {
   if (room && !room.peer) request('poll')
 }, 650)
 $('#sound').classList.toggle('muted', muted)
-function refreshAppearance() {
-  if ($('#preferences')) {
-    const small = $('#smallBlind').value
-    const big = $('#bigBlind').value
-    settingsPanel(readBlinds())
-    $('#smallBlind').value = small
-    $('#bigBlind').value = big
-    updateHome()
-  } else close()
-  if (game) {
-    const keep = end
-    render(true)
-    end = keep
-  }
-}
 document.onclick = (e) => {
   if (!(e.target instanceof Element)) return
   const b = e.target.closest('button')
   if (!b) return
-  if (b.id.startsWith('mode-')) {
-    mode = b.id.slice(5)
-    localStorage.mode = mode
-    setMode()
-    $('#deskChat').replaceChildren()
-    refreshAppearance()
-    return
-  }
+  if (b.matches('.modeCard,.roster')) return chooseSetting(b)
   if (b.id.startsWith('say')) {
     request('chat', { text: modes[mode].quick[+b.id.slice(-1)] })
     return
@@ -1012,6 +1102,7 @@ document.onclick = (e) => {
       break
     case 'mainMenu':
       if (!room?.state) {
+        dealFX([], true)
         document.body.classList.add('atHome')
         close()
       }
@@ -1022,10 +1113,17 @@ document.onclick = (e) => {
         panel(
           'Restart game?',
           '<p>' +
-            'Start a new hand with fresh stacks? Your current solo game will end.' +
+            'Your current solo game will end. Start again with ' +
+            soloBots +
+            (soloBots === 1 ? ' bot' : ' bots') +
+            ', ' +
+            fmt(startingChips(readBlinds())) +
+            ' chips and blinds of ' +
+            blindLabel(readBlinds()) +
+            '?' +
             '</p>' +
             button('confirmRestart', 'Restart Game', 'primary') +
-            button('close2', 'Cancel'),
+            button(b.id === 'homeRestart' ? 'close2' : 'returnMenu', 'Cancel'),
         )
       break
     case 'confirmRestart':
@@ -1034,81 +1132,76 @@ document.onclick = (e) => {
     case 'homeSettings':
     case 'settings':
       settingsPanel(readBlinds())
+      if (b.id === 'settings') menuBack()
       break
     case 'resetBlinds':
       $('#smallBlind').value = String(defaultBlinds.small)
       $('#bigBlind').value = String(defaultBlinds.big)
       $('#blindError').textContent = ''
+      $('#saveBlinds').textContent = 'Save'
       break
     case 'saveBlinds': {
       const standalone = !modal.querySelector('.localBlinds')
       const blinds = commitBlinds()
       if (!blinds) break
-      if (standalone) close()
-      toast('Blinds saved · ' + blindLabel(blinds))
+      if (standalone) applySettings()
+      else {
+        const save = $('#saveBlinds')
+        if (save) save.textContent = 'Saved'
+      }
       break
     }
     case 'menu':
-      panel(
-        gameTitle(),
-        '<p>No-limit Texas Hold’em · Blinds ' +
-          blindLabel(game.blinds) +
-          '<br>' +
-          (room?.state ? 'Play chips only · 30 seconds per turn' : 'Solo · No time limit') +
-          '</p>' +
-          button('close2', 'Resume', 'primary') +
-          (room?.state && game.bank ? button('ledger', 'Table bank') : '') +
-          (!room?.state ? button('restart', 'Restart Game') + button('mainMenu', 'Main Menu') : '') +
-          (room ? button('solo', 'Leave & play solo') : '') +
-          button('wifi2', room ? 'Room ' + safe(room.code) : 'Local Multiplayer') +
-          button('settings', 'Settings') +
-          button('modes', 'Table style · ' + modes[mode].brand) +
-          (mode === 'velvet' && !room ? button('roster', 'Choose opponents') : '') +
-          button('history', 'Hand history') +
-          button('help', 'How to play'),
-      )
-      break
-    case 'modes':
-      modePicker()
-      break
-    case 'roster':
-      chooseLineup()
-      break
-    case 'team0':
-    case 'team1':
-    case 'team2':
-      lineup = Number(b.id.slice(-1))
-      localStorage.lineup = String(lineup)
-      if ($('#preferences')) refreshAppearance()
-      else fresh(lineup)
+    case 'returnMenu':
+      if (connecting && !room) {
+        peer?.destroy()
+        peer = null
+        connecting = false
+      }
+      gameMenu()
       break
     case 'history':
       historyPanel()
+      menuBack()
       break
+    case 'homeHelp':
+    case 'deskHelp':
     case 'help':
-      panel('How to play', rules(game.blinds))
+      panel('How to play', rules(game?.blinds ?? readBlinds()))
+      if (b.id === 'help') menuBack()
       break
-    case 'close':
     case 'close2':
+      if ($('#returnMenu') && $('#preferences')) {
+        gameMenu()
+        break
+      }
       close()
       break
-    case 'settingsSound':
+    case 'close':
+      close()
+      break
+    case 'settingsSound': {
+      const enabled = b.getAttribute('aria-pressed') !== 'true'
+      b.setAttribute('aria-pressed', String(enabled))
+      b.querySelector('b').textContent = enabled ? 'On' : 'Off'
+      break
+    }
     case 'sound':
       muted = !muted
       mute(muted)
       localStorage.mute = muted ? 'yes' : 'no'
       $('#sound').classList.toggle('muted', muted)
-      if (b.id === 'settingsSound') b.innerHTML = soundLabel()
       break
     case 'homeLocal':
     case 'wifi':
     case 'wifi2':
     case 'deskRoom':
       room ? lobby() : localMultiplayer()
+      if (b.id === 'wifi2' && !room) menuBack()
       break
-    case 'deskHelp':
-      $('#menu').click()
-      $('#help').click()
+    case 'hostTab':
+    case 'joinTab':
+      multiplayerTab(b.id === 'joinTab')
       break
     case 'host':
     case 'join':
@@ -1227,6 +1320,11 @@ document.onclick = (e) => {
       request(b.id)
       break
     case 'solo':
+      if (room?.state) {
+        dealFX([], true)
+        game = undefined
+        document.body.classList.add('atHome')
+      }
       fresh()
       break
     case 'next':

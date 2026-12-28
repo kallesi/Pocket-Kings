@@ -10,7 +10,7 @@ Choose **Play Solo** to deal the first hand. **Menu → Main Menu** pauses solo 
 
 Use **Settings → Solo bots** to choose 1–9 opponents. Three is the default. Changes apply when starting or restarting a game. **Local Multiplayer** supports up to nine human players and up to nine bots, with ten seats in total. At tables with five or more seats, players sit around the oval rail. The player taking a turn leans forward, and your cards lift when it’s your turn.
 
-In solo Italian Brainrot, use **Menu → Choose opponents** to select one of three lineups with nine player handles. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
+In solo Italian Brainrot, use **Settings → Choose opponents** to select one of three lineups with nine player handles. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
 ## Screenshots
 
@@ -24,20 +24,20 @@ In solo Italian Brainrot, use **Menu → Choose opponents** to select one of thr
 
 ## Settings
 
-Open **Settings** from the main menu or the table to change sound effects, table style, solo Italian Brainrot opponents and blinds, or read the rules. Sound, style and lineup changes save immediately on this device. Changing the lineup here keeps a paused solo hand intact.
+Open **Settings** from the main menu or the table to change sound effects, table style, solo Italian Brainrot opponents and blinds. Tap **Save** to apply your changes on this device. **Cancel** or **×** discards your edits. Open **How to play** from the main menu or the table for rules and hand rankings. Changing the lineup here keeps a paused solo hand intact.
 
-Set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save blinds** to remember the pair on this device. To restore 1/2, tap **Reset to 1 / 2** and save.
+Set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save** to remember the pair on this device. To restore 1/2, tap **Reset to 1 / 2** and save.
 
 **Local Multiplayer** shows the same saved settings. The next solo hand and new rooms you host use these values. Everyone sees the host’s blinds in the lobby. The host can change them under **Edit blinds** until the first deal. After that they stay fixed, including after rebuys and host changes. Joining a room leaves your local preferences intact. A new game’s starting stack defaults to 200 chips or the big blind, whichever is higher.
 
 ## Play from phones
 
-Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Table style** to pick Italian Brainrot (default), 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
 
 Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
 
-1. Connect the phones to the same Wi-Fi and tap **Local Multiplayer**. One player selects **Host on this device**. Share the seven-character room code privately. Friends enter it and select **Join**.
-2. With no internet, launch the previously cached PWA. Choose **Create offline invite** on the host. Send the entire invitation privately to one friend, for example via AirDrop in a note. They choose **Pair with an invite**, paste it and return the generated reply. The host pastes the reply and taps **Connect**. Repeat for each friend.
+1. Connect the phones to the same Wi-Fi and tap **Local Multiplayer**. One player selects **Host → Create room**. Share the seven-character room code privately. Friends choose **Join**, enter the code and select **Join room**.
+2. With no internet, launch the previously cached PWA. Choose **Create offline invite** on the host. Send the entire invitation privately to one friend, for example via AirDrop in a note. They choose **Join → Pair with an invite**, paste it and return the generated reply. The host pastes the reply and taps **Connect**. Repeat for each friend.
 3. Once all seats are linked, the host can fill any remaining seats with bots and deal. Players can use chat from the lobby and table. The desktop sidebar shows hand actions and chat. The last 40 chat entries are kept in room memory, including for players joining between hands.
 4. Keep at least one device awake with the game in the foreground. The game requests a screen wake lock where supported. If the host leaves, another connected player takes over and gets a new room code. Completed hands keep their payouts. An interrupted hand is refunded and redealt because guests never receive the deck. A bot fills a departed seat during play. A friend can replace a bot between hands.
 

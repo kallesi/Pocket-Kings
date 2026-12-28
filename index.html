@@ -10,13 +10,17 @@
   <img src="./kings.svg" class="crest" alt="" draggable="false">
   <h1>Pocket Kings</h1>
   <div class="subtitle">Texas Hold’em</div>
+  <div id="homeStakes"></div>
   <div class="homeActions">
    <button id="playSolo" class="primary">Play Solo</button>
    <button id="homeLocal">Local Multiplayer</button>
-   <button id="homeSettings">Settings</button>
+   <div class="homeTools">
+    <button id="homeSettings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>Settings</button>
+    <button id="homeHelp"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1-1 2M12 17v.1"/></svg>How to play</button>
+   </div>
    <button id="homeRestart" hidden>Restart Game</button>
   </div>
-  <div id="homeStakes"></div>
+
  </div>
 </section>
 <canvas id="gl"></canvas>
