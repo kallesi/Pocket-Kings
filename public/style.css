@@ -310,6 +310,8 @@ dialog button.roster{line-height:1.55;color:#ffe4a0}
 .card.pitch,.dealer{position:fixed;pointer-events:none;z-index:9;translate:-50% -50%;animation:none}
 .card.pitch{opacity:0;filter:drop-shadow(0 6px 6px #14071e88)}
 .dealer{width:var(--w);height:calc(var(--w)*1.39);z-index:8;filter:drop-shadow(0 6px 6px #14071e88)}
-.dealer svg{position:absolute;height:170%;right:-30%;top:-35%}
-.dealer .card{animation:none;rotate:8deg;box-shadow:-1px 2px #bf8c90,-2px 4px #fff3da,-3px 6px #732438}
-.dealer i{position:absolute;top:18%;left:-55%;width:115%;height:28%;border-radius:60% 40% 60% 25%;background:linear-gradient(white,#decfdc);rotate:-10deg;box-shadow:0 2px 3px #38163980;transform-origin:left}
+.deal-layer{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.dealer svg{position:absolute;height:170%;right:-30%;top:-35%;width:auto;overflow:visible}
+.dealer .card{animation:none;rotate:-8deg;box-shadow:-1px 2px #bf8c90,-2px 4px #fff3da,-3px 6px #732438,-4px 8px #f4dcd1}
+.dealer i{position:absolute;top:15%;left:-56%;width:112%;height:29%;border-radius:60% 40% 60% 25%;background:linear-gradient(white,#decfdc);rotate:-13deg;box-shadow:0 2px 3px #38163980;transform-origin:left}
+.deal-layer .pitch{will-change:transform;backface-visibility:hidden}

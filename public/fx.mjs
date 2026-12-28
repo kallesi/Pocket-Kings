@@ -1,3 +1,4 @@
+import {cardSound} from './sound.mjs'
 const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,powerPreference:'low-power'})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let start=-5000,big=false,fly
@@ -169,7 +170,7 @@ export function moveFX(seat,action,allIn=false){
   const board=document.querySelector('#board').getBoundingClientRect()
   for(let j=0;j<2;j++){
    const side=j?1:-1
-   pitch(x+side*12,y,tx+side*9,board.top+board.height*.28,Math.min(48,board.height*.54),j*58,true,j)
+   pitch(x+side*12,y,tx+side*9,board.top+board.height*.28,Math.min(48,board.height*.54),j*58,j)
   }
   return
  }
@@ -193,7 +194,7 @@ export function moveFX(seat,action,allIn=false){
 }
 
 // Flying cards are always backs, including during a showdown or a fast-forward.
-function pitch(x,y,tx,ty,w,delay,fold,j){
+function pitch(x,y,tx,ty,w,delay,j){
  const back=document.createElement('div')
  back.className='card back pitch'
  back.textContent='♠'
@@ -204,36 +205,105 @@ function pitch(x,y,tx,ty,w,delay,fold,j){
  const pose=(u,lift,angle,scale)=>'translate3d('+dx*u+'px,'+(dy*u-lift)+'px,0) rotate('+angle+'deg) scale('+scale+')'
  const frames=[
   {transform:pose(0,0,dir*12,.8),opacity:1},
-  {transform:pose(.58,fold?40:23,dir*126,1.08),offset:.45},
-  {transform:pose(1,0,dir*(fold?209:180),1),opacity:1,offset:fold?.7:1}
+  {transform:pose(.58,40,dir*126,1.08),offset:.45},
+  {transform:pose(1,0,dir*209,1),opacity:1,offset:.7}
  ]
- if(fold)frames.push({transform:pose(1.05,0,dir*216,.95),opacity:0})
- back.animate(frames,{duration:fold?640:300,delay,fill:'forwards',easing:'ease-out'}).onfinish=()=>back.remove()
+ frames.push({transform:pose(1.05,0,dir*216,.95),opacity:0})
+ back.animate(frames,{duration:640,delay,fill:'forwards',easing:'ease-out'}).onfinish=()=>back.remove()
 }
-export function dealFX(cards){
+
+let stopDeal
+export function dealFX(cards,reset){
+ if(reset)document.querySelectorAll('body > .pitch').forEach(el=>el.remove())
+ if(reset||cards.length)stopDeal?.()
  if(reduced||!cards.length)return
  const board=document.querySelector('#board').getBoundingClientRect()
- const x=board.left+board.width*(cards.length>3?.32:.09),y=board.top+board.height*.5
+ const street=cards[0].parentElement.id==='board'
+ const flop=street&&cards.length===3
+ const w=Math.min(54,board.height*.59)
+ const x=board.left+board.width*(street?.13:.36)
+ const y=board.top+board.height*(street?.92:.52)
+ const layer=document.createElement('div')
+ layer.className='deal-layer'
+ layer.setAttribute('aria-hidden','true')
  const dealer=document.createElement('div')
  dealer.className='dealer'
- dealer.style.cssText='left:'+x+'px;top:'+y+'px;--w:'+Math.min(48,board.height*.55)+'px'
- dealer.innerHTML=`<svg viewBox="0 0 200 112" aria-hidden="true">
- <defs><linearGradient id="silk" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ac9ab7"/></linearGradient></defs>
- <g stroke="#40243f" stroke-width="2" fill="url(#silk)">
- <path fill="#22132f" d="M0 29L97 27 99 90 0 99Z"/>
- <path d="M92 32L120 30 125 82 92 87Z"/><circle cx="105" cy="72" r="5" fill="#ffbc38"/>
- <path d="M117 36Q146 5 186 24Q199 32 182 38L192 45Q202 54 189 60Q199 74 181 78Q185 91 159 88L118 80Z"/>
+ dealer.style.cssText='left:'+x+'px;top:'+y+'px;--w:'+w+'px'
+ dealer.innerHTML=`<svg viewBox="0 0 300 130">
+ <defs>
+ <linearGradient id="silk" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".54" stop-color="#efeaf2"/><stop offset="1" stop-color="#938699"/></linearGradient>
+ <linearGradient id="tux" x2="0" y2="1"><stop stop-color="#151022"/><stop offset=".38" stop-color="#433956"/><stop offset=".71" stop-color="#21192f"/><stop offset="1" stop-color="#0e0916"/></linearGradient>
+ </defs>
+ <g stroke="#362134" stroke-width="1.5" fill="url(#silk)">
+ <path d="M153 36L191 34Q227 5 269 17Q304 23 288 42Q307 56 288 68Q302 84 279 92Q280 110 252 111L193 99L148 96Z"/>
+ <path d="M280 42L258 43M288 68L258 64M280 92L256 85M209 88Q192 71 206 57" fill="none" stroke="#9786a2"/>
+ <path d="M123 29L174 33 168 104 119 103Z"/>
+ <circle cx="153" cy="85" r="7" fill="#ffc76c"/><circle cx="151" cy="83" r="3" fill="#fff3ac"/>
+ <path fill="url(#tux)" d="M0 4L139 23 131 111 0 123Z"/>
+ <path stroke="#b48b50" d="M131 23L123 111"/>
+ <circle cx="111" cy="88" r="5" fill="#211626"/><circle cx="95" cy="89" r="5" fill="#211626"/>
  </g></svg><div class="card back">♠</div><i></i>`
- document.body.append(dealer)
- const step=cards.length>5?95:115
- const duration=cards.length*step+320
- dealer.animate([{transform:'translateX(-220%)'},{transform:'none',offset:150/duration},{transform:'none',offset:1-160/duration},{transform:'translateX(-220%)'}],{duration,easing:'linear'}).onfinish=()=>dealer.remove()
- dealer.querySelector('i').animate([{rotate:'0deg'},{rotate:'-16deg',translate:'6px -4px'},{rotate:'0deg'}],{duration:step,delay:150,iterations:cards.length})
+ layer.append(dealer)
+ document.body.append(layer)
+ const animations=[]
+ function play(el,frames,duration,delay=0){
+  const a=el.animate(frames,{duration,delay,fill:'both'})
+  animations.push(a)
+  return a
+ }
+ stopDeal=()=>{
+  for(const a of animations)a.cancel()
+  layer.remove()
+  stopDeal=null
+ }
+ // Measure every destination before adding transforms to the real cards.
  for(const card of cards)card.style.animation='none'
- const targets=cards.map(card=>card.getBoundingClientRect())
- cards.forEach((card,j)=>{
-  const r=targets[j],delay=155+j*step
-  pitch(x,y,r.left+r.width/2,r.top+r.height/2,Math.min(48,card.offsetWidth),delay,false,j)
-  card.animate([{opacity:0,transform:'rotateY(88deg)'},{opacity:1,transform:'none'}],{duration:145,delay:delay+260,fill:'backwards'})
+ const targets=cards.map(card=>{
+  const r=card.getBoundingClientRect()
+  return {x:r.left+r.width/2,y:r.top+r.height/2,width:card.offsetWidth,angle:parseFloat(getComputedStyle(card).rotate)||0}
  })
+ const step=flop?72:101
+ const releases=cards.map((_,j)=>190+j*step+(!street&&j>=cards.length/2?55:0))
+ const retreat=releases.at(-1)+80
+ const off='translateX('+(-x-2*w)+'px) rotate(13deg)'
+ const ease='cubic-bezier(.18,.75,.22,1)'
+ play(dealer,[{transform:off,easing:ease},{transform:'none',offset:180/(retreat+240)},
+  {transform:'none',offset:retreat/(retreat+240),easing:'ease-in'},{transform:off}],retreat+240)
+ cards.forEach((card,j)=>{
+  const t=targets[j],delay=releases[j]
+  const dx=t.x-x,dy=t.y-y
+  const side=dx<0?-1:1
+  const reveal=!card.classList.contains('back')
+  const travel=street?390:318
+  const back=document.createElement('div')
+  back.className='card back pitch'
+  back.style.cssText='--w:'+w+'px;left:'+x+'px;top:'+y+'px'
+  back.textContent='♠'
+  layer.append(back)
+  play(dealer.querySelector('i'),[{transform:'none'},{transform:'translate(24%,-12%) rotate(-14deg)'},{transform:'none'}],step,delay-36)
+  play(dealer.querySelector('.card'),[{transform:'none'},{transform:'translate(-3px,1px) rotate(-4deg)'},{transform:'none'}],step,delay-25)
+  const pose=(u,v,spin,tilt,scale,flip=0)=>'perspective(650px) translate3d('+u+'px,'+v+'px,0) rotateZ('+spin+'deg) rotateX('+tilt+'deg) rotateY('+flip+'deg) scale('+scale+')'
+  const scale=t.width/w
+  const midX=flop?targets[1].x-x+(j-1)*w*.19:dx*.6+side*12
+  const midY=flop?dy*.72:dy*.59-24
+  const frames=[
+   {opacity:0,transform:pose(0,0,-8,0,1)},
+   {opacity:1,offset:.06,transform:pose(6,-2,-6,5,1)},
+   {offset:.44,transform:pose(midX,midY,side*(flop?9:26),-21,1.08)},
+   {offset:.8,transform:pose(dx+side*3,dy-2,t.angle+side*3,4,scale)},
+   {opacity:1,offset:1,transform:pose(dx,dy,t.angle,0,scale)}
+  ]
+  const flight=play(back,frames,travel,delay)
+  flight.effect.updateTiming({fill:'backwards'})
+  const arrival=delay+travel
+  if(reveal){
+   const flip=play(back,[{opacity:1,transform:pose(dx,dy,t.angle,0,scale)},{opacity:1,transform:pose(dx,dy-5,t.angle,0,scale,90)}],95,arrival)
+   flip.effect.updateTiming({fill:'none'})
+  }
+  play(card,[{opacity:0,transform:reveal?'translateY(-5px) rotateY(-90deg)':'none'},
+   {opacity:1,offset:.03},{transform:'none',opacity:1,easing:ease}],reveal?140:1,arrival+(reveal?95:0))
+  cardSound(delay,travel)
+ })
+ const last=animations.reduce((a,b)=>a.effect.getComputedTiming().endTime>b.effect.getComputedTiming().endTime?a:b)
+ last.onfinish=stopDeal
 }
