@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {deal,act,bot,settle,score,category,options,chooseMove} from './public/poker.mjs'
+import {finishBotHand,deal,act,bot,settle,score,category,options,chooseMove} from './public/poker.mjs'
 const cards=s=>s.split(' ')
 assert.equal(category(cards('A0 K0 Q0 J0 T0 90 91')),9)
 assert.equal(category(cards('A0 A1 A2 K0 K1 K2 30')),6)
@@ -74,3 +74,20 @@ assert.deepEqual(chooseMove(decision,.1),['call'])
 assert.deepEqual(chooseMove({...decision,high:80,call:80,min:160},.5),['fold'])
 assert.deepEqual(chooseMove({...decision,hole:cards('A2 A3')},.1),['raise',40])
 console.log('Opening deal, fixed runout, bot visibility and shared board passed')
+for(let n=0;n<100;n++){
+ const g=deal(['A','B','C','D'])
+ const first=g.turn,board=g.deck.slice(0,5)
+ assert(act(g,'fold'))
+ const second=g.turn
+ finishBotHand(g,i=>i!==first&&i!==second)
+ assert(!g.result)
+ assert.equal(g.turn,second)
+ assert(act(g,'fold'))
+ finishBotHand(g,i=>i!==first&&i!==second)
+ assert(g.result)
+ assert.equal(g.result[first]+g.result[second],0)
+ assert.deepEqual(g.board,board.slice(0,g.board.length))
+ assert.equal(g.players.reduce((sum,p)=>sum+p.stack,0),10000)
+ assert(g.history.length>4)
+}
+console.log('Passed bot fast-forward and remaining human turn checks')

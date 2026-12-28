@@ -1,5 +1,5 @@
 import {Links} from './links.mjs'
-import {deal,act,options,bot} from './poker.mjs'
+import {finishBotHand,deal,act,options,bot} from './poker.mjs'
 
 const uid=()=>crypto.randomUUID()
 const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(7)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('')
@@ -196,6 +196,7 @@ export class PeerTable{
   this.publish()
  }
  schedule(){
+  finishBotHand(this.game,i=>!this.seats[i].id)
   this.end=Date.now()+30000
   this.botAt=Date.now()+1450
   this.publish()
@@ -226,7 +227,7 @@ export class PeerTable{
    }
    return this.schedule()
   }
-  if(this.host){this.retire(id);this.publish()}
+  if(this.host){this.retire(id);finishBotHand(this.game,i=>!this.seats[i].id);this.publish()}
  }
  retire(id){
   const i=this.seats.findIndex(s=>s.id===id)

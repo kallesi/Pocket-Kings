@@ -2,6 +2,8 @@
 
 Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. Blinds are 10/20 with 2,500 starting chips. Bot banter contains explicit language.
 
+In solo Italian Brainrot, use **Menu → Choose opponents** to select one of three lineups with nine player handles. A new solo game rotates lineups. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
+
 ## Play from phones
 
 Open [Velvet Aces](https://kallesi.github.io/Velvet-Aces/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.

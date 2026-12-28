@@ -2,10 +2,11 @@ import http from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {randomUUID,randomInt} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
-import {deal,act,options,bot} from './public/poker.mjs'
+import {finishBotHand,deal,act,options,bot} from './public/poker.mjs'
 const rooms=new Map(), port=Number(process.env.PORT||3000)
 const addresses=Object.values(networkInterfaces()).flat().filter(a=>!a.internal&&a.family==='IPv4').map(a=>'http://'+a.address+':'+port)
 function schedule(r){
+ finishBotHand(r.g,i=>r.tokens[i]===null)
  r.end=Date.now()+30000
  r.botAt=Date.now()+1450
 }
