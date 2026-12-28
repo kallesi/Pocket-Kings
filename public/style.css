@@ -171,3 +171,6 @@ dialog.sizing h2{margin:0;font:24px Bar;text-transform:uppercase;letter-spacing:
  .sizing #confirm{height:44px;margin:5px 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.flying,.knock{position:fixed;pointer-events:none;z-index:8;translate:-50% -50%;will-change:transform,opacity}
+.flying{font-size:14px;filter:drop-shadow(0 3px 4px #210c26a6)}
+.knock{width:54px;height:24px;border:3px solid #baffef;border-radius:50%;box-shadow:0 0 11px #1cffc7,inset 0 0 9px #1cffc7}

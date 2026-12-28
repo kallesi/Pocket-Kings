@@ -1,13 +1,3 @@
-let audio
-export function clickSound(){
- try{
- audio??=new AudioContext()
- const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
- osc.frequency.setValueAtTime(1150,t);osc.frequency.exponentialRampToValueAtTime(310,t+.05)
- gain.gain.setValueAtTime(.085,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.065)
- osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.07)
- }catch{}
-}
 const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl',{alpha:true})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let start=-5000,big=false
@@ -75,7 +65,7 @@ if(gl&&!reduced){
 }
 
 // A short comic impact layer. Animate the scenery independently of the controls.
-export function impact(label,heavy=false,muted=false){
+export function impact(label,heavy=false){
  if(reduced)return
  const layer=document.createElement('div')
  layer.className='impact'+(heavy?' mega':'')
@@ -99,19 +89,56 @@ export function impact(label,heavy=false,muted=false){
   })),{duration:heavy?470:280}))
  }
  burst(heavy)
- if(!muted){
-  try{
-   audio??=new AudioContext()
-   const t=audio.currentTime
-   for(let j=0;j<(heavy?3:1);j++){
-    const o=audio.createOscillator(),v=audio.createGain(),s=t+j*.075
-    o.type=j?'triangle':'sine'
-    o.frequency.setValueAtTime(j?2300:170,s)
-    o.frequency.exponentialRampToValueAtTime(j?230:39,s+.21)
-    v.gain.setValueAtTime(j?.05:.28,s)
-    v.gain.exponentialRampToValueAtTime(.0001,s+.29)
-    o.connect(v).connect(audio.destination);o.start(s);o.stop(s+.3)
-   }
-  }catch{}
+}
+
+// Draw from the actual seat coordinates so the same motion works on any table.
+export function moveFX(seat,action,allIn=false){
+ if(reduced||!seat)return
+ const pool=document.querySelector('#pool .stacks')
+ const origin=seat.querySelector('.pair')||seat
+ const face=seat.querySelector('.face')||seat
+ const winner=action==='Win'
+ const center=el=>{
+  const r=el.getBoundingClientRect()
+  return [r.left+r.width/2,r.top+r.height/2]
  }
+ const [x,y]=center(winner?pool:origin)
+ const [tx,ty]=center(winner?origin:pool)
+ const heavy=allIn||winner
+ const scale=heavy?1.23:1.12
+ face.animate([{scale:1},{scale,rotate:'-5deg'},{scale:.97,rotate:'3deg'},{scale:1}],{duration:420,delay:winner?490:0})
+ const badge=seat.querySelector('.last')
+ badge?.animate([{scale:.7},{scale:1.16},{scale:1}],{duration:280})
+ if(action==='Check'){
+  for(const delay of [0,105]){
+   const ripple=document.createElement('span')
+   ripple.className='knock'
+   ripple.style.left=x+'px';ripple.style.top=y+'px'
+   document.body.append(ripple)
+   ripple.animate([{scale:.18,opacity:1},{scale:1.6,opacity:0}],{duration:390,delay,fill:'both'}).onfinish=()=>ripple.remove()
+  }
+  return
+ }
+ if(action==='Fold'){
+  origin.querySelectorAll('.card').forEach((el,j)=>{
+   el.animate([{translate:'0 0'},{translate:(j?13:-13)+'px -10px',rotate:(j?23:-23)+'deg'},{translate:'0 0'}],{duration:370})
+  })
+  return
+ }
+ const count=heavy?16:action==='Call'?4:8
+ for(let j=0;j<count;j++){
+  const el=document.createElement('i')
+  el.className='chip flying'
+  el.style.setProperty('--c',['#ffbd26','#18d8b8','#ff3963'][j%3])
+  el.style.left=x+'px';el.style.top=y+'px'
+  document.body.append(el)
+  const dx=tx-x,dy=ty-y,arc=(Math.random()-.5)*(heavy?160:60)
+  el.animate([
+   {transform:'scale(.3)',opacity:0},
+   {opacity:1,offset:.12},
+   {transform:'translate('+(dx*.5+arc)+'px,'+(dy*.5-48)+'px) rotateY(160deg) scale(1.15)',offset:.5},
+   {transform:'translate('+dx+'px,'+dy+'px) rotateY(360deg) scale(.6)',opacity:0}
+  ],{duration:heavy?580:425,delay:j*24+(winner?340:0),fill:'both'}).onfinish=()=>el.remove()
+ }
+ if(!winner)pool.animate([{scale:1},{scale:1.28},{scale:1}],{delay:360,duration:320})
 }

@@ -64,7 +64,7 @@ function api(b){
  }
  return {code,me,bots:r.tokens.map(t=>t===null),token:r.tokens[me],names:r.names,state,left:r.end-Date.now(),addresses:me?[]:addresses}
 }
-const types={png:'image/png',woff2:'font/woff2',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json'}
+const types={wav:'audio/wav',png:'image/png',woff2:'font/woff2',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json'}
 http.createServer(async(req,res)=>{
  try{
   if(req.url==='/table'&&req.method==='POST'&&req.headers['content-type']==='application/json'){

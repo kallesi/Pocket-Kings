@@ -1,5 +1,6 @@
 import {deal,act,options,pot,category,hands,suits,bot} from './poker.mjs'
-import {impact,clickSound} from './fx.mjs'
+import {impact,moveFX} from './fx.mjs'
+import {clickSound,cue,mute,unlock} from './sound.mjs'
 const $=s=>document.querySelector(s), modal=$('dialog')
 const names=['You','Goblin','Gigachad','Doomer']
 let game=deal(names,null,true),me=0,room=null,end=0,paused=0,muted=localStorage.mute==='yes',busy=false
@@ -39,6 +40,7 @@ function render(){
  const latest=[]
  for(const entry of g.history||[])latest[entry.i]=entry
  const seats=$('#seats')
+ if(seats.dataset.hand&&seats.dataset.hand!=g.hand)cue('Deal')
  if(seats.dataset.hand!=g.hand||seats.dataset.roster!==JSON.stringify([me,g.players.map(v=>v.name),room?.bots])){
   seats.replaceChildren()
   seats.dataset.hand=g.hand
@@ -81,7 +83,7 @@ function render(){
  set('#info','<div class="stats">'+(g.button===me?'<span style="position:relative;width:1em">'+dealer+'</span>':'')+chip+' You <b>'+fmt(p.stack)+'</b><small>'+describe(latest[me])+'</small></div><div id="time">'+(done?winners:(mine?'Your turn':g.players[g.turn].name+'…')+'<div id="clock"></div>')+'</div>')
  if(done){
   set('#controls',button('next',room&&me?'Waiting for host':g.over||!room&&!p.stack?'Play again':'Next hand','amber',room&&me))
-  if(done[me]){impact('W +'+fmt(done[me]),true,muted);$('#hero').classList.add('flex');$('#time').classList.add('won')}
+  if(done[me]){impact('W +'+fmt(done[me]),true);$('#hero').classList.add('flex');$('#time').classList.add('won')}
  }else{
   const o=options(g)
   set('#controls',button('fold','Fold','coral',!mine)+button('call',mine&&o.call?'Call '+o.call:'Check','mint',!mine)+button('raise',g.high?'Raise':'Bet','amber',!mine||!o.raise))
@@ -99,7 +101,7 @@ function clock(){
 function play(type,n){
  if(game.turn!==me)return
  if(room)return request('play',{type,n,rev:game.rev})
- if(act(game,type,n)){render();reactionFX(me,type)}
+ if(act(game,type,n)){render();reactionFX(me)}
 }
 const banter={
  Fold:['fuck this hand','strategic bullshit','it’s so fucking over'],
@@ -111,24 +113,33 @@ const banter={
  Win:['holy shit, food!','easy fucking game','we’re so fucking back'],
  Lose:['rigged as shit','what the actual fuck','goddamn river']
 }
-function reactionFX(i,type){
+function reactionFX(i){
+ const entry=game.history?.at(-1)
+ if(!entry||entry.i!==i)return
+ const target=j=>j===me?$('#hero'):$('[data-player="'+j+'"]')
+ cue(entry.action,entry.allIn)
+ moveFX(target(i),entry.action,entry.allIn)
  if(game.result){
-  if(!game.result[me])impact(game.players[me].stack?'COOKED':'IT’S OVER',true,muted)
+  cue(game.result[me]?'Win':'Lose')
+  game.result.forEach((amount,j)=>{if(amount)moveFX(target(j),'Win')})
+ }
+ if(game.result){
+  if(!game.result[me])impact(game.players[me].stack?'COOKED':'IT’S OVER',true)
   return
  }
  const p=game.players[i]
  if(!p)return
- if(p.last==='All in')impact('ALL FUCKIN’ IN',true,muted)
- else if(type==='raise'||['Bet','Raise'].includes(p.last))impact(i===me?'SEND IT!':'OH SHIT!',false,muted)
- else if(i===me&&p.fold)impact('NOPE.',false,muted)
- else if(i===me&&game.board.length>=3&&category([...p.hole,...game.board])>=3)impact('LOCKED IN',false,muted)
+ if(entry.allIn)impact('ALL FUCKIN’ IN',true)
+ else if(['Bet','Raise'].includes(entry.action))impact(i===me?'SEND IT!':'OH SHIT!',false)
+ else if(i===me&&p.fold)impact('NOPE.',false)
+ else if(i===me&&game.board.length>=3&&category([...p.hole,...game.board])>=3)impact('LOCKED IN',false)
 }
 function react(i){
  if(i==null||i<0||i===me||room&&!room.bots[i])return
  const seat=$('[data-player="'+i+'"]')
  if(!seat)return
  const p=game.players[i],idx=Math.max(0,names.indexOf(p.name)-1)
- const key=game.result?.[i]?'Win':p.fold?'Fold':game.result?'Lose':p.last||'Check'
+ const key=game.result?.[i]?'Win':p.fold?'Fold':game.result?'Lose':p.last||game.history?.at(-1)?.action||'Check'
  const bubble=document.createElement('div')
  bubble.className='quip'
  bubble.textContent=banter[key]?.[idx]||banter.Check[idx]
@@ -143,7 +154,6 @@ setInterval(()=>{
  if(!game.turn)return play(options(game).call?'fold':'call')
  const i=game.turn
  bot(game);render();reactionFX(i)
- if(!muted)clickSound()
  if(Math.random()<.68||game.result)react(i)
 },100)
 function close(){
@@ -223,7 +233,7 @@ async function request(op,extra={}){
   if(!before?.state||game.rev!==data.state.rev||game.hand!==data.state.hand){
    const actor=before?.state?.turn
    close();game=data.state;render()
-   if(before?.state?.hand===game.hand){react(actor);reactionFX(actor)}
+   if(before?.state?.hand===game.hand){const last=game.history?.at(-1)?.i??actor;react(last);reactionFX(last)}
   }
  }catch{
   if($('#error'))$('#error').textContent='Start node server.mjs on your computer and open its Wi-Fi address. Static hosting supports solo play only.'
@@ -234,13 +244,14 @@ setInterval(()=>{if(room)request('poll')},650)
 $('#sound').classList.toggle('muted',muted)
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
- if(!muted)clickSound()
+ unlock()
+ if(!['sound','fold','call','confirm','next'].includes(b.id))clickSound()
  switch(b.id){
  case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('history','Hand history')+button('help','How to play'));break
  case 'history':historyPanel();break
  case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer button rotates. The small and big blinds post 10 and 20 chips. If time runs out you check or fold. The clock starts after the opening practice decision.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
- case 'sound':muted=!muted;localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break
+ case 'sound':muted=!muted;mute(muted);localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break
  case 'wifi':case 'wifi2':room?room.state?panel('Room '+room.code,'<p>'+room.names.join(' • ')+'</p>'+button('solo','Leave table')):lobby():wifi();break
  case 'host':case 'join':request(b.id,{name:$('#name').value,code:$('#code').value});break
  case 'addBot':case 'removeBot':case 'start':request(b.id);break
