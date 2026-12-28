@@ -440,3 +440,29 @@ dialog .settingsHint{font:13px/1.5 Jak;color:#dbc8dd;margin:4px 0 10px}
 @media(prefers-reduced-motion:no-preference){.callPrice{animation:land .28s ease-out}}
 main:has(#controls[inert]) :is(#street,#hand){visibility:hidden}
 [data-mode=dongbei] #home h1{font-family:"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;font-weight:900;letter-spacing:.04em;line-height:1.35}
+
+/* Larger tables keep the board and thumb controls in their usual places. */
+.soloCount{display:flex;align-items:center;justify-content:space-between;padding:0 12px;font:15px Jak;border-radius:14px;background:#140b1e80;border:1px solid #ffdc9140}
+.soloCount select{font:18px Jak;color:#ffe5a0;background:#301c32;border:none;border-radius:10px;padding:8px;width:78px;min-height:44px}
+#countHint{color:#ffdc95;font:13px Jak}
+#countHint:empty{display:none}
+.rosterList{max-height:24dvh;overflow:auto;scrollbar-color:#ffc765 transparent}
+#seats.crowd{position:absolute;inset:1% 2% auto;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:.65cqh 1cqw;height:29.5cqh;pointer-events:none}
+#seats.crowd .seat{position:relative;inset:auto;transform:none;width:calc((96cqw - (var(--cols) - 1)*1cqw)/var(--cols));max-width:38cqh;height:calc(29.5cqh / var(--rows) - .5cqh);border:1px solid #c29352;border-radius:1.55cqh;background:linear-gradient(145deg,#3b243cfa,#130b1bfc);box-shadow:0 .4cqh 1cqh #10061399;display:grid;grid-template-columns:32% 68%;grid-template-rows:59% 41%;align-items:center;justify-items:center;font:clamp(10px,min(3.2cqw,1.9cqh),17px)/1.1 Bar}
+#seats.crowd .active{border-color:#6bfce0;box-shadow:0 0 0 1px #50e8bb,0 0 1.4cqh #27ffbf99}
+#seats.crowd .face{width:min(86%,5.8cqh);border-width:1px;margin:0}
+#seats.crowd .tag{font:inherit;width:100%;min-width:0;max-width:100%;padding:0 3px;margin:0;background:none;box-shadow:none;border:0;white-space:nowrap;overflow:hidden}
+.crowd .seatName{display:block;overflow:hidden;text-overflow:ellipsis}
+.crowd .tag small{display:none}
+#seats.crowd .balance{margin-top:2px;color:#ffdd91}
+#seats.crowd .pair{margin:0;--w:min(3.9cqw,2.4cqh)}
+#seats.crowd .last{position:static;transform:none;max-width:99%;overflow:hidden;text-overflow:ellipsis;padding:.12em .26em;font:inherit;white-space:nowrap}
+.crowd .last .chip{display:none}
+#seats.crowd .role{inset:-.45cqh auto auto -.4cqw;font-size:0}
+.crowd .disc{font-size:clamp(8px,1.15cqh,12px);width:2em;height:2em}
+#seats.crowd .quip{left:50%;top:65%;min-width:0;max-width:100%;font-size:clamp(10px,1.7cqh,15px)}
+.crowd .fold{background:#160e1ed9!important;border-color:#785363!important}
+.crowd ~ #pool{width:90%;flex-wrap:nowrap;top:35%;font-size:3.1cqh}
+.crowd ~ #pool .stacks{width:auto;font-size:1.9cqh}
+.crowd ~ #pool .verdict{font-size:3.3cqh}
+.crowd ~ #info #time{max-height:5.5cqh;overflow:auto;max-width:54%}
