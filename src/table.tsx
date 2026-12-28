@@ -62,6 +62,32 @@ function Card({ value: c }: { value?: string | null }) {
     </div>
   )
 }
+// Square-root scaling keeps short stacks visible across the 0–10,000 chip range.
+export function Balance({ chips }: { chips: number }) {
+  const layers = Math.ceil(Math.sqrt(chips / 125))
+  return (
+    <b class="balance">
+      {chips > 0 && (
+        <svg class="bankroll" viewBox="0 0 24 24" aria-hidden="true">
+          {Array.from({ length: layers }, (_, i) => (
+            <g key={i} transform={`translate(0 ${19 - i * 1.85})`}>
+              <ellipse cx="12" cy="1" rx="11" ry="3.6" fill="#864112" />
+              <path d="M1 0v1q11 6 22 0V0" fill="#f3a332" />
+              <path d="M4 1v1.3M12 2.5V4M20 1v1.3" stroke="#fff1b1" stroke-width="2.6" />
+            </g>
+          ))}
+          <g transform={`translate(0 ${19 - (layers - 1) * 1.85})`}>
+            <ellipse cx="12" rx="11" ry="3.7" fill="#ffda74" />
+            <ellipse cx="12" rx="7" ry="2.1" fill="#cc741e" />
+            <ellipse cx="12" rx="5.6" ry="1.45" fill="#ffebaa" />
+          </g>
+        </svg>
+      )}
+      {fmt(chips)}
+    </b>
+  )
+}
+
 function Markers({ g, i }: { g: Game; i: number }) {
   const disc = (label: string, title: string) => (
     <span class={'disc ' + label} role="img" aria-label={title} title={title}>
@@ -102,7 +128,7 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
       <div class="tag">
         {t.displayName(i)}
         {t.bots?.[i] && <small> BOT</small>}
-        <b>{fmt(v.stack)}</b>
+        <Balance chips={v.stack} />
       </div>
       <div class="pair">
         {v.hole.map((c, j) => (
@@ -226,9 +252,9 @@ export function drawTable(t: TableProps) {
   render(
     <>
       <div class="stats">
-        {[g.button, g.sb, g.bb].includes(me) ? <Markers g={g} i={me} /> : <i class="chip" />}
+        <Markers g={g} i={me} />
         {cn ? ' 你 ' : ' You '}
-        <b>{fmt(p.stack)}</b>
+        <Balance chips={p.stack} />
         <small>{describe(latest[me])}</small>
       </div>
       <div id="time" key={done ? 'done' : 'live'}>

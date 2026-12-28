@@ -333,3 +333,9 @@ dialog button.roster{line-height:1.55;color:#ffe4a0}
 .hole .corner svg{width:calc(var(--w)*.16);margin-top:.05em}
 .hole .emblem{position:absolute;inset:0;display:grid;place-items:center}
 .hole .emblem svg{width:45%;filter:drop-shadow(0 1px 0 #fff)}
+
+.tag .balance,.stats .balance{display:flex;align-items:center;justify-content:center;gap:.22em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.balance .bankroll{width:1.18em;height:1.18em;margin-block:-.09em;flex:none;stroke:none;filter:drop-shadow(0 1px 1px #110315)}
+.stats .bankroll{width:1.04em;height:1.04em}
+.stats{gap:.34em}
+@media(max-width:365px){.stats{gap:.26em}.stats .balance{font-size:1.1em}}
