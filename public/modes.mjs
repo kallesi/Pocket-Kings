@@ -1,5 +1,5 @@
 export const modes={
- velvet:{title:'Italian Brainrot',sub:'9 player handles · 3 lineups',brand:'Velvet Aces',names:['Tralalero Tralala','Tung Tung Tung Sahur','Bombardiro Crocodilo','Brr Brr Patapim','Trippi Troppi','Ballerina Cappuccina','Cappuccino Assassino','Chimpanzini Bananini','Bobrito Bandito'],quick:['Mamma mia','Brrravo','Run it back']},
+ velvet:{title:'Italian Brainrot',sub:'9 characters · 3 lineups',brand:'Velvet Aces',names:['Tralalero Tralala','Tung Tung Tung Sahur','Bombardiro Crocodilo','Brr Brr Patapim','Trippi Troppi','Ballerina Cappuccina','Cappuccino Assassino','Chimpanzini Bananini','Bombombini Gusini'],quick:['Mamma mia','Brrravo','Run it back']},
  dongbei:{
   title:'东北大乱斗',sub:'哈尔滨 · 冻梨、锅包肉、整点儿大的',brand:'东北大乱斗',
   names:['冻梨哥','铁岭彪哥','锅包肉姐','老冰棍儿'],quick:['老铁，稳住！','你瞅啥？','贼拉牛！'],

@@ -42,3 +42,17 @@ The static directory works at a subpath such as GitHub Pages. Direct peer play r
 ## Checks
 
 Run `node test.mjs` for ranking, side pot, tie, deck integrity and chip conservation checks. Run `node peer-test.mjs` to check privacy, chat and failover with in-memory connections. No package install or build step is needed. The bundled PeerJS 1.5.5 client is covered by `public/peerjs-LICENSE.txt`. The web client uses local fonts with licenses alongside the font files. WebGL particles are optional and respect reduced motion.
+
+## Italian Brainrot portrait credits
+
+The game uses the Wikimedia Commons thumbnails identified as public domain in [Awesome Italian Brainrot](https://github.com/balaboom123/awesome-italian-brainrot/blob/main/characters.json). Individual source pages and contributor credits follow.
+
+- [Tralalero Tralala](https://commons.wikimedia.org/wiki/File:Tralalero_Tralala.webp) — @amoamimandy.1a
+- [Tung Tung Tung Sahur](https://commons.wikimedia.org/wiki/File:Tung_tung_tung_sahur.webp) — @noxaasht
+- [Bombardiro Crocodilo](https://commons.wikimedia.org/wiki/File:Bombardiro_Crocodillo.jpg) — @armenjiharhanyan
+- [Brr Brr Patapim](https://commons.wikimedia.org/wiki/File:Brr_brr_patapim.jpg) — Unknown (TikTok anonymous users)
+- [Trippi Troppi](https://commons.wikimedia.org/wiki/File:Trippi_Troppi2.webp) — Unknown author (Commons)
+- [Ballerina Cappuccina](https://commons.wikimedia.org/wiki/File:Ballerina_Cappucina.webp) — Unknown (TikTok anonymous users)
+- [Cappuccino Assassino](https://commons.wikimedia.org/wiki/File:Cappucino_assasino.webp) — Published by user alexey_pigeon
+- [Chimpanzini Bananini](https://commons.wikimedia.org/wiki/File:ChimpanziniBananini.webp) — Unknown (TikTok anonymous users)
+- [Bombombini Gusini](https://commons.wikimedia.org/wiki/File:Bombini_Gusini.webp) — Unknown (TikTok anonymous users)

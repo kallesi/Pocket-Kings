@@ -26,8 +26,8 @@ if(gl&&!reduced){
   float u=clamp(t,0.,1.);
   vec2 xy=mix(path.xy,path.zw,u)+4.*u*(1.-u)*vec2(seed.y,-48.);
   gl_Position=vec4((xy/screen*2.-1.)*vec2(1.,-1.),0.,1.);
-  gl_PointSize=22.*pixel*(.35+.8*sin(u*3.14159));
-  data=vec3(smoothstep(0.,.12,t)*(1.-smoothstep(.7,1.,t)),seed.z,u*6.28);
+  gl_PointSize=28.*pixel*(.55+.7*sin(u*3.14159));
+  data=vec3(smoothstep(0.,.12,t)*(1.-smoothstep(.88,1.,t)),seed.z,u*6.28);
   return;
  }
  if(seed.w>.32){
@@ -70,7 +70,7 @@ if(gl&&!reduced){
  if(gl.getProgramParameter(program,gl.LINK_STATUS))fly=(fromX,fromY,toX,toY,count,heavy,winner)=>{
   const data=coins.slice(0,count*4)
   for(let i=0;i<count;i++)data.set([i,(Math.random()-.5)*(heavy?160:60),i%3+1,0],4*i)
-  flights.push({data,fromX,fromY,toX,toY,count,at:performance.now()+(winner?340:0),seconds:heavy?.58:.425})
+  flights.push({data,fromX,fromY,toX,toY,count,at:performance.now()+(winner?340:0),seconds:heavy?.65:.54})
  }
  const loc=gl.getAttribLocation(program,'seed')
  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,4,gl.FLOAT,false,0,0)
@@ -138,7 +138,7 @@ export function impact(label,heavy=false){
 
 // Draw from the actual seat coordinates so the same motion works on any table.
 export function moveFX(seat,action,allIn=false){
- if(reduced||!seat||action==='Fold'&&seat.id==='hero')return
+ if(reduced||!seat)return
  const pool=document.querySelector('#pool .stacks')
  const origin=seat.querySelector('.pair')||seat
  const face=seat.querySelector('.face')||seat
@@ -165,12 +165,15 @@ export function moveFX(seat,action,allIn=false){
   return
  }
  if(action==='Fold'){
-  origin.querySelectorAll('.card').forEach((el,j)=>{
-   el.animate([{translate:'0 0'},{translate:(j?13:-13)+'px -10px',rotate:(j?23:-23)+'deg'},{translate:'0 0'}],{duration:370})
-  })
+  if(seat.id==='hero'&&seat.getAnimations().some(a=>a.id==='swipe-fold'))return
+  const board=document.querySelector('#board').getBoundingClientRect()
+  for(let j=0;j<2;j++){
+   const side=j?1:-1
+   pitch(x+side*12,y,tx+side*9,board.top+board.height*.28,Math.min(48,board.height*.54),j*58,true,j)
+  }
   return
  }
- const count=heavy?16:action==='Call'?4:8
+ const count=heavy?16:action==='Call'?6:11
  if(fly&&!gl.isContextLost())fly(x,y,tx,ty,count,heavy,winner)
  else for(let j=0;j<count;j++){
   const el=document.createElement('i')
@@ -184,7 +187,53 @@ export function moveFX(seat,action,allIn=false){
    {opacity:1,offset:.12},
    {transform:'translate('+(dx*.5+arc)+'px,'+(dy*.5-48)+'px) rotateY(160deg) scale(1.15)',offset:.5},
    {transform:'translate('+dx+'px,'+dy+'px) rotateY(360deg) scale(.6)',opacity:0}
-  ],{duration:heavy?580:425,delay:j*24+(winner?340:0),fill:'both'}).onfinish=()=>el.remove()
+  ],{duration:heavy?650:540,delay:j*24+(winner?340:0),fill:'both'}).onfinish=()=>el.remove()
  }
  if(!winner)pool.animate([{scale:1},{scale:1.28},{scale:1}],{delay:360,duration:320})
+}
+
+// Flying cards are always backs, including during a showdown or a fast-forward.
+function pitch(x,y,tx,ty,w,delay,fold,j){
+ const back=document.createElement('div')
+ back.className='card back pitch'
+ back.textContent='♠'
+ back.style.cssText='left:'+x+'px;top:'+y+'px;--w:'+w+'px'
+ document.body.append(back)
+ const dir=j%2?1:-1
+ const dx=tx-x,dy=ty-y
+ const pose=(u,lift,angle,scale)=>'translate3d('+dx*u+'px,'+(dy*u-lift)+'px,0) rotate('+angle+'deg) scale('+scale+')'
+ const frames=[
+  {transform:pose(0,0,dir*12,.8),opacity:1},
+  {transform:pose(.58,fold?40:23,dir*126,1.08),offset:.45},
+  {transform:pose(1,0,dir*(fold?209:180),1),opacity:1,offset:fold?.7:1}
+ ]
+ if(fold)frames.push({transform:pose(1.05,0,dir*216,.95),opacity:0})
+ back.animate(frames,{duration:fold?640:300,delay,fill:'forwards',easing:'ease-out'}).onfinish=()=>back.remove()
+}
+export function dealFX(cards){
+ if(reduced||!cards.length)return
+ const board=document.querySelector('#board').getBoundingClientRect()
+ const x=board.left+board.width*(cards.length>3?.32:.09),y=board.top+board.height*.5
+ const dealer=document.createElement('div')
+ dealer.className='dealer'
+ dealer.style.cssText='left:'+x+'px;top:'+y+'px;--w:'+Math.min(48,board.height*.55)+'px'
+ dealer.innerHTML=`<svg viewBox="0 0 200 112" aria-hidden="true">
+ <defs><linearGradient id="silk" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ac9ab7"/></linearGradient></defs>
+ <g stroke="#40243f" stroke-width="2" fill="url(#silk)">
+ <path fill="#22132f" d="M0 29L97 27 99 90 0 99Z"/>
+ <path d="M92 32L120 30 125 82 92 87Z"/><circle cx="105" cy="72" r="5" fill="#ffbc38"/>
+ <path d="M117 36Q146 5 186 24Q199 32 182 38L192 45Q202 54 189 60Q199 74 181 78Q185 91 159 88L118 80Z"/>
+ </g></svg><div class="card back">♠</div><i></i>`
+ document.body.append(dealer)
+ const step=cards.length>5?95:115
+ const duration=cards.length*step+320
+ dealer.animate([{transform:'translateX(-220%)'},{transform:'none',offset:150/duration},{transform:'none',offset:1-160/duration},{transform:'translateX(-220%)'}],{duration,easing:'linear'}).onfinish=()=>dealer.remove()
+ dealer.querySelector('i').animate([{rotate:'0deg'},{rotate:'-16deg',translate:'6px -4px'},{rotate:'0deg'}],{duration:step,delay:150,iterations:cards.length})
+ for(const card of cards)card.style.animation='none'
+ const targets=cards.map(card=>card.getBoundingClientRect())
+ cards.forEach((card,j)=>{
+  const r=targets[j],delay=155+j*step
+  pitch(x,y,r.left+r.width/2,r.top+r.height/2,Math.min(48,card.offsetWidth),delay,false,j)
+  card.animate([{opacity:0,transform:'rotateY(88deg)'},{opacity:1,transform:'none'}],{duration:145,delay:delay+260,fill:'backwards'})
+ })
 }

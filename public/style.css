@@ -292,12 +292,24 @@ aside .compose input{font-size:16px;padding:12px 9px}
 [data-mode=dongbei] .face{background-image:url(dongbei-cast.webp)}
 [data-mode=bompton] .face{background-image:url(bompton-cast.webp)}
 
-[data-mode=velvet] .face{display:grid;place-items:center;background:radial-gradient(circle at 35% 22%,#783887,#240c3a 75%);outline:1px dashed #ffd379;outline-offset:-7px}
-[data-mode=velvet] .face:before{content:attr(data-suit);font:5.8cqh Georgia,serif;color:#ffdf86;text-shadow:0 3px #8e3d1c}
-[data-mode=velvet] .face:is([data-suit="♥"],[data-suit="♦"]):before{color:#ff7491}
+[data-mode=velvet] .face{background-image:var(--portrait);background-size:cover;background-position:center 32%}
 [data-mode=velvet] .tag{font:clamp(12px,1.9cqh,18px)/1.08 Bar;max-width:min(100%,8.6em);text-wrap:balance;overflow-wrap:normal}
 [data-mode=velvet] .tag b{margin-top:3px}
 [data-mode=velvet] #time{max-width:52%;font:clamp(13px,2.1cqh,20px)/1.06 Bar;text-wrap:balance}
 #clock{flex:none}
 @media(max-aspect-ratio:1/1){[data-mode=velvet] .tag{font-size:min(3.55cqw,1.9cqh);min-width:0;width:94%;padding-inline:3px}}
 dialog button.roster{line-height:1.55;color:#ffe4a0}
+
+.seat .last.wager{display:flex;align-items:center;gap:.32em;padding:.14em .55em;white-space:nowrap;font:clamp(11px,1.9cqh,17px)/1 Bar;background:linear-gradient(#ffed9c,#ffae38);border-color:#fff1b4;color:#351127;text-shadow:none;box-shadow:0 2px #9f471f,0 3px 12px #160426aa}
+.wager strong{font:1.28em/1 Bar}
+.wager .chip{font-size:.76em}
+.seat .wager.Call{background:linear-gradient(#acffe1,#44deb8);border-color:#d6fff0;box-shadow:0 2px #107969,0 3px 12px #160426aa}
+.seat .wager.allin{background:linear-gradient(#fa415e,#b71250);color:white;border-color:#ffc1ae}
+.wager.allin .chip{--c:#551132}
+.seat.fold .pair{visibility:hidden}
+.card.pitch,.dealer{position:fixed;pointer-events:none;z-index:9;translate:-50% -50%;animation:none}
+.card.pitch{opacity:0;filter:drop-shadow(0 6px 6px #14071e88)}
+.dealer{width:var(--w);height:calc(var(--w)*1.39);z-index:8;filter:drop-shadow(0 6px 6px #14071e88)}
+.dealer svg{position:absolute;height:170%;right:-30%;top:-35%}
+.dealer .card{animation:none;rotate:8deg;box-shadow:-1px 2px #bf8c90,-2px 4px #fff3da,-3px 6px #732438}
+.dealer i{position:absolute;top:18%;left:-55%;width:115%;height:28%;border-radius:60% 40% 60% 25%;background:linear-gradient(white,#decfdc);rotate:-10deg;box-shadow:0 2px 3px #38163980;transform-origin:left}
