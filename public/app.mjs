@@ -1,3 +1,4 @@
+import {swipeFold} from './swipe.mjs'
 import {modes,quip,chinese,localizePanel} from './modes.mjs'
 import {PeerTable} from './peer-table.mjs'
 import {deal,act,options,pot,category,hands,suits,bot} from './poker.mjs'
@@ -64,10 +65,14 @@ function historyPanel(){
  panel('Hand '+game.hand,html||'No actions yet.')
  modal.scrollTop=modal.scrollHeight
 }
+const syncSwipe=swipeFold($('#hero'),$('#hand'),
+ ()=>!modal.open&&!game.result&&game.turn===me&&!game.players[me].fold&&Date.now()<end,
+ ()=>play('fold'),()=>cn()?'松手 Fold':'Release to fold')
 function render(repaint=false){
  const g=game,p=g.players[me],mine=g.turn===me,done=g.result
  $('#hero').classList.remove('flex')
  if(!room)end=Date.now()+30000
+ syncSwipe(p.fold)
  const latest=[]
  for(const entry of g.history||[])latest[entry.i]=entry
  const seats=$('#seats')
@@ -460,7 +465,7 @@ document.onclick=e=>{
  case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+safe(room.code):'Play on Wi-Fi')+button('modes','Table style · '+modes[mode].brand)+button('history','Hand history')+button('help','How to play'));break
  case 'modes':modePicker();break
  case 'history':historyPanel();break
- case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
+ case 'help':panel('How to play','<p>'+(cn()?'轮到你时，往上甩手牌，看到提示后松手就能 Fold。往回拖就取消。':'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.')+'</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
  case 'sound':muted=!muted;mute(muted);localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break
  case 'wifi':case 'wifi2':case 'deskRoom':room?lobby():wifi();break

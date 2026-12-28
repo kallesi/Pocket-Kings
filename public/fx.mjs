@@ -138,7 +138,7 @@ export function impact(label,heavy=false){
 
 // Draw from the actual seat coordinates so the same motion works on any table.
 export function moveFX(seat,action,allIn=false){
- if(reduced||!seat)return
+ if(reduced||!seat||action==='Fold'&&seat.id==='hero')return
  const pool=document.querySelector('#pool .stacks')
  const origin=seat.querySelector('.pair')||seat
  const face=seat.querySelector('.face')||seat
