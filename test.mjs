@@ -34,3 +34,22 @@ assert.equal(round.board.length,3)
 assert.deepEqual(round.history.map(a=>[a.action,a.amount]),[['SB',10],['BB',20],['Raise',60],['Call',50],['Call',40]])
 assert(act(round,'call'))
 assert.equal(round.history.at(-1).action,'Check')
+for(const n of [2,3,4]){
+ const names=['A','B','C','D'].slice(0,n)
+ let hand=deal(names)
+ for(let i=0;i<n;i++){
+  const roles=[hand.button,hand.sb,hand.bb]
+  assert.deepEqual(roles,[(i+n-1)%n,n===2?(i+1)%2:i,n===2?i:(i+1)%n])
+  assert.equal(hand.players[hand.sb].bet,10)
+  assert.equal(hand.players[hand.bb].bet,20)
+  while(!hand.result)act(hand,'call')
+  assert.deepEqual([hand.button,hand.sb,hand.bb],roles)
+  hand=deal(names,hand)
+ }
+}
+const practice=deal(['A','B','C','D'],null,true)
+assert.deepEqual([practice.button,practice.sb,practice.bb],[3,0,1])
+practice.players[1].stack=0
+const shortTable=deal(['A','B','C','D'],practice)
+assert.deepEqual([shortTable.button,shortTable.sb,shortTable.bb],[0,2,3])
+console.log('Blind rotation passed')
