@@ -139,3 +139,11 @@ export function bot(g){
  const move=chooseMove({hole:g.players[g.turn].hole,board:g.board,high:g.high,pool:pot(g),...options(g)})
  return act(g,...move)
 }
+
+// Resolve the remaining decisions on the existing deck, keeping the full log.
+export function finishBotHand(g,isBot){
+ if(!g||g.result||g.players.some((p,i)=>!p.fold&&!isBot(i)))return
+ while(!g.result){
+  if(!bot(g))throw Error('Invalid bot action')
+ }
+}

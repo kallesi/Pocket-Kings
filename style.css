@@ -300,3 +300,4 @@ aside .compose input{font-size:16px;padding:12px 9px}
 [data-mode=velvet] #time{max-width:52%;font:clamp(13px,2.1cqh,20px)/1.06 Bar;text-wrap:balance}
 #clock{flex:none}
 @media(max-aspect-ratio:1/1){[data-mode=velvet] .tag{font-size:min(3.55cqw,1.9cqh);min-width:0;width:94%;padding-inline:3px}}
+dialog button.roster{line-height:1.55;color:#ffe4a0}

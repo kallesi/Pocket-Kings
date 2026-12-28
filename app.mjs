@@ -1,7 +1,7 @@
 import {swipeFold} from './swipe.mjs'
 import {modes,quip,chinese,localizePanel} from './modes.mjs'
 import {PeerTable} from './peer-table.mjs'
-import {deal,act,options,pot,category,hands,suits,bot} from './poker.mjs'
+import {finishBotHand,deal,act,options,pot,category,hands,suits,bot} from './poker.mjs'
 import {impact,moveFX} from './fx.mjs'
 import {clickSound,cue,mute,unlock} from './sound.mjs'
 const $=s=>document.querySelector(s), modal=$('dialog')
@@ -21,11 +21,17 @@ function setMode(){
 function modePicker(){
  panel('Table style',Object.entries(modes).map(([id,m])=>button('mode-'+id,m.title+'<small>'+m.sub+'</small>','modeCard '+id+(mode===id?' chosen':''))).join('')+'<p>Changes the art and banter on this device. Same cards, same rules.</p>')
 }
+const lineups=Array.from({length:modes.velvet.names.length/3},(_,i)=>modes.velvet.names.slice(i*3,i*3+3))
+let lineup=0
+function chooseLineup(){
+ panel('Italian Brainrot','<p>Pick three opponents to start a new solo game.</p>'+lineups.map((group,i)=>button('team'+i,group.join('<br>'),'roster')).join(''))
+}
 const portrait=i=>(i+3)%4
 function displayName(i){
  if(i===me)return cn()?'你':'You'
  const p=game.players[i]
  if(room&&!room.bots[i])return p.name
+ if(mode==='velvet'&&!room)return lineups[lineup][i-1]
  return modes[mode].names?.[portrait(i)]||p.name
 }
 const hit=(i,fallback)=>modes[mode].hits?.[i]??fallback
@@ -140,7 +146,12 @@ function clock(){
 function play(type,n){
  if(game.turn!==me)return
  if(room)return request('play',{type,n,rev:game.rev})
- if(act(game,type,n)){render();reactionFX(me)}
+ if(act(game,type,n)){
+  const entry=game.history.at(-1)
+  if(type==='fold')finishBotHand(game,i=>i!==me)
+  render()
+  reactionFX(me,entry)
+ }
 }
 const banter={
  Fold:['ciao, shit cards','nope nope nope','fold of the year','rent saved'],
@@ -152,8 +163,7 @@ const banter={
  Win:['mamma mia!','easy money','skill issue','we’re so back'],
  Lose:['what the fuck?!','rigged as shit','I blame the river','there goes dinner']
 }
-function reactionFX(i){
- const entry=game.history?.at(-1)
+function reactionFX(i,entry=game.history?.at(-1)){
  if(!entry||entry.i!==i)return
  const target=j=>j===me?$('#hero'):$('[data-player="'+j+'"]')
  cue(entry.action,entry.allIn)
@@ -163,7 +173,7 @@ function reactionFX(i){
   game.result.forEach((amount,j)=>{if(amount)moveFX(target(j),'Win')})
  }
  if(game.result){
-  if(!game.result[me])impact(game.players[me].stack?hit(5,'COOKED'):hit(6,'IT’S OVER'),true)
+  if(!game.result[me]&&!game.players[me].fold)impact(game.players[me].stack?hit(5,'COOKED'):hit(6,'IT’S OVER'),true)
   return
  }
  const p=game.players[i]
@@ -318,7 +328,8 @@ function openChat(){
  else panel('Table chat','<div class="chatBody">'+chatForm()+'</div>'+button('backTable',room.state?'Back to game':'Back to room'))
  updateChat()
 }
-function fresh(){
+function fresh(team){
+ if(mode==='velvet')lineup=team??(lineup+1)%lineups.length
  wake?.release();wake=null
  peer?.destroy()
  peer=null;connecting=false;showChat=false;lastMessage=''
@@ -409,7 +420,9 @@ function applyRoom(data){
   game=data.state;render()
   if(!handChanged&&!transfer&&before?.state?.rev!==game.rev){
    const last=game.history?.at(-1)?.i??actor
-   react(last);reactionFX(last)
+   const first=game.history?.[before.state.history.length]
+   if(first?.i===me&&first.action==='Fold')reactionFX(me,first)
+   else {react(last);reactionFX(last)}
   }
   if(transfer&&before?.state&&modal.open&&$('#roomChat'))lobby()
   if(transfer&&before?.state)toast('Host changed · '+room.names[room.hostIndex]+(before.state.result?'':' · Hand refunded'))
@@ -463,8 +476,10 @@ document.onclick=e=>{
  unlock()
  if(!['sound','fold','call','confirm','next'].includes(b.id))clickSound()
  switch(b.id){
- case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+safe(room.code):'Play on Wi-Fi')+button('modes','Table style · '+modes[mode].brand)+button('history','Hand history')+button('help','How to play'));break
+ case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+safe(room.code):'Play on Wi-Fi')+button('modes','Table style · '+modes[mode].brand)+(mode==='velvet'&&!room?button('roster','Choose opponents'):'')+button('history','Hand history')+button('help','How to play'));break
  case 'modes':modePicker();break
+ case 'roster':chooseLineup();break
+ case 'team0':case 'team1':case 'team2':fresh(Number(b.id.slice(-1)));break
  case 'history':historyPanel();break
  case 'help':panel('How to play','<p>'+(cn()?'轮到你时，往上甩手牌，看到提示后松手就能 Fold。往回拖就取消。':'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.')+'</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer (D) rotates each hand. The small blind (SB) posts 10 chips and the big blind (BB) posts 20. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
