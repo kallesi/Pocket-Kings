@@ -1,7 +1,19 @@
+import { useState, useEffect } from 'preact/hooks'
+import { cardSound, cue } from './sound.ts'
 import { defaultBuyIn } from './blinds.ts'
 import { canContinue, ended } from './bank.ts'
 import { render } from 'preact'
-import { category, hands, options, pot, suits, type Game, type Action } from './poker.ts'
+import {
+  category,
+  handNet,
+  showdown,
+  hands,
+  options,
+  pot,
+  suits,
+  type Game,
+  type Action,
+} from './poker.ts'
 
 export const fmt = (n: number) => n.toLocaleString('en-US')
 export const streets = ['Pre-flop', '', '', 'Flop', 'Turn', 'River']
@@ -232,11 +244,82 @@ function Controls({ g, me, blocked, tr, linking, bots, cn }: TableProps) {
     </>
   )
 }
+function Showdown({ table: t, summary }: { table: TableProps; summary: ReturnType<typeof showdown> }) {
+  const { g, me, cn, displayName } = t
+  const { order, leaders } = summary
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [step, setStep] = useState(reduced ? order.length : 0)
+  const final = step === order.length
+  const net = handNet(g, me)
+  useEffect(() => {
+    if (step > order.length) return
+    if (final) {
+      cue(net > 0 ? 'Win' : net < 0 ? 'Lose' : 'Check')
+    } else {
+      cardSound(0, 200)
+      cardSound(145, 200)
+    }
+    const timer = setTimeout(() => setStep(step + 1), final ? 3000 : 1650)
+    return () => clearTimeout(timer)
+  }, [step])
+  if (step > order.length) return null
+  const { i, rank } = final ? leaders[0] : order[step]
+  const split = final && leaders.length > 1
+  const verdict =
+    net > 0
+      ? cn
+        ? '你赢了'
+        : 'You win'
+      : net < 0
+        ? cn
+          ? '你输了'
+          : 'You lose'
+        : cn
+          ? '打平'
+          : 'Break even'
+  return (
+    <section
+      class={'cinema ' + (final ? (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even') : '')}
+      role="status"
+    >
+      <div class="filmTitle">♠　Showdown　♠</div>
+      <div class="filmBoard">
+        {g.board.map((c) => (
+          <Card value={c} />
+        ))}
+      </div>
+      <div class="filmBeat" key={step}>
+        <div class="filmName">{split ? (cn ? '平分底池' : 'Split pot') : displayName(i)}</div>
+        <div class="filmPair">
+          {split
+            ? leaders.map((x) => <span>{displayName(x.i)}</span>)
+            : g.players[i].hole.map((c) => <Card value={c} />)}
+        </div>
+        <div class="filmRank">
+          {rank}
+          {final && !split ? (cn ? ' 胜出' : ' wins') : ''}
+        </div>
+        <div class="filmResult">
+          {final ? verdict + '　' + signed(net) : step + 1 + '　/　' + order.length}
+        </div>
+      </div>
+      <button onClick={() => setStep(final ? step + 1 : order.length)}>
+        {final ? (cn ? '回到牌桌' : 'Back to table') : cn ? '跳过' : 'Skip reveal'}
+      </button>
+    </section>
+  )
+}
+const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n))
+
 const root = (id: string) => document.getElementById(id)!
 export function drawTable(t: TableProps) {
   const { g, me, displayName, cn } = t,
     p = g.players[me],
     done = g.result
+  const summary = done && g.show ? showdown(g) : null
+  const watching = summary && !p.fold
+  const net = watching ? handNet(g, me) : 0
+  render(watching ? <Showdown key={g.hand} table={t} summary={summary} /> : null, root('showdown'))
   const latest: Action[] = []
   for (const event of g.history) latest[event.i] = event
   render(
@@ -249,9 +332,30 @@ export function drawTable(t: TableProps) {
   )
   render(
     <>
-      {stacks}
-      <small>POT</small>
-      {fmt(pot(g))}
+      {watching ? (
+        <div role="status" class={'verdict ' + (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even')}>
+          <small>
+            {net > 0
+              ? cn
+                ? '你赢了'
+                : 'You win'
+              : net < 0
+                ? cn
+                  ? '你输了'
+                  : 'You lose'
+                : cn
+                  ? '打平'
+                  : 'Break even'}
+          </small>
+          <b>{signed(net)}</b>
+        </div>
+      ) : (
+        <>
+          {stacks}
+          <small>POT</small>
+          {fmt(pot(g))}
+        </>
+      )}
     </>,
     root('pool'),
   )
@@ -265,11 +369,10 @@ export function drawTable(t: TableProps) {
     </>,
     board,
   )
-  const winIndex = done?.findIndex((n) => n > 0)
   root('street').classList.toggle('result', !!done)
   root('street').textContent = done
     ? g.show
-      ? hands[category([...g.players[winIndex].hole, ...g.board])]
+      ? summary.leaders[0].rank + (summary.leaders.length > 1 ? ' · Split' : ' wins')
       : 'Won by fold'
     : streets[g.board.length] + ' · Hand ' + g.hand
   render(
@@ -286,7 +389,7 @@ export function drawTable(t: TableProps) {
       : 'Spectating'
     : hands[category([...p.hole, ...g.board])]
   const winners = done
-    ?.map((n, i) => (n ? displayName(i) + ' +' + fmt(n) : ''))
+    ?.map((n, i) => (n ? displayName(i) + (cn ? ' 收池 ' : ' · Pot ') + fmt(n) : ''))
     .filter(Boolean)
     .join(' · ')
   render(
@@ -303,7 +406,7 @@ export function drawTable(t: TableProps) {
         ) : (
           <>
             {g.turn === me ? (cn ? '该你了' : 'Your turn') : displayName(g.turn) + '…'}
-            <div id="clock" />
+            {t.bots && <div id="clock" />}
           </>
         )}
       </div>

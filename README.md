@@ -1,6 +1,8 @@
 # <img src="public/kings.svg" width="48" alt=""> Pocket Kings
 
-Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 1/2 with 200 starting chips. Bot banter contains explicit language.
+Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Solo play is untimed. Multiplayer turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 1/2 with 200 starting chips. Bot banter contains explicit language.
+
+At showdown, each remaining hand is revealed clockwise with its rank. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
 
 Choose **Play Solo** to deal the first hand. **Menu → Main Menu** pauses solo play. **Resume Game** continues the hand while the app stays open. **Restart Game** asks for confirmation before resetting all solo stacks and dealing again. Your saved settings carry over.
 

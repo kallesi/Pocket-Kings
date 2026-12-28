@@ -5,6 +5,8 @@ import {
   act,
   bot,
   settle,
+  handNet,
+  showdown,
   score,
   category,
   options,
@@ -24,9 +26,24 @@ g.players.forEach((p, i) => {
 })
 settle(g)
 assert.deepEqual(g.result, [180, 80, 0])
+assert.deepEqual(
+  g.players.map((_, i) => handNet(g, i)),
+  [120, -20, -100],
+)
+assert.deepEqual(
+  showdown(g).leaders.map((x) => x.i),
+  [0],
+)
 g.board = cards('A0 K0 Q0 J0 T0')
 settle(g)
 assert.deepEqual(g.result, [60, 100, 100])
+assert.equal(showdown(g).leaders.length, 3)
+g.players[1].total += 40
+settle(g)
+assert.deepEqual(
+  g.players.map((_, i) => handNet(g, i)),
+  [0, 0, 0],
+)
 for (let n = 2; n <= 4; n++) {
   let prev = null
   for (let k = 0; k < 500; k++) {

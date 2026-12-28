@@ -121,7 +121,13 @@ function historyPanel() {
 const syncSwipe = swipeFold(
   $('#hero'),
   $('#hand'),
-  () => !modal.open && !game.result && game.turn === me && !game.players[me].fold && Date.now() < end,
+  () =>
+    !atHome() &&
+    !modal.open &&
+    !game.result &&
+    game.turn === me &&
+    !game.players[me].fold &&
+    (!room?.state || Date.now() < end),
   () => play('fold'),
   () => (cn() ? '松手 Fold' : 'Release to fold'),
 )
@@ -131,7 +137,7 @@ function render(repaint = false) {
     p = g.players[me],
     done = g.result
   $('#hero').classList.remove('flex')
-  if (!room?.state) end = Date.now() + 30000
+  if (!room?.state) end = Date.now() + 1500
   syncSwipe(p.fold)
   const seats = $('#seats')
   const dealing = drawTable({
@@ -146,7 +152,7 @@ function render(repaint = false) {
     linking: !!room?.state && room.ready === false && isHost(),
     character: (i) => (room?.state ? modes.velvet.names[portrait(i)] : lineups[lineup][i - 1]),
   })
-  if (done?.[me] && !repaint) {
+  if (done?.[me] && !g.show && !repaint) {
     impact(hit(7, 'W') + ' +' + fmt(done[me]), true)
     $('#hero').classList.add('flex')
     $('#time').classList.add('won')
@@ -203,16 +209,13 @@ function reactionFX(i: number, entry = game.history?.at(-1)) {
   cue(entry.action, entry.allIn)
   moveFX(target(i), entry.action, entry.allIn)
   if (game.result) {
+    if (game.show && !game.players[me].fold) return
     cue(game.result[me] ? 'Win' : 'Lose')
     game.result.forEach((amount, j) => {
       if (amount) moveFX(target(j), 'Win')
     })
   }
-  if (game.result) {
-    if (!game.result[me] && !game.players[me].fold)
-      impact(game.players[me].stack ? hit(5, 'COOKED') : hit(6, 'IT’S OVER'), true)
-    return
-  }
+  if (game.result) return
   const p = game.players[i]
   if (!p) return
   if (entry.allIn) impact(hit(0, 'ALL FUCKIN’ IN'), true)
@@ -244,17 +247,9 @@ function react(i: number) {
 }
 setInterval(() => {
   clock()
-  if (
-    !game ||
-    atHome() ||
-    room?.state ||
-    paused ||
-    game.result ||
-    Date.now() < (game.turn === 0 ? end : end - 28500)
-  )
+  if (!game || atHome() || room?.state || paused || game.result || game.turn === me || Date.now() < end)
     return
   if (modal.open) close()
-  if (!game.turn) return play(options(game).call ? 'fold' : 'call')
   const i = game.turn
   bot(game)
   render()
@@ -345,7 +340,7 @@ function rules(blinds: Blinds) {
       : 'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.') +
     '</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>' +
     tr(
-      'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. If time runs out you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.',
+      'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. Solo play is untimed. In multiplayer, after 30 seconds you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.',
     )
       .replace('{sb}', fmt(blinds.small))
       .replace('{bb}', fmt(blinds.big)) +
@@ -408,7 +403,7 @@ function raise() {
     o.max,
   ]
   panel(
-    label + ' <small id="betTime">' + $('#clock').textContent + 's</small>',
+    label + (room?.state ? ' <small id="betTime">' + $('#clock').textContent + 's</small>' : ''),
     '<div class="readout"><div id="tower">' +
       chip.repeat(12) +
       '</div><output id="amount" for="size"></output><div class="preview">Pot <b id="after"></b><br>Left <b id="left"></b></div></div>' +
@@ -1070,7 +1065,13 @@ document.onclick = (e) => {
         'Pocket Kings',
         '<p>No-limit Texas Hold’em · Blinds ' +
           blindLabel(game.blinds) +
-          '<br>Play chips only · 30 seconds per turn</p>' +
+          '<br>' +
+          (room?.state
+            ? 'Play chips only · 30 seconds per turn'
+            : cn()
+              ? '单人游戏 · 不限时'
+              : 'Solo · No time limit') +
+          '</p>' +
           button('close2', 'Resume', 'primary') +
           (room?.state && game.bank ? button('ledger', cn() ? '牌桌账本' : 'Table bank') : '') +
           (!room?.state

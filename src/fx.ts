@@ -209,7 +209,7 @@ export function impact(label: string, heavy = false) {
 // Draw from the actual seat coordinates so the same motion works on any table.
 export function moveFX(seat: HTMLElement, action: string, allIn = false) {
   if (reduced || !seat) return
-  const pool = document.querySelector('#pool .stacks')
+  const pool = document.querySelector('#pool .stacks') ?? document.getElementById('pool')
   const origin = seat.querySelector('.pair') || seat
   const face = seat.querySelector('.face') || seat
   if (face !== seat) reactFace(face, action, allIn)

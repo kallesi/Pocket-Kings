@@ -225,6 +225,23 @@ function advance(g: Game, from: number) {
   }
   settle(g)
 }
+// Settlement omits returned uncalled bets from result, so only subtract matched chips.
+export function handNet(g: Game, i: number) {
+  const otherMax = Math.max(...g.players.map((p, j) => (i === j ? 0 : p.total)))
+  return g.result[i] - Math.min(g.players[i].total, otherMax)
+}
+export function showdown(g: Game) {
+  const order = g.players
+    .map((_, i) => (g.button + 1 + i) % g.players.length)
+    .filter((i) => !g.players[i].fold)
+    .map((i) => {
+      const cards = [...g.players[i].hole, ...g.board]
+      const value = score(cards)
+      return { i, value, rank: hands[Math.floor(value / 15 ** 5)] }
+    })
+  const best = Math.max(...order.map((x) => x.value))
+  return { order, leaders: order.filter((x) => x.value === best) }
+}
 export function settle(g: Game) {
   const ps = g.players,
     wins = ps.map(() => 0)
