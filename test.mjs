@@ -26,3 +26,11 @@ for(let n=2;n<=4;n++){
  }
 }
 console.log('Passed hand rankings, side pots, ties and 1500 hands')
+const round=deal(['A','B','C'])
+assert(act(round,'raise',60))
+assert(act(round,'call'))
+assert(act(round,'call'))
+assert.equal(round.board.length,3)
+assert.deepEqual(round.history.map(a=>[a.action,a.amount]),[['SB',10],['BB',20],['Raise',60],['Call',50],['Call',40]])
+assert(act(round,'call'))
+assert.equal(round.history.at(-1).action,'Check')

@@ -14,26 +14,56 @@ function card(c){
 function set(sel,html){const e=$(sel);if(e._html!==html){e.innerHTML=html;e._html=html}}
 const button=(id,label,style='',off=false)=>'<button id="'+id+'" class="'+style+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const dealer='<span class="dealer">D</span>'
+const streets=['Pre-flop','','','Flop','Turn','River']
+function describe(entry){
+ if(!entry)return ''
+ const {action,amount,allIn}=entry
+ return (action==='Raise'?'Raise to':action)+(amount?' '+fmt(amount):'')+(allIn?' · All in':'')
+}
+function historyPanel(){
+ let street=-1,html=''
+ for(const entry of game.history||[]){
+  if(entry.street!==street){
+   street=entry.street
+   html+='<h3>'+streets[street]+'</h3>'
+  }
+  html+='<div class="record"><span>'+(entry.i===me?'You':game.players[entry.i].name)+'</span><b>'+describe(entry)+'</b></div>'
+ }
+ panel('Hand '+game.hand,html||'No actions yet.')
+ modal.scrollTop=modal.scrollHeight
+}
 function render(){
  const g=game,p=g.players[me],mine=g.turn===me,done=g.result
  $('#hero').classList.remove('flex')
  if(!room)end=Date.now()+30000
- let html=''
+ const latest=[]
+ for(const entry of g.history||[])latest[entry.i]=entry
+ const seats=$('#seats')
+ if(seats.dataset.hand!=g.hand||seats.dataset.roster!==JSON.stringify([me,g.players.map(v=>v.name),room?.bots])){
+  seats.replaceChildren()
+  seats.dataset.hand=g.hand
+  seats.dataset.roster=JSON.stringify([me,g.players.map(v=>v.name),room?.bots])
+ }
  g.players.forEach((v,i)=>{
   if(i===me)return
   const offset=(i-me+g.players.length)%g.players.length
   const pos=g.players.length===2?2:g.players.length===3&&offset===2?3:offset
   const avatar=room?.bots[i]?Math.max(0,names.indexOf(v.name)-1):(i+3)%4
-  html+='<div data-player="'+i+'" class="seat s'+pos+(v.fold?' fold':'')+(i===g.turn?' active':'')+'"><div class="face" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="tag">'+(g.button===i?dealer:'')+v.name+(room?.bots[i]?' <small>BOT</small>':'')+'<b>'+fmt(v.stack)+'</b></div><div class="pair">'+v.hole.map(c=>card(g.show&&!v.fold?c:null)).join('')+'</div><div class="last">'+(done&&done[i]?'+'+fmt(done[i]):v.last+(v.bet&&!v.fold?' '+v.bet:''))+'</div></div>'
+  const sel='[data-player="'+i+'"]'
+  let seat=$(sel)
+  if(!seat){
+   seat=document.createElement('div')
+   seat.dataset.player=i
+   seat.innerHTML='<div class="face" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="tag"></div><div class="pair"></div><div class="last"></div>'
+   seats.append(seat)
+  }
+  seat.className='seat s'+pos+(v.fold?' fold':'')+(i===g.turn?' active':'')
+  set(sel+' .tag',(g.button===i?dealer:'')+v.name+(room?.bots[i]?' <small>BOT</small>':'')+'<b>'+fmt(v.stack)+'</b>')
+  set(sel+' .pair',v.hole.map(c=>card(g.show&&!v.fold?c:null)).join(''))
+  const entry=latest[i],badge=seat.querySelector('.last')
+  badge.className='last '+(entry?.action||'')+(entry?.allIn?' allin':'')
+  set(sel+' .last',describe(entry))
  })
- const holder=document.createElement('div')
- holder.innerHTML=html
-
- if($('#seats').dataset.hand==g.hand){
-  for(const pair of holder.querySelectorAll('.pair .card'))pair.style.animation='none'
- }
- $('#seats').dataset.hand=g.hand
- $('#seats').replaceChildren(...holder.children)
  set('#pool','<div class="stacks">'+stacks+'</div><small>POT</small>'+fmt(pot(g)))
  const board=$('#board')
  for(let i=0;i<5;i++){
@@ -44,11 +74,11 @@ function render(){
  }
  const winIndex=done?done.findIndex(n=>n>0):-1
  $('#street').classList.toggle('result',!!done)
- set('#street',done?(g.show?hands[category([...g.players[winIndex].hole,...g.board])]:'Won by fold'):['Pre-flop','','','Flop','Turn','River'][g.board.length]+' · Hand '+g.hand)
+ set('#street',done?(g.show?hands[category([...g.players[winIndex].hole,...g.board])]:'Won by fold'):streets[g.board.length]+' · Hand '+g.hand)
  set('#hero',p.hole.map(card).join(''))
  set('#hand',p.fold?(p.hole.length?'Folded':'Spectating'):hands[category([...p.hole,...g.board])])
  const winners=done&&done.map((n,i)=>n?(i===me?'You':g.players[i].name)+' +'+fmt(n):'').filter(Boolean).join(' · ')
- set('#info','<div class="stats">'+(g.button===me?'<span style="position:relative;width:1em">'+dealer+'</span>':'')+chip+' You <b>'+fmt(p.stack)+'</b></div><div id="time">'+(done?winners:(mine?'Your turn':g.players[g.turn].name+'…')+'<div id="clock"></div>')+'</div>')
+ set('#info','<div class="stats">'+(g.button===me?'<span style="position:relative;width:1em">'+dealer+'</span>':'')+chip+' You <b>'+fmt(p.stack)+'</b><small>'+describe(latest[me])+'</small></div><div id="time">'+(done?winners:(mine?'Your turn':g.players[g.turn].name+'…')+'<div id="clock"></div>')+'</div>')
  if(done){
   set('#controls',button('next',room&&me?'Waiting for host':g.over||!room&&!p.stack?'Play again':'Next hand','amber',room&&me))
   if(done[me]){impact('W +'+fmt(done[me]),true,muted);$('#hero').classList.add('flex');$('#time').classList.add('won')}
@@ -61,6 +91,8 @@ function render(){
 function clock(){
  const c=$('#clock');if(!c)return
  const seconds=game.intro?30:Math.max(0,Math.ceil((end-(paused||Date.now()))/1000))
+ if(c.textContent===String(seconds))return
+ if($('#betTime'))$('#betTime').textContent=seconds+'s'
  c.textContent=seconds;c.style.setProperty('--pct',seconds/30*100+'%')
  c.parentElement.style.color=seconds<=5?'#ff8b82':''
 }
@@ -100,6 +132,7 @@ function react(i){
  const bubble=document.createElement('div')
  bubble.className='quip'
  bubble.textContent=banter[key]?.[idx]||banter.Check[idx]
+ seat.querySelector('.quip')?.remove()
  seat.append(bubble)
  setTimeout(()=>bubble.remove(),1900)
 }
@@ -116,20 +149,45 @@ setInterval(()=>{
 function close(){
  if(paused){end+=Date.now()-paused;paused=0}
  modal.close()
+ modal.classList.remove('sizing')
 }
 function panel(title,body,pause=true){
  if(!room&&pause&&!paused)paused=Date.now()
+ modal.classList.remove('sizing')
  modal.innerHTML=button('close','×','close')+'<h2>'+title+'</h2>'+body
  if(!modal.open)modal.showModal()
 }
 modal.oncancel=e=>{e.preventDefault();close()}
 function raise(){
- const o=options(game),label=game.high?'Raise to':'Bet'
- panel(label,'<input type="range" min="'+o.min+'" max="'+o.max+'" value="'+o.min+'"><div class="row">'+['Min','½ Pot','Pot','All in'].map((x,i)=>button('amt'+i,x)).join('')+'</div>'+button('confirm','','primary'),false)
- const input=$('input')
- input.oninput=()=>$('#confirm').textContent=label+' '+fmt(+input.value)
- input.oninput()
- ;[o.min,game.high+Math.ceil((pot(game)+o.call)/2),game.high+pot(game)+o.call,o.max].forEach((n,i)=>$('#amt'+i).onclick=()=>{input.value=n;input.oninput()})
+ const o=options(game),label=game.high?'Raise to':'Bet',p=game.players[me]
+ const presets=[o.min,game.high+Math.ceil((pot(game)+o.call)/2),game.high+pot(game)+o.call,o.max]
+ panel(label+' <small id="betTime">'+$('#clock').textContent+'s</small>',
+  '<div class="readout"><div id="tower">'+chip.repeat(12)+'</div><output id="amount" for="size"></output><div class="preview">Pot <b id="after"></b><br>Left <b id="left"></b></div></div>'+
+  '<div class="row">'+button('minus','−')+'<input id="size" aria-label="'+label+'" type="range" min="'+o.min+'" max="'+o.max+'" value="'+o.min+'">'+button('plus','+')+'</div>'+
+  '<div class="row presets">'+['Min','½ Pot','Pot','All in'].map((x,i)=>button('amt'+i,x)).join('')+'</div>'+button('confirm','','primary'),false)
+ modal.classList.add('sizing')
+ const input=$('#size'),chips=modal.querySelectorAll('.chip')
+ chips.forEach((el,i)=>el.style.bottom=i*3+'px')
+ function update(value){
+  input.value=value
+  const n=+input.value,spent=n-p.bet,fraction=n/o.max
+  const count=Math.ceil(Math.sqrt(fraction)*12)
+  chips.forEach((el,i)=>el.classList.toggle('visible',i<count))
+  modal.classList.toggle('maxed',n===o.max)
+  input.style.setProperty('--fill',(o.min===o.max?100:100*(n-o.min)/(o.max-o.min))+'%')
+  $('#amount').value=fmt(n)
+  $('#after').textContent=fmt(pot(game)+spent)
+  $('#left').textContent=fmt(p.stack-spent)
+  $('#confirm').textContent=(n===o.max?'All in':label)+' '+fmt(n)
+  $('#minus').disabled=n===o.min
+  $('#plus').disabled=n===o.max
+  presets.forEach((v,i)=>$('#amt'+i).classList.toggle('selected',v===n&&(n!==o.max||i===3)))
+ }
+ input.oninput=()=>update(input.value)
+ $('#minus').onclick=()=>update(+input.value-1)
+ $('#plus').onclick=()=>update(+input.value+1)
+ presets.forEach((n,i)=>$('#amt'+i).onclick=()=>update(n))
+ update(o.min)
 }
 function fresh(){
  room=null;sessionStorage.removeItem('table');me=0;close();game=deal(names);render()
@@ -178,7 +236,8 @@ document.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  if(!muted)clickSound()
  switch(b.id){
- case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('help','How to play'));break
+ case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('history','Hand history')+button('help','How to play'));break
+ case 'history':historyPanel();break
  case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer button rotates. The small and big blinds post 10 and 20 chips. If time runs out you check or fold. The clock starts after the opening practice decision.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
  case 'sound':muted=!muted;localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break
@@ -188,7 +247,7 @@ document.onclick=e=>{
  case 'solo':fresh();break
  case 'next':if(room)request('next',{rev:game.rev});else if(game.over||!game.players[0].stack)fresh();else{game=deal(names,game);render()}break
  case 'raise':raise();break
- case 'confirm':{const n=+$('input').value;close();play('raise',n);break}
+ case 'confirm':{const n=+$('#size').value;close();play('raise',n);break}
  case 'fold':case 'call':play(b.id);break
  }
 }
