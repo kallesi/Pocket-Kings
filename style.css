@@ -695,3 +695,6 @@ body[data-mode=macau].atHome{background:#180616 url(macau.webp) center top/cover
 [data-mode=casino] :is(.tag,#hand,.last:not(.wager)){background:linear-gradient(#1b302c,#081710);border-color:#dbb978}
 [data-mode=casino] :is(dialog,aside){background:linear-gradient(145deg,#18372f,#061713);border-color:#dbb978}
 [data-mode=casino] .card.back{background:repeating-linear-gradient(45deg,#ffdfa34d 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ffdfa34d 0 1px,#811f33 1px 5px);color:#ffdc8d;border-color:#ffed93}
+
+#preferences :is(#updateApp,#reloadApp){min-height:44px;margin:0;padding:8px;font:15px Jak;color:#ffe1a3}
+#preferences #updateStatus:empty{display:none}
