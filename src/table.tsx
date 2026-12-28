@@ -1,0 +1,236 @@
+import { render } from 'preact'
+import { category, hands, options, pot, suits, type Game, type Action } from './poker.ts'
+
+export const fmt = (n: number) => n.toLocaleString('en-US')
+export const streets = ['Pre-flop', '', '', 'Flop', 'Turn', 'River']
+export function describe(entry?: Action) {
+  if (!entry) return ''
+  const { action, amount, allIn } = entry
+  return (
+    (action === 'Raise' ? 'Raise to' : action) +
+    (amount ? ' ' + fmt(amount) : '') +
+    (allIn ? ' · All in' : '')
+  )
+}
+interface TableProps {
+  g: Game
+  me: number
+  bots?: boolean[]
+  cn: boolean
+  blocked: boolean
+  linking: boolean
+  tr: (s: string) => string
+  displayName: (i: number) => string
+  portrait: (i: number) => number
+  character: (i: number) => string
+}
+function Card({ value: c }: { value?: string | null }) {
+  if (c === null) return <div class="card back">♠</div>
+  if (!c) return <div class="card empty" />
+  return (
+    <div data-c={c} class={'card ' + ('13'.includes(c[1]) ? 'red' : '')}>
+      <span>{c[0] === 'T' ? '10' : c[0]}</span>
+      <strong>{suits[Number(c[1])]}</strong>
+    </div>
+  )
+}
+function Markers({ g, i }: { g: Game; i: number }) {
+  const disc = (label: string, title: string) => (
+    <span class={'disc ' + label} role="img" aria-label={title} title={title}>
+      {label}
+    </span>
+  )
+  if (![g.button, g.sb, g.bb].includes(i)) return null
+  return (
+    <span class="positions">
+      {g.button === i && disc('D', 'Dealer')}
+      {g.sb === i && disc('SB', 'Small blind · 10')}
+      {g.bb === i && disc('BB', 'Big blind · 20')}
+    </span>
+  )
+}
+function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Action }) {
+  const { g, me } = t,
+    v = g.players[i],
+    avatar = t.portrait(i)
+  const offset = (i - me + g.players.length) % g.players.length
+  const pos = g.players.length === 2 ? 2 : g.players.length === 3 && offset === 2 ? 3 : offset
+  const live = !g.result && !v.fold && v.bet > 0
+  const art = t.character(i).toLowerCase().replaceAll(' ', '-')
+  return (
+    <div
+      class={'seat s' + pos + (v.fold ? ' fold' : '') + (i === g.turn ? ' active' : '')}
+      data-player={i}
+      style={{ '--portrait': 'url(' + art + '.webp)' }}
+    >
+      <div
+        class="face"
+        aria-hidden="true"
+        style={{ '--x': (avatar % 2) * 100 + '%', '--y': Math.floor(avatar / 2) * 100 + '%' }}
+      />
+      <div class="role">
+        <Markers g={g} i={i} />
+      </div>
+      <div class="tag">
+        {t.displayName(i)}
+        {t.bots?.[i] && <small> BOT</small>}
+        <b>{fmt(v.stack)}</b>
+      </div>
+      <div class="pair">
+        {v.hole.map((c, j) => (
+          <Card key={j} value={g.show && !v.fold ? c : null} />
+        ))}
+      </div>
+      <div
+        class={'last ' + (entry?.action || '') + (entry?.allIn ? ' allin' : '') + (live ? ' wager' : '')}
+      >
+        {live ? (
+          <>
+            <i class="chip" />
+            {entry?.allIn ? 'All in' : entry?.action || 'Bet'} <strong>{fmt(v.bet)}</strong>
+          </>
+        ) : (
+          describe(entry)
+        )}
+      </div>
+    </div>
+  )
+}
+const stacks = (
+  <div class="stacks">
+    {['#13ae98', '#f44251', '#ffac18'].map((color, j) => (
+      <div key={j} class="stack" style={{ '--c': color, '--h': [3, 6, 4][j] }}>
+        {Array.from({ length: [3, 6, 4][j] }, (_, i) => (
+          <i key={i} class="chip" style={{ '--i': i }} />
+        ))}
+      </div>
+    ))}
+  </div>
+)
+function Controls({ g, me, blocked, tr, linking, bots }: TableProps) {
+  if (g.result)
+    return (
+      <button id="next" disabled={blocked} class="amber">
+        {tr(
+          linking
+            ? 'Linking players…'
+            : blocked
+              ? 'Waiting for host'
+              : g.over || (!bots && !g.players[me].stack)
+                ? 'Play again'
+                : 'Next hand',
+        )}
+      </button>
+    )
+  const o = options(g),
+    mine = g.turn === me
+  return (
+    <>
+      <button id="fold" class="coral" disabled={!mine}>
+        {tr('Fold')}
+      </button>
+      <button id="call" class="mint" disabled={!mine}>
+        {tr(mine && o.call ? 'Call ' + o.call : 'Check')}
+      </button>
+      <button id="raise" class="amber" disabled={!mine || !o.raise}>
+        {tr(g.high ? 'Raise' : 'Bet')}
+      </button>
+    </>
+  )
+}
+const root = (id: string) => document.getElementById(id)!
+export function drawTable(t: TableProps) {
+  const { g, me, displayName, cn } = t,
+    p = g.players[me],
+    done = g.result
+  const latest: Action[] = []
+  for (const event of g.history) latest[event.i] = event
+  render(
+    <>
+      {g.players.map((_, i) =>
+        i === me ? null : <Seat key={g.hand + '-' + i} table={t} i={i} entry={latest[i]} />,
+      )}
+    </>,
+    root('seats'),
+  )
+  render(
+    <>
+      {stacks}
+      <small>POT</small>
+      {fmt(pot(g))}
+    </>,
+    root('pool'),
+  )
+  const board = root('board')
+  const from = board.querySelectorAll('.card:not(.empty)').length
+  render(
+    <>
+      {Array.from({ length: 5 }, (_, i) => (
+        <Card key={i + '-' + (g.board[i] || '')} value={g.board[i]} />
+      ))}
+    </>,
+    board,
+  )
+  const winIndex = done?.findIndex((n) => n > 0)
+  root('street').classList.toggle('result', !!done)
+  root('street').textContent = done
+    ? g.show
+      ? hands[category([...g.players[winIndex].hole, ...g.board])]
+      : 'Won by fold'
+    : streets[g.board.length] + ' · Hand ' + g.hand
+  render(
+    <>
+      {p.hole.map((c, j) => (
+        <Card key={j} value={c} />
+      ))}
+    </>,
+    root('hero'),
+  )
+  root('hand').textContent = p.fold
+    ? p.hole.length
+      ? 'Folded'
+      : 'Spectating'
+    : hands[category([...p.hole, ...g.board])]
+  const winners = done
+    ?.map((n, i) => (n ? displayName(i) + ' +' + fmt(n) : ''))
+    .filter(Boolean)
+    .join(' · ')
+  render(
+    <>
+      <div class="stats">
+        {[g.button, g.sb, g.bb].includes(me) ? <Markers g={g} i={me} /> : <i class="chip" />}
+        {cn ? ' 你 ' : ' You '}
+        <b>{fmt(p.stack)}</b>
+        <small>{describe(latest[me])}</small>
+      </div>
+      <div id="time" key={done ? 'done' : 'live'}>
+        {done ? (
+          winners
+        ) : (
+          <>
+            {g.turn === me ? (cn ? '该你了' : 'Your turn') : displayName(g.turn) + '…'}
+            <div id="clock" />
+          </>
+        )}
+      </div>
+    </>,
+    root('info'),
+  )
+  render(<Controls {...t} />, root('controls'))
+  return done ? [] : Array.from(board.querySelectorAll<HTMLElement>('.card')).slice(from, g.board.length)
+}
+export function drawFeed(g: Game, name: (i: number) => string) {
+  render(
+    <>
+      <h3>Hand {g.hand}</h3>
+      {g.history.map((entry, i) => (
+        <div key={i} class="event">
+          <small>{streets[entry.street]}</small>
+          <b>{name(entry.i)}</b>
+          <span>{describe(entry)}</span>
+        </div>
+      ))}
+    </>,
+    root('feed'),
+  )
+}

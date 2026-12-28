@@ -17,12 +17,19 @@ Open [Velvet Aces](https://kallesi.github.io/Velvet-Aces/) on each device. Use *
 
 Use a network that permits direct connections. Guest Wi-Fi isolation, VPNs and browsers that block local WebRTC can prevent both pairing methods. A disconnected device may be replaced after 9 seconds. A partition can split the room into independent games. Closing all tabs ends the session. Refreshing a peer tab leaves that seat. There is no always-on server or cloud save.
 
+## Development
+
+The client uses TypeScript, Preact and Vite. The table components live in `src/table.tsx`. WebGL and card animations run independently of component updates. The browser loads PeerJS when a player uses room codes. The production service worker caches that library alongside the game so manual pairing and solo play remain available offline.
+
+Use Node.js 22.12 or newer and run `npm ci`. Use `npm run dev` for the Vite development server. Test offline behavior against the production build. Publish the contents of `dist/` at the site root or a subpath such as `/Velvet-Aces/`.
+
 ## Optional local Node server
 
-Install Node.js 20+ on one computer and run the following from the project directory.
+After installing the dependencies, run the following from the project directory.
 
 ```sh
-node server.mjs
+npm run build
+npm start
 ```
 
 Open the printed LAN address on each phone on the same Wi-Fi. Allow the computer’s firewall to accept local connections on port 3000 if necessary. Internet access isn't needed once the files and Node are on the host.
@@ -35,13 +42,13 @@ Rooms are held in memory until server shutdown or an hour of inactivity. Use on 
 
 ## Offline solo and iPhone
 
-Serve the contents of `public/` over HTTPS or open localhost on the server computer. On iPhone, open the HTTPS page in Safari, choose **Share → Add to Home Screen**, then launch it online once to cache the files. A plain HTTP LAN address supports live play but iOS requires a secure origin to cache the app offline. Reloading solo starts a new game.
+Serve the contents of `dist/` over HTTPS or open localhost on the server computer. On iPhone, open the HTTPS page in Safari, choose **Share → Add to Home Screen**, then launch it online once to cache the files. A plain HTTP LAN address supports live play but iOS requires a secure origin to cache the app offline. Reloading solo starts a new game.
 
-The static directory works at a subpath such as GitHub Pages. Direct peer play runs from the static site. The optional Node server is a separate fallback. Bump the cache version in `public/sw.js` when shipping changed files.
+The static directory works at a subpath such as GitHub Pages. Direct peer play runs from the static site. The optional Node server is a separate fallback. The build generates a cache version from the service worker and compiled files.
 
 ## Checks
 
-Run `node test.mjs` for ranking, side pot, tie, deck integrity and chip conservation checks. Run `node peer-test.mjs` to check privacy, chat and failover with in-memory connections. No package install or build step is needed. The bundled PeerJS 1.5.5 client is covered by `public/peerjs-LICENSE.txt`. The web client uses local fonts with licenses alongside the font files. WebGL particles are optional and respect reduced motion.
+Run `npm test` for ranking, side pot, tie, deck integrity and chip conservation checks. The same command checks privacy, chat and failover with in-memory connections. The production build runs TypeScript checks before bundling. The bundled PeerJS 1.5.5 client is covered by `public/peerjs-LICENSE.txt`. The web client uses local fonts with licenses alongside the font files. WebGL particles are optional and respect reduced motion.
 
 ## Italian Brainrot portrait credits
 
