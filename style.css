@@ -387,3 +387,18 @@ dialog:not(.sizing) .localBlinds .row button{min-height:40px;padding:6px;margin:
 dialog:not(.sizing) .localBlinds input{min-height:42px;padding:9px;margin:4px 0}
 dialog:has(.localBlinds) h2{font:clamp(22px,6.2vw,28px) Bar;color:#ffdb8e;letter-spacing:.01em}
 dialog:not(.sizing):has(.localBlinds)>button:not(.close){margin-block:5px!important}
+
+/* Shared main menu and table settings */
+#preferences{display:grid;gap:8px;margin-bottom:16px}
+#preferences details,#preferences #settingsSound{border:1px solid #ffdc9140;border-radius:14px;background:#140b1e80}
+#preferences #settingsSound,#preferences summary{display:flex;align-items:center;justify-content:space-between;margin:0;padding:12px;gap:9px;min-height:48px;font:15px Jak;cursor:pointer;text-align:left}
+#preferences summary::-webkit-details-marker{display:none}
+#preferences summary:after{content:'›';color:#ffdc95;font:22px/1 Bar}
+#preferences [open] summary:after{rotate:90deg}
+#preferences small,#preferences b{margin-left:auto;color:#ffdc95;font:13px Jak;text-align:right}
+#preferences details[open]{padding:0 10px 10px}
+#preferences details[open] summary{padding-inline:2px}
+#preferences .chosen{border:2px solid #ffcf65;background-color:#523043}
+#preferences .modeCard small{margin:0;text-align:left}
+dialog:has(#preferences)>button:not(.close){margin-block:9px!important}
+dialog .settingsHint{font:13px/1.5 Jak;color:#dbc8dd;margin:4px 0 10px}
