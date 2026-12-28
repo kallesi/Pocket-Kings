@@ -358,3 +358,32 @@ dialog button.roster{line-height:1.55;color:#ffe4a0}
 #controls:has(#rebuy) button{font-size:clamp(15px,4.6cqw,26px)}
 
 #blindError{color:#ffabb5}#blindError:empty{display:none}
+
+/* Title screen */
+#home,[hidden]{display:none!important}
+body.atHome{display:block;padding:0;background:#13091c url(club.png) center 32%/cover}
+.atHome :is(header,main,aside){display:none!important}
+.atHome #home{
+ position:fixed;inset:0;display:grid!important;place-items:center;overflow:auto;
+ padding:max(14px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));
+ background:radial-gradient(ellipse at 50% 34%,#50104322 4%,#1a061c88 70%),linear-gradient(transparent,#19051fc9 68%,#110716)
+}
+.homeInner{width:min(88vw,420px);text-align:center;filter:drop-shadow(0 5px 16px #0f0215cc)}
+.crest{width:clamp(94px,min(27dvh,52vw),240px);filter:drop-shadow(0 4px 12px #ec832c60);animation:floatKings 5s ease-in-out infinite}
+@keyframes floatKings{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+#home h1{font:clamp(34px,min(11.45vw,7.3dvh),58px)/1.1 Rye;letter-spacing:-.045em;color:transparent;background:linear-gradient(#fff9d1 12%,#ffd777 44%,#e99539 81%,#ffda88);background-clip:text;filter:drop-shadow(0 3px #78251e);margin:.12em 0 .28em;white-space:nowrap}
+.subtitle{display:flex;align-items:center;justify-content:center;gap:14px;letter-spacing:.3em;text-transform:uppercase;font:clamp(14px,2.25dvh,20px) Bar;color:#ffe4ae}
+.subtitle:before,.subtitle:after{content:'';height:1px;width:16%;background:linear-gradient(90deg,transparent,#e79647)}
+.subtitle:after{rotate:180deg}
+.homeActions{width:min(100%,350px);margin:clamp(20px,5dvh,50px) auto 0;display:grid;gap:clamp(9px,1.8dvh,18px)}
+.homeActions button{height:clamp(48px,7.6dvh,72px);font-size:clamp(16px,2.25dvh,20px);border-color:#ffcf8566;background-color:#211328;border-radius:16px}
+.homeActions .primary{font:clamp(23px,3.8dvh,32px) Bar;letter-spacing:.08em;border-color:#ffe491;margin-bottom:4px}
+#homeStakes{margin-top:clamp(16px,3.5dvh,36px);color:#e5c4db;font:clamp(14px,2.1dvh,19px) Bar;text-transform:uppercase;letter-spacing:.1em}
+#wifi.waiting{border-color:#64ffcf;box-shadow:0 0 12px #20edac77}
+#hostStakes summary{cursor:pointer;color:#ffdd91;font-size:15px}
+.localBlinds{padding:6px 12px 8px;border:1px solid #ffd78b42;border-radius:14px;background:#120a1d52;margin:8px 0}
+.localBlinds .bankFields{margin:4px 0}
+dialog:not(.sizing) .localBlinds .row button{min-height:40px;padding:6px;margin:0;font:17px Bar}
+dialog:not(.sizing) .localBlinds input{min-height:42px;padding:9px;margin:4px 0}
+dialog:has(.localBlinds) h2{font:clamp(22px,6.2vw,28px) Bar;color:#ffdb8e;letter-spacing:.01em}
+dialog:not(.sizing):has(.localBlinds)>button:not(.close){margin-block:5px!important}
