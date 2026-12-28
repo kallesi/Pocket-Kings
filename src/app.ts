@@ -27,7 +27,8 @@ function $(s: string) {
 }
 const modal = document.querySelector('dialog')
 const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
-let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'velvet'
+let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'casino'
+const fullCast = () => mode === 'casino' || mode === 'macau'
 const gameTitle = () => (mode === 'dongbei' || mode === 'macau' ? modes[mode].brand : 'Pocket Kings')
 function setMode() {
   $('#home h1').textContent = gameTitle()
@@ -69,7 +70,7 @@ function lineupCards() {
 function characterIndex(i: number) {
   if (room?.state) {
     if (room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
-    if (mode === 'macau')
+    if (fullCast())
       return (
         room.bots.filter(Boolean).length +
         room.bots.slice(0, i).filter((bot, seat) => !bot && seat !== me).length
@@ -172,8 +173,8 @@ function render(repaint = false) {
     me,
     bots: room?.state ? room.bots : undefined,
     displayName,
-    portrait: mode === 'macau' ? characterIndex : portrait,
-    portraitColumns: mode === 'macau' ? 3 : 2,
+    portrait: fullCast() ? characterIndex : portrait,
+    portraitColumns: fullCast() ? 3 : 2,
     blocked: !!room?.state && (!isHost() || room.ready === false),
     linking: !!room?.state && room.ready === false && isHost(),
     character: (i) => modes.velvet.names[characterIndex(i)],
@@ -247,7 +248,14 @@ function reactionFX(i: number, entry = game.history?.at(-1)) {
   if (!p) return
   if (entry.allIn) impact(hit(0, 'ALL FUCKIN’ IN'), true)
   else if (['Bet', 'Raise'].includes(entry.action))
-    impact(i === me ? hit(1, 'SEND IT!') : hit(2, 'OH SHIT!'), false)
+    impact(
+      mode === 'casino'
+        ? entry.action.toUpperCase()
+        : i === me
+          ? hit(1, 'SEND IT!')
+          : hit(2, 'OH SHIT!'),
+      false,
+    )
   else if (i === me && p.fold) impact(hit(3, 'NOPE.'), false)
   else if (i === me && game.board.length >= 3 && category([...p.hole, ...game.board]) >= 3)
     impact(hit(4, 'LOCKED IN'), false)
@@ -283,7 +291,8 @@ setInterval(() => {
   bot(game)
   render()
   reactionFX(i)
-  if (mode !== 'velvet' || Math.random() < 0.68 || game.result) react(i)
+  const talkChance = mode === 'casino' ? 0.32 : mode === 'velvet' ? 0.68 : 1
+  if (game.result || Math.random() < talkChance) react(i)
 }, 100)
 function close() {
   if (connecting && !room) {

@@ -1,6 +1,6 @@
 # <img src="public/kings.svg" width="48" alt=""> Pocket Kings
 
-Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Solo play is untimed. Multiplayer turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 1/2 with 200 starting chips. Bot banter contains explicit language.
+Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Solo play is untimed. Multiplayer turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 1/2 with 200 starting chips. Some table styles include explicit language.
 
 **Check** costs nothing. **Call** shows the extra chips required after your current bet, capped at your remaining stack. A **FLOP** title introduces the first three community cards.
 
@@ -12,6 +12,8 @@ Use **Settings → Solo bots** to choose 1–9 opponents. Three is the default. 
 
 In solo Italian Brainrot, use **Settings → Choose opponents** to select one of three lineups with nine player handles. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
+Casino is the default for new players. It features nine illustrated regulars, green felt and light table talk. Change it in **Settings → Table style**. Existing saved choices are preserved.
+
 ## Screenshots
 
 <p align="center">
@@ -21,6 +23,8 @@ In solo Italian Brainrot, use **Settings → Choose opponents** to select one of
 </p>
 
 Rotate your phone during a hand to put the menu on the left and betting controls on the right. Your cards and selected raise stay in place.
+
+<img src="docs/screenshots/casino.png" width="32%" alt="Casino table with Mia, Frank and Marcus">
 
 ![Landscape phone table with the flop and side controls](docs/screenshots/landscape.png)
 
@@ -45,7 +49,7 @@ Set the small and big blinds independently in whole chips. The big blind must ex
 
 ## Play from phones
 
-Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Table style** to pick Italian Brainrot (default), Macau ’88, 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Table style** to pick Casino (default), Italian Brainrot, Macau ’88, 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
 
 Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
 

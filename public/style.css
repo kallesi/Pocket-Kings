@@ -683,3 +683,15 @@ body[data-mode=macau].atHome{background:#180616 url(macau.webp) center top/cover
  .sizing .readout{height:42px}
  .sizing #amount{font-size:34px}
 }
+
+/* Casino */
+.casino{--art:url(casino-cast.webp)}
+#preferences .modeCard.casino{background-position:center,center 10%}
+[data-mode=casino] #home{background:linear-gradient(transparent 8%,#061d1999 44%,#041612 93%)}
+[data-mode=casino] .face{background-image:url(casino-cast.webp);background-size:300% 300%}
+[data-mode=casino] .rail{background:linear-gradient(130deg,#734532,#301914 34%,#593023 68%,#1d100f);border-color:#e3b46d;box-shadow:0 0 0 3px #442414,0 0 0 5px #cea463,0 1.3cqh #25100b,0 2cqh 4cqh #000b,inset 0 0 10px #d29d6a}
+[data-mode=casino] .felt{background:radial-gradient(ellipse,#17805b,#085940 56%,#03332a);border-color:#dbb978;box-shadow:0 0 0 3px #241715,0 0 0 4px #d2ae6b,inset 0 0 5cqh #001911}
+[data-mode=casino] .card.empty{border:1px dashed #fff2c078;background:#042d243b}
+[data-mode=casino] :is(.tag,#hand,.last:not(.wager)){background:linear-gradient(#1b302c,#081710);border-color:#dbb978}
+[data-mode=casino] :is(dialog,aside){background:linear-gradient(145deg,#18372f,#061713);border-color:#dbb978}
+[data-mode=casino] .card.back{background:repeating-linear-gradient(45deg,#ffdfa34d 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ffdfa34d 0 1px,#811f33 1px 5px);color:#ffdc8d;border-color:#ffed93}

@@ -11,6 +11,24 @@ export const modes: Record<
     lines?: Record<string, string[]>
   }
 > = {
+  casino: {
+    title: 'Casino',
+    sub: 'Green felt · Classic table talk',
+    brand: 'Pocket Kings',
+    names: ['Mia', 'Frank', 'Marcus', 'Nora', 'Alex', 'Grace', 'Jack', 'Sophie', 'Daniel'],
+    quick: ['Nice hand', 'Good luck', 'Well played'],
+    hits: ['ALL IN', 'BET PLACED', 'ACTION', 'FOLD', 'STRONG HAND', 'WIN', 'LOSS', 'WIN'],
+    lines: {
+      Fold: ['I’m out.', 'All yours.', 'Too rich for me.', 'I’ll wait.'],
+      Check: ['Check.', 'Over to you.', 'Let’s see one more.'],
+      Call: ['I’ll call.', 'Let’s see it.', 'I’m curious.', 'I’ll pay to see.'],
+      Bet: ['I’ll open.', 'Let’s get started.', 'Your move.'],
+      Raise: ['A little more.', 'I’ll raise.', 'Make it interesting.'],
+      'All in': ['All in.', 'The whole stack.', 'Here goes.'],
+      Win: ['Good game.', 'That was close.', 'Nice pot.'],
+      Lose: ['Nice hand.', 'You had me.', 'Well played.'],
+    },
+  },
   velvet: {
     title: 'Italian Brainrot',
     sub: '9 characters · 3 lineups',
