@@ -31,6 +31,7 @@ export function swipeFold(hero,label,eligible,fold,prompt){
     {transform:pose(side*12,-d.limit*2.35,side*36,.28),opacity:0}
    ]:[{transform:d.pose},{transform:pose(0,0)}]
    flight=hero.animate(frames,{duration:thrown?330:190,easing:thrown?'ease-out':'cubic-bezier(.2,.8,.25,1.18)'})
+   if(thrown)flight.id='swipe-fold'
   }
   if(thrown)fold()
  }

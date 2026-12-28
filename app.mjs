@@ -2,7 +2,7 @@ import {swipeFold} from './swipe.mjs'
 import {modes,quip,chinese,localizePanel} from './modes.mjs'
 import {PeerTable} from './peer-table.mjs'
 import {finishBotHand,deal,act,options,pot,category,hands,suits,bot} from './poker.mjs'
-import {impact,moveFX} from './fx.mjs'
+import {impact,moveFX,dealFX} from './fx.mjs'
 import {clickSound,cue,mute,unlock} from './sound.mjs'
 const $=s=>document.querySelector(s), modal=$('dialog')
 let mode=Object.hasOwn(modes,localStorage.mode)?localStorage.mode:'velvet'
@@ -75,6 +75,7 @@ function historyPanel(){
 const syncSwipe=swipeFold($('#hero'),$('#hand'),
  ()=>!modal.open&&!game.result&&game.turn===me&&!game.players[me].fold&&Date.now()<end,
  ()=>play('fold'),()=>cn()?'松手 Fold':'Release to fold')
+let dealtHand
 function render(repaint=false){
  const g=game,p=g.players[me],mine=g.turn===me,done=g.result
  $('#hero').classList.remove('flex')
@@ -99,23 +100,28 @@ function render(repaint=false){
   if(!seat){
    seat=document.createElement('div')
    seat.dataset.player=i
-   seat.innerHTML='<div class="face" aria-hidden="true" data-suit="'+suits[avatar]+'" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="role"></div><div class="tag"></div><div class="pair"></div><div class="last"></div>'
+   seat.innerHTML='<div class="face" aria-hidden="true" style="--x:'+(avatar%2)*100+'%;--y:'+Math.floor(avatar/2)*100+'%"></div><div class="role"></div><div class="tag"></div><div class="pair"></div><div class="last"></div>'
    seats.append(seat)
   }
+  const character=room?modes.velvet.names[avatar]:lineups[lineup][i-1]
+  seat.style.setProperty('--portrait','url('+character.toLowerCase().replaceAll(' ','-')+'.webp)')
   seat.className='seat s'+pos+(v.fold?' fold':'')+(i===g.turn?' active':'')
   set(sel+' .role',markers(g,i))
   set(sel+' .tag',displayName(i)+(room?.bots[i]?' <small>BOT</small>':'')+'<b>'+fmt(v.stack)+'</b>')
   set(sel+' .pair',v.hole.map(c=>card(g.show&&!v.fold?c:null)).join(''))
   const entry=latest[i],badge=seat.querySelector('.last')
   badge.className='last '+(entry?.action||'')+(entry?.allIn?' allin':'')
-  set(sel+' .last',describe(entry))
+  const live=!done&&!v.fold&&v.bet>0
+  if(live)badge.classList.add('wager')
+  set(sel+' .last',live?chip+(entry?.allIn?'All in':entry?.action||'Bet')+' <strong>'+fmt(v.bet)+'</strong>':describe(entry))
  })
  set('#pool','<div class="stacks">'+stacks+'</div><small>POT</small>'+fmt(pot(g)))
- const board=$('#board')
+ const board=$('#board'),dealing=[]
  for(let i=0;i<5;i++){
   const c=g.board[i]||'',old=board.children[i]
   if(old?.dataset.c===c)continue
   if(old)old.outerHTML=card(c);else board.insertAdjacentHTML('beforeend',card(c))
+  if(c&&!done)dealing.push(board.children[i])
   board.children[i].dataset.c=c;board.children[i].style.animationDelay=(i<3?i*.08:0)+'s'
  }
  const winIndex=done?done.findIndex(n=>n>0):-1
@@ -132,6 +138,17 @@ function render(repaint=false){
   const o=options(g)
   set('#controls',button('fold','Fold','coral',!mine)+button('call',mine&&o.call?'Call '+o.call:'Check','mint',!mine)+button('raise',g.high?'Raise':'Bet','amber',!mine||!o.raise))
  }
+ const handId=room?room.code+'-'+g.hand:g
+ if(!done&&!g.board.length&&dealtHand!==handId){
+  seats.querySelectorAll(".quip").forEach(el=>el.remove())
+  for(let pass=0;pass<2;pass++)for(let n=1;n<=g.players.length;n++){
+   const i=(g.button+n)%g.players.length
+   const hand=i===me?$('#hero'):$('[data-player="'+i+'"] .pair')
+   if(hand.children[pass])dealing.push(hand.children[pass])
+  }
+ }
+ dealtHand=handId
+ dealFX(dealing)
  feed()
  clock()
 }
@@ -224,10 +241,11 @@ function panel(title,body,pause=true){
 modal.oncancel=e=>{e.preventDefault();close()}
 function raise(){
  const o=options(game),label=game.high?'Raise to':'Bet',p=game.players[me]
+ const initial=Math.min(o.max,Math.max(o.min,game.high*2))
  const presets=[o.min,game.high+Math.ceil((pot(game)+o.call)/2),game.high+pot(game)+o.call,o.max]
  panel(label+' <small id="betTime">'+$('#clock').textContent+'s</small>',
   '<div class="readout"><div id="tower">'+chip.repeat(12)+'</div><output id="amount" for="size"></output><div class="preview">Pot <b id="after"></b><br>Left <b id="left"></b></div></div>'+
-  '<div class="row">'+button('minus','−')+'<input id="size" aria-label="'+label+'" type="range" min="'+o.min+'" max="'+o.max+'" value="'+o.min+'">'+button('plus','+')+'</div>'+
+  '<div class="row">'+button('minus','−')+'<input id="size" aria-label="'+label+'" type="range" min="'+o.min+'" max="'+o.max+'" value="'+initial+'">'+button('plus','+')+'</div>'+
   '<div class="row presets">'+['Min','½ Pot','Pot','All in'].map((x,i)=>button('amt'+i,x)).join('')+'</div>'+button('confirm','','primary'),false)
  modal.classList.add('sizing')
  const input=$('#size'),chips=modal.querySelectorAll('.chip')
@@ -251,7 +269,7 @@ function raise(){
  $('#minus').onclick=()=>update(+input.value-1)
  $('#plus').onclick=()=>update(+input.value+1)
  presets.forEach((n,i)=>$('#amt'+i).onclick=()=>update(n))
- update(o.min)
+ update(initial)
 }
 let wake=null
 async function keepAwake(){
