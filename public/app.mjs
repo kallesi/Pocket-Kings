@@ -1,5 +1,5 @@
 import {deal,act,options,pot,category,hands,suits,bot} from './poker.mjs'
-import {burst,clickSound} from './fx.mjs'
+import {impact,clickSound} from './fx.mjs'
 const $=s=>document.querySelector(s), modal=$('dialog')
 const names=['You','Goblin','Gigachad','Doomer']
 let game=deal(names,null,true),me=0,room=null,end=0,paused=0,muted=localStorage.mute==='yes',busy=false
@@ -16,6 +16,7 @@ const button=(id,label,style='',off=false)=>'<button id="'+id+'" class="'+style+
 const dealer='<span class="dealer">D</span>'
 function render(){
  const g=game,p=g.players[me],mine=g.turn===me,done=g.result
+ $('#hero').classList.remove('flex')
  if(!room)end=Date.now()+30000
  let html=''
  g.players.forEach((v,i)=>{
@@ -50,7 +51,7 @@ function render(){
  set('#info','<div class="stats">'+(g.button===me?'<span style="position:relative;width:1em">'+dealer+'</span>':'')+chip+' You <b>'+fmt(p.stack)+'</b></div><div id="time">'+(done?winners:(mine?'Your turn':g.players[g.turn].name+'…')+'<div id="clock"></div>')+'</div>')
  if(done){
   set('#controls',button('next',room&&me?'Waiting for host':g.over||!room&&!p.stack?'Play again':'Next hand','amber',room&&me))
-  if(done[me]){burst(true);$('#time').classList.add('won')}
+  if(done[me]){impact('W +'+fmt(done[me]),true,muted);$('#hero').classList.add('flex');$('#time').classList.add('won')}
  }else{
   const o=options(g)
   set('#controls',button('fold','Fold','coral',!mine)+button('call',mine&&o.call?'Call '+o.call:'Check','mint',!mine)+button('raise',g.high?'Raise':'Bet','amber',!mine||!o.raise))
@@ -66,7 +67,7 @@ function clock(){
 function play(type,n){
  if(game.turn!==me)return
  if(room)return request('play',{type,n,rev:game.rev})
- if(act(game,type,n)){if(type==='raise')burst(false);render()}
+ if(act(game,type,n)){render();reactionFX(me,type)}
 }
 const banter={
  Fold:['fuck this hand','strategic bullshit','it’s so fucking over'],
@@ -78,7 +79,18 @@ const banter={
  Win:['holy shit, food!','easy fucking game','we’re so fucking back'],
  Lose:['rigged as shit','what the actual fuck','goddamn river']
 }
-const clean=['my rent is in there','skill issue','surely this time']
+function reactionFX(i,type){
+ if(game.result){
+  if(!game.result[me])impact(game.players[me].stack?'COOKED':'IT’S OVER',true,muted)
+  return
+ }
+ const p=game.players[i]
+ if(!p)return
+ if(p.last==='All in')impact('ALL FUCKIN’ IN',true,muted)
+ else if(type==='raise'||['Bet','Raise'].includes(p.last))impact(i===me?'SEND IT!':'OH SHIT!',false,muted)
+ else if(i===me&&p.fold)impact('NOPE.',false,muted)
+ else if(i===me&&game.board.length>=3&&category([...p.hole,...game.board])>=3)impact('LOCKED IN',false,muted)
+}
 function react(i){
  if(i==null||i<0||i===me||room&&!room.bots[i])return
  const seat=$('[data-player="'+i+'"]')
@@ -87,7 +99,7 @@ function react(i){
  const key=game.result?.[i]?'Win':p.fold?'Fold':game.result?'Lose':p.last||'Check'
  const bubble=document.createElement('div')
  bubble.className='quip'
- bubble.textContent=localStorage.clean==='yes'?clean[idx]:banter[key]?.[idx]||clean[idx]
+ bubble.textContent=banter[key]?.[idx]||banter.Check[idx]
  seat.append(bubble)
  setTimeout(()=>bubble.remove(),1900)
 }
@@ -97,7 +109,7 @@ setInterval(()=>{
  if(modal.open)close()
  if(!game.turn)return play(options(game).call?'fold':'call')
  const i=game.turn
- bot(game);render()
+ bot(game);render();reactionFX(i)
  if(!muted)clickSound()
  if(Math.random()<.68||game.result)react(i)
 },100)
@@ -153,7 +165,7 @@ async function request(op,extra={}){
   if(!before?.state||game.rev!==data.state.rev||game.hand!==data.state.hand){
    const actor=before?.state?.turn
    close();game=data.state;render()
-   if(before?.state?.hand===game.hand)react(actor)
+   if(before?.state?.hand===game.hand){react(actor);reactionFX(actor)}
   }
  }catch{
   if($('#error'))$('#error').textContent='Start node server.mjs on your computer and open its Wi-Fi address. Static hosting supports solo play only.'
@@ -166,8 +178,7 @@ document.onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  if(!muted)clickSound()
  switch(b.id){
- case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('language','Profanity · '+(localStorage.clean==='yes'?'Off':'On'))+button('help','How to play'));break
- case 'language':localStorage.clean=localStorage.clean==='yes'?'no':'yes';b.textContent='Profanity · '+(localStorage.clean==='yes'?'Off':'On');break
+ case 'menu':panel('Velvet Aces','<p>No-limit Texas Hold’em · Blinds 10 / 20<br>Play chips only · 30 seconds per turn</p>'+button('close2','Resume','primary')+button('solo',room?'Leave & play solo':'New solo game')+button('wifi2',room?'Room '+room.code:'Play on Wi-Fi')+button('help','How to play'));break
  case 'help':panel('How to play','<p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>The dealer button rotates. The small and big blinds post 10 and 20 chips. If time runs out you check or fold. The clock starts after the opening practice decision.</p><p>Strongest first<br>'+[...hands].reverse().join(' · ')+'</p>');break
  case 'close':case 'close2':close();break
  case 'sound':muted=!muted;localStorage.mute=muted?'yes':'no';b.classList.toggle('muted',muted);break

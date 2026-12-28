@@ -108,3 +108,19 @@ body{background-size:150% 100%}
 .s3 .dealer{right:-.45em}
 .s1 .quip,.s3 .quip{top:-3em;min-width:88%}
 }
+.impact{position:fixed;inset:0;pointer-events:none;z-index:7;display:grid;place-items:center;--pop:#67fff2;--dur:.77s;overflow:hidden}
+.impact.mega{--pop:#ffd247;--dur:1.28s}
+.impact:before,.impact:after{content:'';position:absolute;animation:shock var(--dur) ease-out both}
+.impact:before{width:50vmin;aspect-ratio:1;border:1vmin solid var(--pop);border-radius:100%;box-shadow:0 0 4vmin var(--pop),inset 0 0 4vmin #ff31cd}
+.impact:after{width:230vmax;aspect-ratio:1;background:repeating-conic-gradient(#ff50dfaa 0deg 1deg,transparent 1.4deg 8deg,#ffe57099 9deg 11deg,transparent 12deg 18deg);mask-image:radial-gradient(circle,transparent 8%,black 36%);animation-name:rays;z-index:-1}
+.impact b{font:clamp(38px,12vmin,108px)/1 Bar;color:var(--pop);text-transform:uppercase;letter-spacing:-.02em;white-space:nowrap;transform:skew(-10deg) rotate(-8deg);-webkit-text-stroke:.09em #250b2e;paint-order:stroke fill;text-shadow:.05em .07em #240e25,.09em .11em #ff1384,-.08em -.05em #26efff;animation:smash var(--dur) both;z-index:1}
+.impact i{position:absolute;font:bold 7vmin Georgia;color:var(--pop);text-shadow:3px 4px #fc1689;animation:stars var(--dur) ease-out both}
+@keyframes smash{0%{scale:3;opacity:0}14%{scale:.85;opacity:1}24%{scale:1.14;rotate:4deg}38%,70%{scale:1;opacity:1}100%{scale:1.45;translate:0 -16vh;opacity:0}}
+@keyframes rays{from{rotate:-16deg;opacity:0}20%{opacity:1}to{rotate:22deg;opacity:0}}
+@keyframes shock{from{scale:.1;opacity:1}75%,to{scale:3;opacity:0}}
+@keyframes stars{from{transform:rotate(var(--a)) scale(0)}35%{opacity:1}to{transform:rotate(var(--a)) translateY(var(--r)) rotate(330deg) scale(1.4);opacity:0}}
+@keyframes yap{0%{scale:1}20%{scale:1.4;rotate:-13deg}38%{scale:1.2;rotate:10deg}62%{scale:1.3;rotate:-6deg}100%{scale:1}}
+.seat:has(.quip) .face{animation:yap .67s;position:relative}
+@keyframes flexCards{0%,100%{translate:0 0}40%{translate:0 -2cqh;scale:1.12;filter:drop-shadow(0 0 10px #ffdc72)}}
+.flex .card{animation:flexCards .6s ease-out 2}
+.flex .card:nth-child(2){animation-delay:.11s}

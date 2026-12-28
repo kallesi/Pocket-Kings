@@ -1,6 +1,6 @@
 # Velvet Aces
 
-Portrait-first, no-limit Texas Hold’em with play chips. Solo play opens on a practice flop. Use **Menu → New solo game** for a fresh shuffle. The first practice decision is untimed. Subsequent turns check automatically after 30 seconds or fold if facing a bet. Blinds are 10/20 with 2,500 starting chips. Toggle explicit bot banter in the menu.
+Portrait-first, no-limit Texas Hold’em with play chips. Solo play opens on a practice flop. Use **Menu → New solo game** for a fresh shuffle. The first practice decision is untimed. Subsequent turns check automatically after 30 seconds or fold if facing a bet. Blinds are 10/20 with 2,500 starting chips. Bot banter contains explicit language.
 
 ## Home Wi-Fi
 
