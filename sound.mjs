@@ -89,8 +89,26 @@ export function cue(action,allIn=false){
    hit(170,38,.44,.34,.18)
    break
   case 'Lose':hit(235,46,.55,.3,.2);break
-  case 'Deal':
-   for(const d of [0,.09,.18])hit(1700,260,.07,.095,d)
-   break
  }
+}
+
+// A short paper scrape followed by the edge tapping the felt.
+let paper
+export function cardSound(delay,travel){
+ if(!enabled||ctx?.state!=='running')return
+ if(!paper){
+  paper=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.095),ctx.sampleRate)
+  const data=paper.getChannelData(0)
+  let prev=0
+  for(let i=0;i<data.length;i++){
+   const noise=Math.random()-.5
+   data[i]=(noise-prev)*Math.sin(Math.PI*i/data.length)**2
+   prev=noise
+  }
+ }
+ const src=ctx.createBufferSource()
+ src.buffer=paper
+ src.playbackRate.value=.87+Math.random()*.24
+ connect(src,.065,ctx.currentTime+delay/1000)
+ hit(460,105,.049,.075,(delay+travel)/1000)
 }

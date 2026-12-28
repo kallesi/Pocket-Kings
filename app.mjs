@@ -84,7 +84,6 @@ function render(repaint=false){
  const latest=[]
  for(const entry of g.history||[])latest[entry.i]=entry
  const seats=$('#seats')
- if(seats.dataset.hand&&seats.dataset.hand!=g.hand)cue('Deal')
  if(seats.dataset.hand!=g.hand||seats.dataset.roster!==JSON.stringify([me,g.players.map(v=>v.name),room?.bots])){
   seats.replaceChildren()
   seats.dataset.hand=g.hand
@@ -139,7 +138,8 @@ function render(repaint=false){
   set('#controls',button('fold','Fold','coral',!mine)+button('call',mine&&o.call?'Call '+o.call:'Check','mint',!mine)+button('raise',g.high?'Raise':'Bet','amber',!mine||!o.raise))
  }
  const handId=room?room.code+'-'+g.hand:g
- if(!done&&!g.board.length&&dealtHand!==handId){
+ const dealtHandChanged=dealtHand!==handId
+ if(!done&&!g.board.length&&dealtHandChanged){
   seats.querySelectorAll(".quip").forEach(el=>el.remove())
   for(let pass=0;pass<2;pass++)for(let n=1;n<=g.players.length;n++){
    const i=(g.button+n)%g.players.length
@@ -148,7 +148,7 @@ function render(repaint=false){
   }
  }
  dealtHand=handId
- dealFX(dealing)
+ dealFX(dealing,done||dealtHandChanged)
  feed()
  clock()
 }
