@@ -490,3 +490,73 @@ main:has(.crowd) .felt:after{inset:min(3.5cqw,2cqh);border-radius:inherit}
 .crowd.myTurn ~ #hero{scale:1.07;filter:drop-shadow(0 0 1.1cqh #47e5bf99)}
 .crowd.myTurn ~ #hand{border-color:#72ffdb;color:#a6ffe4}
 .crowd ~ #info #time{max-height:5.5cqh;overflow:auto;max-width:54%}
+
+/* Launch, pause and room navigation */
+.homeTools,.menuPair,.saveBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.homeTools button{display:flex;align-items:center;justify-content:center;gap:7px;height:clamp(48px,6.6dvh,60px);padding:6px 3px;font-size:clamp(13px,3.8vw,16px);background:#190f23a6}
+.homeTools svg{width:1.28em;height:1.28em;fill:none;stroke:#ffcf80;stroke-width:1.8;stroke-linecap:round}
+#homeStakes{margin-top:clamp(16px,3.3dvh,32px);letter-spacing:.075em;color:#f1d7ed}
+.homeActions{margin-top:clamp(14px,2.4dvh,26px)}
+.homeActions #homeRestart{height:44px;background:transparent;box-shadow:none;border:0;color:#ffcc91;font-size:15px}
+.homeInner:has(#homeRestart:not([hidden])) .crest{width:clamp(84px,min(22dvh,46vw),206px)}
+dialog:not(.sizing) h2{line-height:34px;margin:0 0 20px}
+dialog:not(.sizing) .menuBack{float:left;font:30px/1 Bar;padding:0 0 4px;margin:-5px 12px 0 -5px}
+dialog:not(.sizing):has(.menuBack) h2{font:26px/34px Bar;letter-spacing:.015em}
+#pauseMenu{display:grid;gap:10px}
+#pauseMenu button,.saveBar button,#multiplayer .switches button{margin:0!important;min-height:48px;font-size:clamp(13px,3.75vw,16px);padding:9px 5px}
+#pauseMenu .primary,.saveBar .primary{font:23px Bar;letter-spacing:.055em;margin-bottom:5px!important}
+#pauseMenu .primary{min-height:56px}
+.menuMeta{font:14px Jak;color:#e5cce6;margin:-4px 0 8px}
+#pauseMenu #restart,dialog #solo:not(.primary){color:#ffb6a9;background:#481a2d55;border-color:#ee9e933b}
+#preferences h3{margin:7px 0 0;font:16px Bar;letter-spacing:.13em;text-transform:uppercase}
+#preferences .stakeHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:-10px}
+#preferences #resetBlinds{min-height:44px;margin:0;width:auto;background:none;border:0;box-shadow:none;color:#ffd599;padding:5px 0 0 8px;font-size:13px}
+#preferences .bankFields{margin:0;color:#f8e9f4;font:14px Jak}
+#preferences .bankFields input{margin:6px 0 0;min-height:46px;padding:10px 12px}
+#preferences .scope,#preferences #countHint{margin:0;font:13px/1.5 Jak;text-align:left;color:#dbc8dd}
+#preferences #countHint{color:#ffd599}
+#preferences #blindError{margin:4px 0}
+#preferences #settingsSound b{padding:5px 11px;border-radius:20px;background:#57334a}
+#preferences #settingsSound[aria-pressed=true] b{color:#8bffda;background:#134039}
+#preferences .roster{display:flex;flex-direction:column;gap:5px;text-align:left;align-items:start}
+#preferences .roster small,#preferences .roster b{margin:0;text-align:left}
+#preferences .roster small{color:#f5e4f2;font:13px/1.45 Jak}
+#preferences .modeCard{min-height:82px!important;font:20px Bar!important}
+#preferences .modeCard small{font-size:12px}
+#preferences .chosen{box-shadow:inset 4px 0 #ffce6f}
+.saveBar{grid-template-columns:1fr 1.6fr}
+#multiplayer .switches{gap:4px;padding:4px;background:#10071791;border-radius:16px;margin-bottom:16px}
+#multiplayer .switches button{background:transparent;box-shadow:none;border:1px solid transparent;color:#cbafcd;min-height:42px}
+#multiplayer .switches [aria-pressed=true]{color:#ffe8b7;background:linear-gradient(#65405a,#40213b);border-color:#eaaa68a1}
+#multiplayer label{font:14px Jak;color:#f4dfef;display:block}
+#multiplayer label input{margin:6px 0 12px}
+#multiplayer #code{text-transform:uppercase;letter-spacing:.15em}
+#multiplayer #code::placeholder{text-transform:none;letter-spacing:0}
+#multiplayer .localBlinds{margin:0 0 10px;padding:10px}
+#multiplayer .localBlinds input{margin-bottom:5px}
+#multiplayer small,#multiplayer p,dialog:has(#roomBlinds) p{font:13px/1.5 Jak;color:#e5cce4;margin:4px 0 10px}
+#multiplayer small{display:block;border-top:1px solid #fff2;padding-top:12px}
+#multiplayer #error{color:#ffcf84}
+#multiplayer #lan{font-size:14px;margin-bottom:0}
+dialog:has(#roomBlinds) #roomBlinds{color:#ffdc95;margin-top:12px}
+dialog:has(#roomBlinds) .row button{font-size:14px}
+dialog:has(#roomBlinds) .playerLine{font-size:14px;padding-block:9px}
+dialog:has(#roomBlinds) #hostStakes{margin:10px 0}
+dialog:has(#roomBlinds) #hostStakes summary{padding:9px 0}
+@media(max-height:700px){#preferences{gap:6px}#preferences summary,#preferences #settingsSound{padding-block:7px;min-height:44px}.homeInner .crest{width:20dvh}}
+body.atHome > :is(canvas,.knock,.flying,.impact,.pitch,.deal-layer){display:none}
+dialog:not(.sizing) .saveBar button{height:48px;align-self:start;margin:0!important}
+dialog:not(.sizing) .saveBar{padding-bottom:5px}
+dialog:not(.sizing) .guide h3{margin:18px 0 0;font:19px Bar;letter-spacing:.04em}
+dialog:not(.sizing) .guide p{margin:5px 0 12px}
+.guide summary{cursor:pointer;color:#ffdd91;padding:12px 0;border-top:1px solid #ffdc9140}
+.guide ol{font:15px/1.85 Jak;margin:0;padding-left:28px}
+.guide li::marker{color:#ffcf80}
+dialog:not(.sizing):has(#roomBlinds)>#start{margin-bottom:14px!important}
+@media(max-height:700px){
+ dialog:not(.sizing):has(#preferences){padding-block:14px}
+ dialog:not(.sizing):has(#preferences) h2{margin-bottom:12px}
+ #preferences{margin-bottom:10px}
+ #preferences h3{margin-top:2px}
+ #preferences .scope{font-size:12px}
+}
