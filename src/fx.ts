@@ -347,12 +347,35 @@ export function dealFX(cards: HTMLElement[], reset: boolean) {
   layer.append(dealer)
   document.body.append(layer)
   const animations: Animation[] = []
+  const lead = flop ? 780 : 0
+  const controls = document.getElementById('controls')
+  if (flop) {
+    const title = document.createElement('div')
+    title.className = 'flopTitle'
+    title.textContent = 'FLOP'
+    title.style.left = board.left + board.width / 2 + 'px'
+    title.style.top = board.top + board.height / 2 + 'px'
+    layer.append(title)
+    controls.inert = true
+    animations.push(
+      title.animate(
+        [
+          { opacity: 0, transform: 'scale(.86)', letterSpacing: '.06em' },
+          { opacity: 1, offset: 0.22 },
+          { opacity: 1, offset: 0.76 },
+          { opacity: 0, transform: 'scale(1.05)', letterSpacing: '.23em' },
+        ],
+        { duration: lead, fill: 'both', easing: 'ease-out' },
+      ),
+    )
+  }
   function play(el: Element, frames: Keyframe[], duration: number, delay = 0) {
-    const a = el.animate(frames, { duration, delay, fill: 'both' })
+    const a = el.animate(frames, { duration, delay: delay + lead, fill: 'both' })
     animations.push(a)
     return a
   }
   stopDeal = () => {
+    if (flop) controls.inert = false
     for (const a of animations) a.cancel()
     layer.remove()
     stopDeal = null
@@ -457,7 +480,7 @@ export function dealFX(cards: HTMLElement[], reset: boolean) {
       reveal ? 140 : 1,
       arrival + (reveal ? 95 : 0),
     )
-    cardSound(delay, travel)
+    cardSound(delay + lead, travel)
   })
   const last = animations.reduce((a, b) =>
     a.effect.getComputedTiming().endTime > b.effect.getComputedTiming().endTime ? a : b,

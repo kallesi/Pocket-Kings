@@ -2,6 +2,8 @@
 
 Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Solo play is untimed. Multiplayer turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 1/2 with 200 starting chips. Bot banter contains explicit language.
 
+**Check** costs nothing. **Call** shows the extra chips required after your current bet, capped at your remaining stack. A **FLOP** title introduces the first three community cards.
+
 At showdown, each remaining hand is revealed clockwise with its rank. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
 
 Choose **Play Solo** to deal the first hand. **Menu → Main Menu** pauses solo play. **Resume Game** continues the hand while the app stays open. **Restart Game** asks for confirmation before resetting all solo stacks and dealing again. Your saved settings carry over.
@@ -28,7 +30,7 @@ Set the small and big blinds independently in whole chips. The big blind must ex
 
 ## Play from phones
 
-Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), 东北大乱斗 or Bompton After Dark. This is a local preference. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Menu → Table style** to pick Italian Brainrot (default), Dongbei (东北) or Bompton After Dark. Dongbei uses Chinese for banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
 
 Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
 

@@ -28,21 +28,11 @@ export const modes: Record<
     quick: ['Mamma mia', 'Brrravo', 'Run it back'],
   },
   dongbei: {
-    title: '东北大乱斗',
-    sub: '哈尔滨 · 冻梨、锅包肉、整点儿大的',
-    brand: '东北大乱斗',
-    names: ['冻梨哥', '铁岭彪哥', '锅包肉姐', '老冰棍儿'],
+    title: 'Dongbei',
+    sub: 'Harbin nights · Northeastern Chinese banter',
+    brand: 'Dongbei',
+    names: ['Pear Bro', 'Biao', 'Sister Guo', 'Ice Pop'],
     quick: ['老铁，稳住！', '你瞅啥？', '贼拉牛！'],
-    hits: [
-      '全押！咋地！',
-      '整一把！',
-      '哎呀妈呀！',
-      '拉倒吧！',
-      '妥了！',
-      '完犊子了',
-      '凉透了',
-      '真带劲',
-    ],
     lines: {
       Fold: [
         '拉倒吧，啥破牌！',
@@ -200,118 +190,4 @@ export function quip(theme: string, key: string, fallback: string) {
   if (!choices) return fallback
   const others = choices.filter((x) => x !== previous[key])
   return (previous[key] = others[Math.floor(Math.random() * others.length)])
-}
-
-// Keep poker terms and player-authored messages in their original language.
-const zh = new Map(
-  Object.entries({
-    'Pocket Kings': '东北大乱斗',
-    Resume: '接着整',
-    'Leave & play solo': '离桌，自己玩儿',
-    'New solo game': '单人开新局',
-    'Local Multiplayer': '本地联机',
-    'How to play': '咋玩儿',
-    'Hand history': '本局记录',
-    'Table style': '牌桌风格',
-    'Table style · 东北大乱斗': '牌桌风格 · 东北大乱斗',
-    'Changes the art and banter on this device. Same cards, same rules.':
-      '只换你这边的画风和唠嗑方式，规矩照旧。',
-    'Play chips only · 30 seconds per turn': '只玩虚拟筹码 · 每人限时 30 秒',
-    'No actions yet.': '还没人出手呢。',
-    'Waiting for host': '等房主发牌',
-    'Next hand': '下一把',
-    'Play again': '再来一局',
-    'Connect on the same Wi-Fi. Keep the game open on at least one device. Use a code with internet or pair manually offline.':
-      '大家连同一个 Wi-Fi，至少留一台设备开着游戏。能上网就用房间码，没网就手动配对。',
-    Nickname: '起个名儿',
-    'No local connection. Check your browser and Wi-Fi settings.':
-      '没找到本地连接，瞅瞅浏览器和 Wi-Fi 设置。',
-    'Room code': '房间码',
-    'Host on this device': '我来开桌',
-    Join: '加入',
-    'Pair with an invite': '用邀请配对',
-    'Use local Node server': '用本地 Node 服务器',
-    'Table chat': '牌桌唠嗑',
-    'Back to game': '回去接着玩',
-    'Back to room': '回房间',
-    'Say something…': '唠两句呗…',
-    'Start the conversation.': '咋都不吱声呢？',
-    'Pair offline': '离线配对',
-    'Paste the invitation from the host.': '把房主发的邀请粘这儿。',
-    'Paste invite': '粘贴邀请',
-    'Create reply': '生成回复',
-    'Invite a player': '拉个老铁来',
-    'Send reply': '发送回复',
-    'Share this invite with one player. They choose Pair with an invite and send a reply.':
-      '把邀请发给一个老铁。让对方选“用邀请配对”，再把生成的回复发给你。',
-    'Send this reply to the host. Stay here until connected.': '把回复发给房主，先别关，等连上了再说。',
-    'Copy invite': '复制邀请',
-    'Copy reply': '复制回复',
-    'Paste their reply': '粘贴对方的回复',
-    Connect: '连接',
-    'Create offline invite': '生成离线邀请',
-    'Leave table': '离桌',
-    '+ Add bot': '加个电脑玩家',
-    'Remove bot': '撤个电脑玩家',
-    'Linking players…': '正在连接…',
-    'Deal cards': '发牌',
-    'Direct connection · Chat stays at this table.': '设备直连 · 唠嗑内容只在本桌显示。',
-    'Direct connection · Waiting for host to deal.': '设备直连 · 等房主发牌。',
-    'Share your room code. Keep this tab open.': '把房间码发给老铁，别关这页。',
-    'Share the code with friends on your Wi-Fi.': '把房间码发给同一 Wi-Fi 下的老铁。',
-    'Connecting…': '正连着呢…',
-    'Preparing connection…': '准备连接…',
-    'Enter the seven-character room code.': '输入七位房间码。',
-    'Still waiting. Check the code or pair manually.': '还没连上。核对房间码，或者手动配对。',
-    'Invalid or expired pairing text. Create a fresh invitation.':
-      '配对内容无效或已过期，重新发个邀请吧。',
-    'Copied.': '复制好了！',
-    'Select and copy the text above.': '选中上面的内容再复制。',
-    'Use manual pairing on this device.': '这台设备请用手动配对。',
-    'Code service unavailable. Use manual pairing.': '房间码服务不可用，请手动配对。',
-    'Room unavailable. Check the code.': '没找着这个房间，再瞅瞅房间码。',
-    'Code service offline. Existing connections stay active.': '房间码服务离线，已连上的照常玩。',
-    'Connection failed. Try manual pairing.': '没连上，试试手动配对。',
-    'Host unavailable. Try again.': '房主掉线了，再试试。',
-    'Table full or hand in progress. Try between hands.': '人满了或者这把还没打完，等下把再试。',
-    'No open seats.': '没空位了。',
-    'Could not link all players.': '有老铁连不上。',
-    'Mesh connection failed. Check Wi-Fi isolation.': '直连失败，检查 Wi-Fi 是否开启了设备隔离。',
-    'Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.':
-      '手里两张，桌上五张，凑出最牛的五张。没人下注就能 Check，跟注选 Call，下注选 Bet，加注选 Raise，不想跟就 Fold。',
-    'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. Solo play is untimed. In multiplayer, after 30 seconds you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.':
-      'Dealer（D）每把轮换。SB 出 {sb}，BB 出 {bb}。俩人玩儿时 Dealer 兼 SB。单人游戏不限时。多人游戏 30 秒超时自动 Check 或 Fold。每把都重新洗牌，电脑玩家只能看自己的牌和公开信息。',
-    'Strongest first': '牌型从大到小',
-    'Local server': '本地服务器',
-    'Reconnecting…': '正在重连…',
-    'Check your Wi-Fi connection.': '检查一下 Wi-Fi。',
-    'Return to solo': '返回单人游戏',
-    'Table closed': '牌桌已关闭',
-    'Your turn · 30s': '该你了 · 30 秒',
-    'Use HTTPS for direct play.': '直连请使用 HTTPS。',
-  }),
-)
-export function chinese(text: string) {
-  return (
-    zh.get(text) ??
-    text
-      .replace(/^Room /, '房间 ')
-      .replace(/^Host changed · /, '新房主 · ')
-      .replace(/ · Hand refunded$/, ' · 已退回筹码')
-      .replace(/ joined$/, ' 来了')
-      .replace(/ left · bot takes over$/, ' 走了，电脑接手')
-      .replace(/ left$/, ' 走了')
-      .replace(/ is hosting · hand refunded and redealt$/, ' 当房主，已退回筹码重新发牌')
-      .replace(/ is hosting$/, ' 当房主')
-  )
-}
-export function localizePanel(dialog: HTMLDialogElement) {
-  const nodes = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT)
-  while (nodes.nextNode()) {
-    const node = nodes.currentNode as Text
-    if (!node.parentElement.closest('.messages,.record,.modeCard,.playerLine'))
-      node.data = chinese(node.data)
-  }
-  for (const field of dialog.querySelectorAll<HTMLInputElement>('[placeholder]'))
-    field.placeholder = chinese(field.placeholder)
 }

@@ -5,6 +5,7 @@ import { canContinue, ended } from './bank.ts'
 import { render } from 'preact'
 import {
   category,
+  callCost,
   handNet,
   showdown,
   hands,
@@ -30,10 +31,8 @@ interface TableProps {
   g: Game
   me: number
   bots?: boolean[]
-  cn: boolean
   blocked: boolean
   linking: boolean
-  tr: (s: string) => string
   displayName: (i: number) => string
   portrait: (i: number) => number
   character: (i: number) => string
@@ -175,40 +174,34 @@ const stacks = (
     ))}
   </div>
 )
-function Controls({ g, me, blocked, tr, linking, bots, cn }: TableProps) {
+function Controls({ g, me, blocked, linking, bots }: TableProps) {
   if (g.result && g.bank) {
     const broke = g.players[me].stack === 0
     if (ended(g))
       return (
         <button id="ledger" class="amber">
-          {cn ? '最终结算' : 'Final balances'}
+          Final balances
         </button>
       )
     return (
       <>
         <button class="mint" id="ledger">
-          {cn ? '账本' : 'Bank'}
+          Bank
         </button>
         {broke && (
           <button class="amber" id="rebuy">
-            {cn ? '再借一次' : 'Rebuy'}
+            Rebuy
           </button>
         )}
         {(!blocked || !broke) && (
           <button id="next" class="amber" disabled={blocked || !canContinue(g)}>
             {linking
-              ? cn
-                ? '连接中'
-                : 'Linking…'
+              ? 'Linking…'
               : blocked
-                ? cn
-                  ? '等房主'
-                  : 'Waiting for host'
+                ? 'Waiting for host'
                 : !canContinue(g)
-                  ? cn
-                    ? '等补码'
-                    : 'Waiting…'
-                  : tr('Next hand')}
+                  ? 'Waiting…'
+                  : 'Next hand'}
           </button>
         )}
       </>
@@ -217,35 +210,47 @@ function Controls({ g, me, blocked, tr, linking, bots, cn }: TableProps) {
   if (g.result)
     return (
       <button id="next" disabled={blocked} class="amber">
-        {tr(
-          linking
-            ? 'Linking players…'
-            : blocked
-              ? 'Waiting for host'
-              : g.over || (!bots && !g.players[me].stack)
-                ? 'Play again'
-                : 'Next hand',
-        )}
+        {linking
+          ? 'Linking players…'
+          : blocked
+            ? 'Waiting for host'
+            : g.over || (!bots && !g.players[me].stack)
+              ? 'Play again'
+              : 'Next hand'}
       </button>
     )
   const o = options(g),
     mine = g.turn === me
+  const cost = callCost(g, me)
+  const label = g.players[me].fold ? 'Folded' : !g.players[me].stack ? 'All in' : cost ? 'Call' : 'Check'
+  const paying = label === 'Call'
   return (
     <>
       <button id="fold" class="coral" disabled={!mine}>
-        {tr('Fold')}
+        Fold
       </button>
-      <button id="call" class="mint" disabled={!mine}>
-        {tr(mine && o.call ? 'Call ' + o.call : 'Check')}
+      <button
+        id="call"
+        class={paying ? 'mint paying' : 'mint'}
+        disabled={!mine}
+        aria-label={paying ? 'Call ' + fmt(cost) + (cost === 1 ? ' chip' : ' chips') : label}
+      >
+        {label}
+        {paying && (
+          <span class="callPrice" key={cost}>
+            <i class="chip" aria-hidden="true" />
+            {fmt(cost)}
+          </span>
+        )}
       </button>
       <button id="raise" class="amber" disabled={!mine || !o.raise}>
-        {tr(g.high ? 'Raise' : 'Bet')}
+        {g.high ? 'Raise' : 'Bet'}
       </button>
     </>
   )
 }
 function Showdown({ table: t, summary }: { table: TableProps; summary: ReturnType<typeof showdown> }) {
-  const { g, me, cn, displayName } = t
+  const { g, me, displayName } = t
   const { order, leaders } = summary
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const [step, setStep] = useState(reduced ? order.length : 0)
@@ -265,18 +270,7 @@ function Showdown({ table: t, summary }: { table: TableProps; summary: ReturnTyp
   if (step > order.length) return null
   const { i, rank } = final ? leaders[0] : order[step]
   const split = final && leaders.length > 1
-  const verdict =
-    net > 0
-      ? cn
-        ? '你赢了'
-        : 'You win'
-      : net < 0
-        ? cn
-          ? '你输了'
-          : 'You lose'
-        : cn
-          ? '打平'
-          : 'Break even'
+  const verdict = net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even'
   return (
     <section
       class={'cinema ' + (final ? (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even') : '')}
@@ -289,7 +283,7 @@ function Showdown({ table: t, summary }: { table: TableProps; summary: ReturnTyp
         ))}
       </div>
       <div class="filmBeat" key={step}>
-        <div class="filmName">{split ? (cn ? '平分底池' : 'Split pot') : displayName(i)}</div>
+        <div class="filmName">{split ? 'Split pot' : displayName(i)}</div>
         <div class="filmPair">
           {split
             ? leaders.map((x) => <span>{displayName(x.i)}</span>)
@@ -297,14 +291,14 @@ function Showdown({ table: t, summary }: { table: TableProps; summary: ReturnTyp
         </div>
         <div class="filmRank">
           {rank}
-          {final && !split ? (cn ? ' 胜出' : ' wins') : ''}
+          {final && !split ? ' wins' : ''}
         </div>
         <div class="filmResult">
           {final ? verdict + '　' + signed(net) : step + 1 + '　/　' + order.length}
         </div>
       </div>
       <button onClick={() => setStep(final ? step + 1 : order.length)}>
-        {final ? (cn ? '回到牌桌' : 'Back to table') : cn ? '跳过' : 'Skip reveal'}
+        {final ? 'Back to table' : 'Skip reveal'}
       </button>
     </section>
   )
@@ -313,7 +307,7 @@ const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(
 
 const root = (id: string) => document.getElementById(id)!
 export function drawTable(t: TableProps) {
-  const { g, me, displayName, cn } = t,
+  const { g, me, displayName } = t,
     p = g.players[me],
     done = g.result
   const summary = done && g.show ? showdown(g) : null
@@ -334,19 +328,7 @@ export function drawTable(t: TableProps) {
     <>
       {watching ? (
         <div role="status" class={'verdict ' + (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even')}>
-          <small>
-            {net > 0
-              ? cn
-                ? '你赢了'
-                : 'You win'
-              : net < 0
-                ? cn
-                  ? '你输了'
-                  : 'You lose'
-                : cn
-                  ? '打平'
-                  : 'Break even'}
-          </small>
+          <small>{net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even'}</small>
           <b>{signed(net)}</b>
         </div>
       ) : (
@@ -389,14 +371,14 @@ export function drawTable(t: TableProps) {
       : 'Spectating'
     : hands[category([...p.hole, ...g.board])]
   const winners = done
-    ?.map((n, i) => (n ? displayName(i) + (cn ? ' 收池 ' : ' · Pot ') + fmt(n) : ''))
+    ?.map((n, i) => (n ? displayName(i) + ' · Pot ' + fmt(n) : ''))
     .filter(Boolean)
     .join(' · ')
   render(
     <>
       <div class="stats">
         <Markers g={g} i={me} />
-        {cn ? ' 你 ' : ' You '}
+        {' You '}
         <Balance unit={g.bank?.buyIn} chips={p.stack} />
         <small>{describe(latest[me])}</small>
       </div>
@@ -405,7 +387,7 @@ export function drawTable(t: TableProps) {
           winners
         ) : (
           <>
-            {g.turn === me ? (cn ? '该你了' : 'Your turn') : displayName(g.turn) + '…'}
+            {g.turn === me ? 'Your turn' : displayName(g.turn) + '…'}
             {t.bots && <div id="clock" />}
           </>
         )}

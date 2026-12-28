@@ -161,11 +161,15 @@ export function deal(
   advance(g, bb)
   return g
 }
+export function callCost(g: Game, seat: number) {
+  const p = g.players[seat]
+  return Math.min(p.stack, Math.max(0, g.high - p.bet))
+}
 export function options(g: Game) {
   const p = g.players[g.turn],
     max = p.stack + p.bet
   return {
-    call: Math.min(p.stack, g.high - p.bet),
+    call: callCost(g, g.turn),
     min: Math.min(max, g.high + g.min),
     max,
     raise:

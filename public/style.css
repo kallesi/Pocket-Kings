@@ -282,7 +282,7 @@ body[data-mode=bompton]{background-image:linear-gradient(#06072270,transparent 3
  body[data-mode=dongbei],body[data-mode=bompton]{background-size:100% 100%,100% 42%;background-position:top}
 }
 .tag{max-width:95%;overflow-wrap:anywhere}
-dialog h2:lang(zh-CN),dialog button:lang(zh-CN),.quip:lang(zh-CN){font-family:Jak,"PingFang SC","Noto Sans CJK SC",sans-serif;font-weight:800}
+.quip:lang(zh-CN){font-family:Jak,"PingFang SC","Noto Sans CJK SC",sans-serif;font-weight:800}
 @media(max-aspect-ratio:1/1){.tag{padding-inline:.4em;font-size:min(3.2cqw,1em)}}
 .compose button{flex:0 0 48px}
 aside .compose input{font-size:16px;padding:12px 9px}
@@ -429,3 +429,13 @@ dialog .settingsHint{font:13px/1.5 Jak;color:#dbc8dd;margin:4px 0 10px}
 @keyframes turnOver{from{opacity:0;transform:translateY(12%) rotateY(90deg) scale(.8)}}
 @media(prefers-reduced-motion:reduce){.cinema,.cinema *{animation:none!important}}
 .cinema:is(.loss,.profit,.even) .filmResult{font-size:calc(8 * var(--unit));text-shadow:0 0 .8em var(--wash)}
+
+/* Action price and street introduction */
+#controls #call.paying{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:.22cqh;padding:0;letter-spacing:.06em;font-size:clamp(15px,min(2.7cqh,5.3cqw),28px)}
+.callPrice{display:inline-flex;align-items:center;gap:.36em;background:#073f3b;color:#ebfff5;padding:.1em .55em .14em;border-radius:2em;font:clamp(14px,min(2.5cqh,4.7cqw),25px)/1 Bar;letter-spacing:0;text-shadow:none}
+.callPrice .chip{font-size:.58em;--c:#e25548}
+.flopTitle{position:fixed;translate:-50% -50%;display:flex;align-items:center;justify-content:center;gap:.36em;width:min(100vw,820px);height:2.1em;background:linear-gradient(90deg,transparent,#0b0a14ed 18%,#15101afc 50%,#0b0a14ed 82%,transparent);color:#ffe7ab;text-shadow:0 2px 6px #000,0 0 24px #e3a23d77;font:500 min(11vw,7dvh,70px)/1 Georgia,serif}
+.flopTitle:before,.flopTitle:after{content:'';width:14%;height:1px;background:linear-gradient(90deg,transparent,#e9bd73)}
+.flopTitle:after{rotate:180deg}
+@media(prefers-reduced-motion:no-preference){.callPrice{animation:land .28s ease-out}}
+main:has(#controls[inert]) :is(#street,#hand){visibility:hidden}

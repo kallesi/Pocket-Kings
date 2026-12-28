@@ -11,7 +11,7 @@ import { balances, ended } from './bank.ts'
 import { drawTable, drawFeed, fmt, describe, streets } from './table.tsx'
 import type { Move } from './poker.ts'
 import { swipeFold } from './swipe.ts'
-import { modes, quip, chinese, localizePanel } from './modes.ts'
+import { modes, quip } from './modes.ts'
 import { PeerTable, type TableView } from './peer-table.ts'
 import { finishBotHand, deal, act, options, pot, category, hands, bot } from './poker.ts'
 import { impact, moveFX, dealFX } from './fx.ts'
@@ -26,14 +26,7 @@ function $(s: string) {
 }
 const modal = document.querySelector('dialog')
 let mode = Object.hasOwn(modes, localStorage.mode) ? localStorage.mode : 'velvet'
-const cn = () => mode === 'dongbei'
-const tr = (s: string) => (cn() ? chinese(s) : s)
 function setMode() {
-  document.documentElement.lang = cn() ? 'zh-CN' : 'en'
-  $('#logTab').textContent = cn() ? '出手记录' : 'Actions'
-  $('#chatTab').textContent = cn() ? '唠嗑' : 'Chat'
-  $('#deskHelp').textContent = cn() ? '规矩' : 'Rules'
-  $('.deskTitle div').firstChild.textContent = cn() ? '牌桌动态' : 'TABLE FEED'
   document.querySelectorAll('.quip').forEach((el) => el.remove())
   document.body.dataset.mode = mode
   $('.brand span').textContent = modes[mode].brand
@@ -72,7 +65,7 @@ function chooseLineup() {
 }
 const portrait = (i: number) => (i + 3) % 4
 function displayName(i: number) {
-  if (i === me) return cn() ? '你' : 'You'
+  if (i === me) return 'You'
   const p = game.players[i]
   if (room?.state && !room.bots[i]) return p.name
   if (mode === 'velvet' && !room?.state) return lineups[lineup][i - 1]
@@ -95,15 +88,7 @@ let game: ReturnType<typeof soloDeal>,
   busy = false
 const chip = '<i class="chip"></i>'
 const button = (id: string, label: string, style = '', off = false) =>
-  '<button id="' +
-  id +
-  '" class="' +
-  style +
-  '" ' +
-  (off ? 'disabled' : '') +
-  '>' +
-  tr(label) +
-  '</button>'
+  '<button id="' + id + '" class="' + style + '" ' + (off ? 'disabled' : '') + '>' + label + '</button>'
 function historyPanel() {
   let street = -1,
     html = ''
@@ -123,13 +108,14 @@ const syncSwipe = swipeFold(
   $('#hand'),
   () =>
     !atHome() &&
+    !$('#controls').inert &&
     !modal.open &&
     !game.result &&
     game.turn === me &&
     !game.players[me].fold &&
     (!room?.state || Date.now() < end),
   () => play('fold'),
-  () => (cn() ? '松手 Fold' : 'Release to fold'),
+  () => 'Release to fold',
 )
 let dealtHand: string | typeof game
 function render(repaint = false) {
@@ -144,8 +130,6 @@ function render(repaint = false) {
     g,
     me,
     bots: room?.state ? room.bots : undefined,
-    cn: cn(),
-    tr,
     displayName,
     portrait,
     blocked: !!room?.state && (!isHost() || room.ready === false),
@@ -169,6 +153,7 @@ function render(repaint = false) {
       }
   }
   dealtHand = handId
+  if (!room?.state && dealing.length === 3) end += 350
   dealFX(dealing, !!done || dealtHandChanged)
   feed()
   clock()
@@ -240,6 +225,7 @@ function react(i: number) {
         : p.last || game.history?.at(-1)?.action || 'Check'
   const bubble = document.createElement('div')
   bubble.className = 'quip'
+  if (mode === 'dongbei') bubble.lang = 'zh-CN'
   bubble.textContent = quip(mode, key, banter[key]?.[idx] || banter.Check[idx])
   seat.querySelector('.quip')?.remove()
   seat.append(bubble)
@@ -275,8 +261,7 @@ function panel(title: string, body: string, pause = true) {
   if (game && !room?.state && pause && !paused) paused = Date.now()
   modal.classList.remove('sizing')
   modal.innerHTML = button('close', '×', 'close') + '<h2>' + title + '</h2>' + body
-  $('#close').setAttribute('aria-label', cn() ? '关闭' : 'Close')
-  if (cn()) localizePanel(modal)
+  $('#close').setAttribute('aria-label', 'Close')
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
 }
@@ -297,8 +282,8 @@ function blindFields(blinds: Blinds) {
     '"></label>'
   return (
     '<div class="bankFields">' +
-    field('smallBlind', cn() ? '小盲 · SB' : 'Small blind', blinds.small) +
-    field('bigBlind', cn() ? '大盲 · BB' : 'Big blind', blinds.big) +
+    field('smallBlind', 'Small blind', blinds.small) +
+    field('bigBlind', 'Big blind', blinds.big) +
     '</div><p id="blindError" role="alert"></p>'
   )
 }
@@ -307,8 +292,8 @@ function localFields(blinds: Blinds) {
     '<div class="localBlinds">' +
     blindFields(blinds) +
     '<div class="row">' +
-    button('resetBlinds', cn() ? '恢复默认' : 'Reset') +
-    button('saveBlinds', cn() ? '保存盲注' : 'Save blinds') +
+    button('resetBlinds', 'Reset') +
+    button('saveBlinds', 'Save blinds') +
     '</div></div>'
   )
 }
@@ -316,15 +301,11 @@ function commitBlinds() {
   const blinds = { small: $('#smallBlind').valueAsNumber, big: $('#bigBlind').valueAsNumber }
   const error = $('#blindError')
   if (!validBlinds(blinds)) {
-    error.textContent = cn()
-      ? '盲注得是正整数，大盲得比小盲大，最多 1,000,000。'
-      : 'Use whole chips from 1 to 1,000,000. The big blind must exceed the small blind.'
+    error.textContent = 'Use whole chips from 1 to 1,000,000. The big blind must exceed the small blind.'
     return
   }
   if (!saveBlinds(blinds)) {
-    error.textContent = cn()
-      ? '保存失败，请检查存储设置。'
-      : 'Could not save. Check your browser storage settings.'
+    error.textContent = 'Could not save. Check your browser storage settings.'
     return
   }
   error.textContent = ''
@@ -335,13 +316,9 @@ function commitBlinds() {
 function rules(blinds: Blinds) {
   return (
     '<p>' +
-    (cn()
-      ? '轮到你时，往上甩手牌，看到提示后松手就能 Fold。往回拖就取消。'
-      : 'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.') +
+    'Swipe your cards up on your turn. Release when prompted to fold, or drag back to cancel.' +
     '</p><p>Make the best five-card hand from your two cards and the five on the table. Check for free, call to match, bet or raise to increase the price, or fold to sit out.</p><p>' +
-    tr(
-      'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. Solo play is untimed. In multiplayer, after 30 seconds you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.',
-    )
+    'The dealer (D) rotates each hand. The small blind (SB) posts {sb} chips and the big blind (BB) posts {bb}. With two players, the dealer also posts the small blind. Solo play is untimed. In multiplayer, after 30 seconds you check or fold. Every hand starts with a fresh shuffle. Bots use their own cards and public information only.'
       .replace('{sb}', fmt(blinds.small))
       .replace('{bb}', fmt(blinds.big)) +
     '</p><p>Strongest first<br>' +
@@ -350,12 +327,7 @@ function rules(blinds: Blinds) {
   )
 }
 function soundLabel() {
-  return (
-    (cn() ? '音效' : 'Sound effects') +
-    '<b>' +
-    (cn() ? (muted ? '关' : '开') : muted ? 'Off' : 'On') +
-    '</b>'
-  )
+  return 'Sound effects' + '<b>' + (muted ? 'Off' : 'On') + '</b>'
 }
 function settingsPanel(blinds: Blinds) {
   const section = (title: string, value: string, body: string) =>
@@ -369,26 +341,22 @@ function settingsPanel(blinds: Blinds) {
   const options =
     '<div id="preferences">' +
     button('settingsSound', soundLabel()) +
-    section(tr('Table style'), modes[mode].title, modeCards()) +
+    section('Table style', modes[mode].title, modeCards()) +
     (mode === 'velvet' && !room?.state
       ? section('Choose opponents', 'Lineup ' + (lineup + 1), lineupCards())
       : '') +
-    section(tr('How to play'), '', rules(game?.blinds ?? blinds)) +
+    section('How to play', '', rules(game?.blinds ?? blinds)) +
     '</div>'
   panel(
-    cn() ? '设置' : 'Settings',
+    'Settings',
     options +
       blindFields(blinds) +
       '<p class="settingsHint">' +
-      (game && !atHome()
-        ? (cn() ? '本桌盲注 · ' : 'Current table · ') + blindLabel(game.blinds) + '<br>'
-        : '') +
-      (cn()
-        ? '保存在本机，下把单人牌和新开的房间生效。房间首次发牌后盲注锁定。'
-        : 'Saved on this device for your next solo hand and new rooms you host. Room blinds lock on the first deal.') +
+      (game && !atHome() ? 'Current table · ' + blindLabel(game.blinds) + '<br>' : '') +
+      'Saved on this device for your next solo hand and new rooms you host. Room blinds lock on the first deal.' +
       '</p>' +
-      button('saveBlinds', cn() ? '保存盲注' : 'Save blinds', 'primary') +
-      button('resetBlinds', (cn() ? '恢复默认 · ' : 'Reset to ') + blindLabel(defaultBlinds)),
+      button('saveBlinds', 'Save blinds', 'primary') +
+      button('resetBlinds', 'Reset to ' + blindLabel(defaultBlinds)),
   )
 }
 function raise() {
@@ -493,12 +461,10 @@ function feed() {
   }
   const g = game
   $('#tableMode').textContent = room?.state
-    ? tr('Room ' + room.code) + ' · ' + room.names.length + (cn() ? ' 人' : ' seats')
-    : cn()
-      ? '单人'
-      : 'Solo'
+    ? 'Room ' + room.code + ' · ' + room.names.length + ' seats'
+    : 'Solo'
   $('#tableMode').textContent += ' · Blinds ' + blindLabel(g.blinds)
-  $('#deskRoom').textContent = room ? tr('Room ' + room.code) : tr('Local Multiplayer')
+  $('#deskRoom').textContent = room ? 'Room ' + room.code : 'Local Multiplayer'
   drawFeed(g, displayName)
   $('#feed').scrollTop = $('#feed').scrollHeight
   updateChat()
@@ -507,9 +473,7 @@ function chatForm() {
   return (
     '<div class="messages" role="log" aria-live="polite"></div><div class="quick">' +
     modes[mode].quick.map((text, i) => button('say' + i, text)).join('') +
-    '</div><form class="compose"><input aria-label="Chat message" placeholder="' +
-    tr('Say something…') +
-    '" maxlength="180" autocomplete="off" required><button aria-label="Send message" type="submit">➤</button></form>'
+    '</div><form class="compose"><input aria-label="Chat message" placeholder="Say something…" maxlength="180" autocomplete="off" required><button aria-label="Send message" type="submit">➤</button></form>'
   )
 }
 function updateChat() {
@@ -533,12 +497,12 @@ function updateChat() {
     if (el.dataset.latest === latest) continue
     el.dataset.latest = latest
     el.replaceChildren()
-    if (!msgs.length) el.textContent = tr('Start the conversation.')
+    if (!msgs.length) el.textContent = 'Start the conversation.'
     for (const msg of msgs) {
       const line = document.createElement('div'),
         name = document.createElement('b')
-      name.textContent = cn() && msg.system ? '牌桌' : msg.name
-      line.append(name, document.createTextNode(msg.system ? tr(msg.text) : msg.text))
+      name.textContent = msg.name
+      line.append(name, document.createTextNode(msg.text))
       el.append(line)
     }
     el.scrollTop = el.scrollHeight
@@ -575,18 +539,10 @@ function updateHome() {
   if (!atHome()) return
   const blinds = readBlinds()
   $('#homeStakes').textContent =
-    fmt(startingChips(blinds)) + (cn() ? ' 筹码' : ' chips') + '  ·  Blinds ' + blindLabel(blinds)
-  $('#playSolo').textContent = game
-    ? cn()
-      ? '继续游戏'
-      : 'Resume Game'
-    : cn()
-      ? '单人游戏'
-      : 'Play Solo'
+    fmt(startingChips(blinds)) + ' chips' + '  ·  Blinds ' + blindLabel(blinds)
+  $('#playSolo').textContent = game ? 'Resume Game' : 'Play Solo'
   $('#homeRestart').hidden = !game
-  $('#homeLocal').textContent = room?.code ? tr('Room ' + room.code) : tr('Local Multiplayer')
-  $('#homeRestart').textContent = cn() ? '重新开始' : 'Restart Game'
-  $('#homeSettings').textContent = cn() ? '设置' : 'Settings'
+  $('#homeLocal').textContent = room?.code ? 'Room ' + room.code : 'Local Multiplayer'
 }
 function startSolo() {
   document.body.classList.remove('atHome')
@@ -628,7 +584,7 @@ function localMultiplayer() {
 function status(text: string) {
   signalStatus = text
   const out = $('#error')
-  if (out) out.textContent = tr(text)
+  if (out) out.textContent = text
 }
 function newPeer() {
   if (!window.RTCPeerConnection || !crypto.randomUUID) throw Error('Use HTTPS for direct play.')
@@ -723,10 +679,7 @@ function ledger() {
     .map(({ i, name, stack, bot, rebuys, paid, net, cents }) => {
       const retired = i >= game.players.length
       const label =
-        safe(name) +
-        (i === me ? (cn() ? ' · 你' : ' · You') : '') +
-        (bot ? ' · BOT' : '') +
-        (retired ? (cn() ? ' · 已离桌' : ' · Left') : '')
+        safe(name) + (i === me ? ' · You' : '') + (bot ? ' · BOT' : '') + (retired ? ' · Left' : '')
       const result = game.result
         ? '<b class="' +
           (net < 0 ? 'loss' : 'gain') +
@@ -741,12 +694,12 @@ function ledger() {
         label +
         '<small>' +
         fmt(stack) +
-        (cn() ? ' 剩余 · 借 ' : ' left · ') +
+        ' left · ' +
         rebuys +
-        (cn() ? ' 次' : rebuys === 1 ? ' rebuy' : ' rebuys') +
+        (rebuys === 1 ? ' rebuy' : ' rebuys') +
         '<br>' +
         fmt(paid) +
-        (cn() ? ' 总投入' : ' total in') +
+        ' total in' +
         '</small></div>' +
         result +
         '</div>'
@@ -754,7 +707,7 @@ function ledger() {
     })
     .join('')
   panel(
-    final ? (cn() ? '最终结算' : 'Final balances') : cn() ? '牌桌账本' : 'Table bank',
+    final ? 'Final balances' : 'Table bank',
     '<section id="accounts"><p>Buy-in · ' +
       fmt(bank.buyIn) +
       (bank.cents ? ' = ' + euros(bank.cents) : '') +
@@ -762,29 +715,23 @@ function ledger() {
       list +
       '<p>' +
       (game.result
-        ? cn()
-          ? '净额 = 剩余筹码 − 首次买入 − 全部借码。'
-          : 'Net = chips left − initial buy-in − all rebuys.'
-        : cn()
-          ? '本手结束后显示净额。'
-          : 'Net balances appear after this hand.') +
+        ? 'Net = chips left − initial buy-in − all rebuys.'
+        : 'Net balances appear after this hand.') +
       '</p>' +
       (bank.cents && rows.some((r) => r.bot)
-        ? '<p>' +
-          (cn() ? '含电脑玩家，真人净额可能不平衡。' : 'Includes bots. Human totals may not balance.') +
-          '</p>'
+        ? '<p>' + 'Includes bots. Human totals may not balance.' + '</p>'
         : '') +
       (final
-        ? button('solo', cn() ? '离桌' : 'Leave table', 'primary')
+        ? button('solo', 'Leave table', 'primary')
         : (game.result && !bank.ending && !game.players[me].stack
-            ? button('rebuy', (cn() ? '再借 ' : 'Rebuy ') + fmt(bank.buyIn), 'primary')
+            ? button('rebuy', 'Rebuy ' + fmt(bank.buyIn), 'primary')
             : '') +
           (bank.ending
-            ? '<p>' + (cn() ? '最后一手' : 'Last hand in progress') + '</p>'
+            ? '<p>' + 'Last hand in progress' + '</p>'
             : isHost()
-              ? button('endAsk', cn() ? '结束本局' : 'End session')
+              ? button('endAsk', 'End session')
               : '') +
-          button('close2', cn() ? '回牌桌' : 'Back to game')) +
+          button('close2', 'Back to game')) +
       '</section>',
   )
 }
@@ -795,16 +742,8 @@ function lobby() {
         '<div class="playerLine"><span>' +
         safe(room.bots[i] && modes[mode].names ? modes[mode].names[portrait(i)] : n) +
         '</span><b>' +
-        (room.bots[i]
-          ? cn()
-            ? '电脑'
-            : 'BOT'
-          : i === (room.hostIndex ?? 0)
-            ? cn()
-              ? '房主'
-              : 'HOST'
-            : '') +
-        (i === room.me ? (cn() ? ' · 你' : ' · YOU') : '') +
+        (room.bots[i] ? 'BOT' : i === (room.hostIndex ?? 0) ? 'HOST' : '') +
+        (i === room.me ? ' · YOU' : '') +
         '</b></div>',
     )
     .join('')
@@ -814,19 +753,19 @@ function lobby() {
     !host || playing
       ? ''
       : '<details id="hostStakes"><summary>' +
-        (cn() ? '修改盲注' : 'Edit blinds') +
+        'Edit blinds' +
         '</summary>' +
         localFields(room.blinds) +
         '</details><div class="bankFields"><label>Buy-in · ' +
-        (cn() ? '筹码' : 'chips') +
+        'chips' +
         '<input id="buyIn" type="number" inputmode="numeric" min="' +
         room.blinds.big +
         '" max="1000000" step="1" value="' +
         safe(modal.querySelector<HTMLInputElement>('#buyIn')?.value ?? startingChips(room.blinds)) +
         '"></label><label>' +
-        (cn() ? '每次 €（选填）' : '€ per buy-in') +
+        '€ per buy-in' +
         '<input id="cash" inputmode="decimal" placeholder="' +
-        (cn() ? '选填' : 'Optional') +
+        'Optional' +
         '" value="' +
         safe(modal.querySelector<HTMLInputElement>('#cash')?.value ?? '') +
         '"></label></div><div class="row">' +
@@ -858,7 +797,7 @@ function lobby() {
       '</p>' +
       info +
       controls +
-      (playing && game.bank ? button('ledger', cn() ? '牌桌账本' : 'Table bank') : '') +
+      (playing && game.bank ? button('ledger', 'Table bank') : '') +
       invite +
       button('roomChat', 'Table chat') +
       button('solo', 'Leave table'),
@@ -913,7 +852,7 @@ function applyRoom(data: TableView) {
       if (handChanged) close()
       else ledger()
     }
-    if (bankChanged && game.bank?.ending) toast(cn() ? '最后一手' : 'Last hand · settling after payout')
+    if (bankChanged && game.bank?.ending) toast('Last hand · settling after payout')
     if (transfer && before?.state && modal.open && $('#roomChat')) lobby()
     if (transfer && before?.state)
       toast(
@@ -926,7 +865,7 @@ function applyRoom(data: TableView) {
 function toast(text: string) {
   const note = document.createElement('div')
   note.className = 'toast'
-  note.textContent = tr(text)
+  note.textContent = text
   ;(modal.open ? modal : document.body).append(note)
   setTimeout(() => note.remove(), 3500)
 }
@@ -961,7 +900,7 @@ async function request(op: string, extra = {}) {
       }
       return
     }
-    if (modal.querySelector('h2')?.textContent === tr('Reconnecting…')) close()
+    if (modal.querySelector('h2')?.textContent === 'Reconnecting…') close()
     sessionStorage.table = JSON.stringify({ code: data.code, token: data.token })
     applyRoom(data)
   } catch {
@@ -1030,14 +969,12 @@ document.onclick = (e) => {
     case 'restart':
       if (!room?.state)
         panel(
-          cn() ? '重新开始？' : 'Restart game?',
+          'Restart game?',
           '<p>' +
-            (cn()
-              ? '重新发牌并重置所有筹码。'
-              : 'Start a new hand with fresh stacks? Your current solo game will end.') +
+            'Start a new hand with fresh stacks? Your current solo game will end.' +
             '</p>' +
-            button('confirmRestart', cn() ? '重新开始' : 'Restart Game', 'primary') +
-            button('close2', cn() ? '取消' : 'Cancel'),
+            button('confirmRestart', 'Restart Game', 'primary') +
+            button('close2', 'Cancel'),
         )
       break
     case 'confirmRestart':
@@ -1057,7 +994,7 @@ document.onclick = (e) => {
       const blinds = commitBlinds()
       if (!blinds) break
       if (standalone) close()
-      toast((cn() ? '已保存盲注 · ' : 'Blinds saved · ') + blindLabel(blinds))
+      toast('Blinds saved · ' + blindLabel(blinds))
       break
     }
     case 'menu':
@@ -1066,21 +1003,14 @@ document.onclick = (e) => {
         '<p>No-limit Texas Hold’em · Blinds ' +
           blindLabel(game.blinds) +
           '<br>' +
-          (room?.state
-            ? 'Play chips only · 30 seconds per turn'
-            : cn()
-              ? '单人游戏 · 不限时'
-              : 'Solo · No time limit') +
+          (room?.state ? 'Play chips only · 30 seconds per turn' : 'Solo · No time limit') +
           '</p>' +
           button('close2', 'Resume', 'primary') +
-          (room?.state && game.bank ? button('ledger', cn() ? '牌桌账本' : 'Table bank') : '') +
-          (!room?.state
-            ? button('restart', cn() ? '重新开始' : 'Restart Game') +
-              button('mainMenu', cn() ? '主菜单' : 'Main Menu')
-            : '') +
+          (room?.state && game.bank ? button('ledger', 'Table bank') : '') +
+          (!room?.state ? button('restart', 'Restart Game') + button('mainMenu', 'Main Menu') : '') +
           (room ? button('solo', 'Leave & play solo') : '') +
           button('wifi2', room ? 'Room ' + safe(room.code) : 'Local Multiplayer') +
-          button('settings', cn() ? '设置' : 'Settings') +
+          button('settings', 'Settings') +
           button('modes', 'Table style · ' + modes[mode].brand) +
           (mode === 'velvet' && !room ? button('roster', 'Choose opponents') : '') +
           button('history', 'Hand history') +
@@ -1197,16 +1127,16 @@ document.onclick = (e) => {
       if (room && game.bank && game.result && !game.players[me].stack && !ended(game)) {
         const { buyIn, cents } = game.bank
         panel(
-          cn() ? '再借一次？' : 'Rebuy?',
+          'Rebuy?',
           '<p>' +
             fmt(buyIn) +
-            (cn() ? ' 筹码' : ' chips') +
+            ' chips' +
             (cents ? ' · ' + euros(cents) : '') +
             '<br>' +
-            (cn() ? '结算时从余额扣除。' : 'Deducted from your final balance.') +
+            'Deducted from your final balance.' +
             '</p>' +
-            button('borrow', cn() ? '确认借码' : 'Confirm rebuy', 'primary') +
-            button('close2', cn() ? '取消' : 'Cancel'),
+            button('borrow', 'Confirm rebuy', 'primary') +
+            button('close2', 'Cancel'),
         )
         $('#borrow').dataset.hand = String(game.hand)
       }
@@ -1218,18 +1148,14 @@ document.onclick = (e) => {
       break
     case 'endAsk':
       panel(
-        cn() ? '结束本局？' : 'End session?',
+        'End session?',
         '<p>' +
           (game.result
-            ? cn()
-              ? '所有人将看到最终净额。'
-              : 'Show final net balances to everyone.'
-            : cn()
-              ? '本手派彩后自动结算。'
-              : 'Finish the current hand, then show final balances to everyone.') +
+            ? 'Show final net balances to everyone.'
+            : 'Finish the current hand, then show final balances to everyone.') +
           '</p>' +
-          button('finishSession', cn() ? '确认结束' : 'Confirm end', 'primary') +
-          button('ledger', cn() ? '取消' : 'Cancel'),
+          button('finishSession', 'Confirm end', 'primary') +
+          button('ledger', 'Cancel'),
       )
       $('#finishSession').dataset.hand = String(game.hand)
       break
@@ -1239,11 +1165,9 @@ document.onclick = (e) => {
       const cash = modal.querySelector<HTMLInputElement>('#cash').value.trim().replace(',', '.') || '0'
       const cents = Math.round(Number(cash) * 100)
       if (!Number.isInteger(buyIn) || buyIn < room.blinds.big || buyIn > 1000000)
-        return toast(
-          (cn() ? '筹码必须为整数 ' : 'Enter whole chips · ') + fmt(room.blinds.big) + '–1,000,000',
-        )
+        return toast('Enter whole chips · ' + fmt(room.blinds.big) + '–1,000,000')
       if (!/^\d+(?:\.\d{1,2})?$/.test(cash) || cents > 100000000)
-        return toast(cn() ? '请输入有效欧元金额' : 'Enter a euro amount up to €1,000,000')
+        return toast('Enter a euro amount up to €1,000,000')
       request('start', { buyIn, cents })
       break
     }

@@ -10,12 +10,24 @@ import {
   score,
   category,
   options,
+  callCost,
   chooseMove,
 } from './src/poker.ts'
 const cards = (s: string) => s.split(' ')
 assert.equal(category(cards('A0 K0 Q0 J0 T0 90 91')), 9)
 assert.equal(category(cards('A0 A1 A2 K0 K1 K2 30')), 6)
 assert(score(cards('A0 21 32 43 50')) < score(cards('60 21 32 43 50')))
+const prices = deal(['A', 'B', 'C'])
+assert.equal(callCost(prices, prices.sb), 1)
+assert.equal(callCost(prices, prices.bb), 0)
+assert.equal(callCost(prices, prices.turn), 2)
+assert(act(prices, 'raise', 12))
+assert.equal(callCost(prices, prices.sb), 11)
+assert.equal(callCost(prices, prices.bb), 10)
+prices.players[prices.turn].stack = 5
+assert.equal(options(prices).call, 5)
+assert(act(prices, 'call'))
+assert.equal(prices.history.at(-1).amount, 5)
 const g = deal(['A', 'B', 'C'])
 g.button = 2
 g.board = cards('20 31 72 83 J2')
