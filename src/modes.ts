@@ -31,7 +31,7 @@ export const modes: Record<
     title: 'Dongbei',
     sub: 'Harbin nights · Northeastern Chinese banter',
     brand: 'Dongbei',
-    names: ['Pear Bro', 'Biao', 'Sister Guo', 'Ice Pop'],
+    names: ['冻梨哥', '铁岭彪哥', '锅包肉姐', '老冰棍儿'],
     quick: ['老铁，稳住！', '你瞅啥？', '贼拉牛！'],
     lines: {
       Fold: [
