@@ -41,7 +41,9 @@ Choose **Settings → Table style → Macau ’88**, then tap **Save**. Nine big
 
 ## Settings
 
-Open **Settings** from the main menu or the table to change sound effects, table style, solo Italian Brainrot opponents and blinds. Tap **Save** to apply your changes on this device. **Cancel** or **×** discards your edits. Open **How to play** from the main menu or the table for rules and hand rankings. Changing the lineup here keeps a paused solo hand intact.
+Each table has its own original instrumental loop. Casino plays lounge jazz, Italian Brainrot has bouncy electro swing, Macau ’88 has retro funk, Dongbei has a playful folk groove and Bompton has laid-back West Coast funk. Music starts on your first interaction and works offline. The speaker button mutes both music and effects and restores your previous mix.
+
+Open **Settings** from the main menu or the table to change background music, sound effects, table style, solo Italian Brainrot opponents and blinds. Tap **Save** to apply your changes on this device. **Cancel** or **×** discards your edits. Open **How to play** from the main menu or the table for rules and hand rankings. Changing the lineup here keeps a paused solo hand intact.
 
 Set the small and big blinds independently in whole chips. The big blind must exceed the small blind. Tap **Save** to remember the pair on this device. To restore 1/2, tap **Reset to 1 / 2** and save.
 

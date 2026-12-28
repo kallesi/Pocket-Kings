@@ -17,7 +17,7 @@ import { modes, quip } from './modes.ts'
 import { PeerTable, type TableView } from './peer-table.ts'
 import { finishBotHand, deal, act, options, pot, category, hands, bot } from './poker.ts'
 import { impact, moveFX, dealFX } from './fx.ts'
-import { clickSound, cue, mute, unlock } from './sound.ts'
+import { clickSound, cue, setAudio, unlock } from './sound.ts'
 function $(s: '#signalIn' | '#signalOut'): HTMLTextAreaElement
 function $(s: '#smallBlind' | '#bigBlind' | '#size' | '#name' | '#code'): HTMLInputElement
 function $(s: '#chatTab' | '#plus' | '#minus'): HTMLButtonElement
@@ -128,6 +128,7 @@ let game: ReturnType<typeof soloDeal>,
   end = 0,
   paused = 0,
   muted = localStorage.mute === 'yes',
+  music = localStorage.music ? localStorage.music === 'on' : !muted,
   busy = false
 const chip = '<i class="chip"></i>'
 const button = (id: string, label: string, style = '', off = false) =>
@@ -406,6 +407,7 @@ function settingsPanel(blinds: Blinds) {
     '<div id="preferences">' +
       section('styleChoice', 'Table style', modes[mode].title, modeCards()) +
       button('settingsSound', 'Sound effects<b>' + (muted ? 'Off' : 'On') + '</b>') +
+      button('settingsMusic', 'Background music<b>' + (music ? 'On' : 'Off') + '</b>') +
       (!room?.state
         ? '<h3>Solo game</h3>' +
           botSelector() +
@@ -421,13 +423,15 @@ function settingsPanel(blinds: Blinds) {
         : 'Applies to your next solo hand and rooms you host.') +
       '</small>' +
       (canUpdate
-        ? button('updateApp', 'Update App') + '<small class="scope" id="updateStatus" role="status"></small>'
+        ? button('updateApp', 'Update App') +
+          '<small class="scope" id="updateStatus" role="status"></small>'
         : '') +
       '</div><div class="saveBar">' +
       button('close2', 'Cancel') +
       button('saveBlinds', 'Save', 'primary') +
       '</div>',
   )
+  $('#settingsMusic').setAttribute('aria-pressed', String(music))
   $('#settingsSound').setAttribute('aria-pressed', String(!muted))
   const selector = modal.querySelector<HTMLSelectElement>('#soloBots')
   if (selector) {
@@ -458,12 +462,14 @@ function applySettings() {
   const team = modal.querySelector('.roster.chosen')
   const nextLineup = team ? Number(team.id.slice(-1)) : lineup
   const nextBots = Number(modal.querySelector<HTMLSelectElement>('#soloBots')?.value ?? soloBots)
+  const nextMusic = $('#settingsMusic').getAttribute('aria-pressed') === 'true'
   const nextMute = $('#settingsSound').getAttribute('aria-pressed') === 'false'
   const changed = nextMode !== mode || nextLineup !== lineup
   try {
     localStorage.mode = nextMode
     localStorage.lineup = String(nextLineup)
     localStorage.soloBots = String(nextBots)
+    localStorage.music = nextMusic ? 'on' : 'off'
     localStorage.mute = nextMute ? 'yes' : 'no'
   } catch {
     $('#blindError').textContent = 'Could not save. Check your browser storage settings.'
@@ -472,8 +478,9 @@ function applySettings() {
   lineup = nextLineup
   soloBots = nextBots
   muted = nextMute
-  mute(muted)
-  $('#sound').classList.toggle('muted', muted)
+  music = nextMusic
+  syncAudio(nextMode)
+  unlock()
   if (changed) {
     mode = nextMode
     setMode()
@@ -1107,7 +1114,11 @@ async function request(op: string, extra = {}) {
 setInterval(() => {
   if (room && !room.peer) request('poll')
 }, 650)
-$('#sound').classList.toggle('muted', muted)
+function syncAudio(style: string) {
+  setAudio(!muted, music ? style : '')
+  $('#sound').classList.toggle('muted', muted && !music)
+}
+syncAudio(mode)
 document.onclick = (e) => {
   if (!(e.target instanceof Element)) return
   const b = e.target.closest('button')
@@ -1232,6 +1243,7 @@ document.onclick = (e) => {
     case 'reloadApp':
       location.reload()
       break
+    case 'settingsMusic':
     case 'settingsSound': {
       const enabled = b.getAttribute('aria-pressed') !== 'true'
       b.setAttribute('aria-pressed', String(enabled))
@@ -1239,10 +1251,18 @@ document.onclick = (e) => {
       break
     }
     case 'sound':
-      muted = !muted
-      mute(muted)
+      if (muted && !music) {
+        muted = localStorage.lastMix === 'music'
+        music = localStorage.lastMix !== 'effects'
+      } else {
+        localStorage.lastMix = muted ? 'music' : music ? 'both' : 'effects'
+        muted = true
+        music = false
+      }
       localStorage.mute = muted ? 'yes' : 'no'
-      $('#sound').classList.toggle('muted', muted)
+      localStorage.music = music ? 'on' : 'off'
+      syncAudio(mode)
+      unlock()
       break
     case 'homeLocal':
     case 'wifi':

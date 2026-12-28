@@ -2,6 +2,43 @@
 let ctx: AudioContext,
   master: GainNode,
   enabled = localStorage.mute !== 'yes'
+let theme = '',
+  loading = '',
+  track: AudioBufferSourceNode,
+  level: GainNode
+
+function mix() {
+  if (!level) return
+  const audible = theme && !document.hidden
+  level.gain.setTargetAtTime(audible ? 0.32 : 0, ctx.currentTime, 0.09)
+}
+
+async function startMusic() {
+  if (!ctx || !theme || loading === theme) return
+  const name = (loading = theme)
+  try {
+    const response = await fetch('./music-' + name + '.mp3')
+    if (!response.ok) throw new Error('Missing soundtrack')
+    const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+    if (name !== theme || track) return
+    track = ctx.createBufferSource()
+    track.buffer = buffer
+    track.loop = true
+    level = ctx.createGain()
+    level.gain.value = 0
+    track.connect(level).connect(ctx.destination)
+    track.start()
+    mix()
+  } catch {
+    // Don't block play on a failed download. Retry on the next gesture.
+    if (loading === name) loading = ''
+  }
+}
+document.addEventListener('visibilitychange', mix)
+window.addEventListener('pagehide', () => ctx?.suspend().catch(() => {}))
+window.addEventListener('pageshow', () => {
+  if (ctx) unlock()
+})
 const clips = new Map(),
   voices = new Set<AudioScheduledSourceNode>()
 const files = ['chips', 'laser', 'boing', 'jackpot'].map(async (name) => {
@@ -11,7 +48,7 @@ const files = ['chips', 'laser', 'boing', 'jackpot'].map(async (name) => {
   } catch {}
 })
 export function unlock() {
-  if (!enabled) return
+  if (!enabled && !theme) return
   try {
     if (!ctx) {
       ctx = new AudioContext()
@@ -25,20 +62,28 @@ export function unlock() {
           })
           .catch(() => {})
     }
+    void startMusic()
     if (ctx.state !== 'running') ctx.resume().catch(() => {})
   } catch {}
 }
 for (const event of ['pointerdown', 'touchend', 'keydown'])
   document.addEventListener(event, unlock, { passive: true })
-export function mute(value: boolean) {
-  enabled = !value
-  if (value) {
+export function setAudio(effects: boolean, music: string) {
+  enabled = effects
+  if (!enabled) {
     for (const node of voices) node.stop()
     voices.clear()
-  } else {
-    unlock()
-    playSound('chips', 0.85)
   }
+  if (music !== theme) {
+    theme = music
+    loading = ''
+    if (track) {
+      level.gain.setTargetAtTime(0, ctx.currentTime, 0.05)
+      track.stop(ctx.currentTime + 0.3)
+      track = level = undefined
+    }
+  }
+  if (ctx) unlock()
 }
 function connect(node: AudioScheduledSourceNode, volume: number, start: number, fade?: number) {
   const amp = ctx.createGain()
