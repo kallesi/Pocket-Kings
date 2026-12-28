@@ -497,8 +497,7 @@ main:has(.crowd) .felt:after{inset:min(3.5cqw,2cqh);border-radius:inherit}
 .homeTools svg{width:1.28em;height:1.28em;fill:none;stroke:#ffcf80;stroke-width:1.8;stroke-linecap:round}
 #homeStakes{margin-top:clamp(16px,3.3dvh,32px);letter-spacing:.075em;color:#f1d7ed}
 .homeActions{margin-top:clamp(14px,2.4dvh,26px)}
-.homeActions #homeRestart{height:44px;background:transparent;box-shadow:none;border:0;color:#ffcc91;font-size:15px}
-.homeInner:has(#homeRestart:not([hidden])) .crest{width:clamp(84px,min(22dvh,46vw),206px)}
+.homeInner:has(#newGame:not([hidden])) .crest{width:clamp(84px,min(22dvh,46vw),206px)}
 dialog:not(.sizing) h2{line-height:34px;margin:0 0 20px}
 dialog:not(.sizing) .menuBack{float:left;font:30px/1 Bar;padding:0 0 4px;margin:-5px 12px 0 -5px}
 dialog:not(.sizing):has(.menuBack) h2{font:26px/34px Bar;letter-spacing:.015em}
@@ -507,7 +506,7 @@ dialog:not(.sizing):has(.menuBack) h2{font:26px/34px Bar;letter-spacing:.015em}
 #pauseMenu .primary,.saveBar .primary{font:23px Bar;letter-spacing:.055em;margin-bottom:5px!important}
 #pauseMenu .primary{min-height:56px}
 .menuMeta{font:14px Jak;color:#e5cce6;margin:-4px 0 8px}
-#pauseMenu #restart,dialog #solo:not(.primary){color:#ffb6a9;background:#481a2d55;border-color:#ee9e933b}
+#pauseMenu #quitGame,dialog #solo:not(.primary){color:#ffb6a9;background:#481a2d55;border-color:#ee9e933b}
 #preferences h3{margin:7px 0 0;font:16px Bar;letter-spacing:.13em;text-transform:uppercase}
 #preferences .stakeHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:-10px}
 #preferences #resetBlinds{min-height:44px;margin:0;width:auto;background:none;border:0;box-shadow:none;color:#ffd599;padding:5px 0 0 8px;font-size:13px}
@@ -656,7 +655,7 @@ body[data-mode=macau].atHome{background:#180616 url(macau.webp) center top/cover
  .atHome #home{padding:10px var(--right-safe) var(--bottom-safe) var(--left-safe)}
  .homeTitle{grid-row:1/3}
  .homeInner{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;column-gap:4%;width:min(94%,880px)}
- .homeInner .crest,.homeInner:has(#homeRestart:not([hidden])) .crest{width:min(21vw,38dvh);align-self:end}
+ .homeInner .crest,.homeInner:has(#newGame:not([hidden])) .crest{width:min(21vw,38dvh);align-self:end}
  body.atHome #home h1{font-size:min(4.5vw,9dvh);margin:.1em 0;align-self:center}
  .subtitle{white-space:nowrap;font-size:clamp(12px,3.4dvh,19px);align-self:start}
  #homeStakes{font-size:clamp(12px,3.8dvh,18px);margin:0;align-self:end;grid-column:2;grid-row:1}
@@ -664,7 +663,6 @@ body[data-mode=macau].atHome{background:#180616 url(macau.webp) center top/cover
  .homeActions button{height:clamp(44px,14dvh,66px);font-size:clamp(14px,4.2dvh,19px)}
  .homeActions .primary{font-size:clamp(20px,6dvh,30px)}
  .homeTools button{font-size:clamp(12px,2.1vw,16px)}
- .homeActions #homeRestart{height:40px}
  dialog:not(.sizing){padding:16px 20px;max-height:calc(100dvh - var(--bottom-safe) - 8px)}
  dialog.sizing{margin:auto var(--right-safe) var(--bottom-safe) auto;width:min(56vw,410px);max-height:calc(100dvh - var(--bottom-safe) - 4px);border-radius:20px;padding:8px 14px}
  .sizing #size{margin:0}
