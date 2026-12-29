@@ -4,7 +4,7 @@ Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-f
 
 **Check** costs nothing. **Call** shows the extra chips required after your current bet, capped at your remaining stack. A **FLOP** title introduces the first three community cards.
 
-At showdown, each remaining hand is revealed clockwise with its rank. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
+At showdown, each remaining player’s cards enlarge and turn over at their seat, clockwise, with their hand rank below. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
 
 Choose **New Game** to deal the first hand. **Menu → Main Menu** pauses solo play. Choose **Resume** to continue while the app stays open, or **New Game** to replace the paused game after confirmation. **Menu → Quit Game** discards the solo game and keeps your settings. In multiplayer, quitting leaves the table without settling the bank.
 
@@ -25,6 +25,7 @@ Casino is the default for new players. It features nine illustrated regulars, gr
 Rotate your phone during a hand to put the menu on the left and betting controls on the right. Your cards and selected raise stay in place.
 
 <img src="docs/screenshots/casino.png" width="32%" alt="Casino table with Mia, Frank and Marcus">
+<img src="docs/screenshots/showdown.png" width="32%" alt="Showdown with face-up hands and ranks at each seat">
 
 ![Landscape phone table with the flop and side controls](docs/screenshots/landscape.png)
 

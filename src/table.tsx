@@ -2,7 +2,7 @@ import { useState, useEffect } from 'preact/hooks'
 import { cardSound, cue } from './sound.ts'
 import { defaultBuyIn } from './blinds.ts'
 import { canContinue, ended } from './bank.ts'
-import { render } from 'preact'
+import { createPortal, render } from 'preact'
 import {
   category,
   callCost,
@@ -170,7 +170,21 @@ function railPosition(count: number, offset: number) {
     '--outside': side < 0 ? '82%' : '18%',
   }
 }
-function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Action }) {
+function Seat({
+  table: t,
+  i,
+  entry,
+  rank,
+  focus,
+  winner,
+}: {
+  table: TableProps
+  i: number
+  entry?: Action
+  rank?: string
+  focus: boolean
+  winner: boolean
+}) {
   const { g, me } = t,
     v = g.players[i],
     avatar = t.portrait(i),
@@ -182,7 +196,15 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
   const art = t.character(i).toLowerCase().replaceAll(' ', '-')
   return (
     <div
-      class={'seat s' + pos + (v.fold ? ' fold' : '') + (i === g.turn ? ' active' : '')}
+      class={
+        'seat s' +
+        pos +
+        (v.fold ? ' fold' : '') +
+        (i === g.turn ? ' active' : '') +
+        (rank ? ' shown' : '') +
+        (focus ? ' revealing' : '') +
+        (winner ? ' winner' : '')
+      }
       data-player={i}
       style={{ ...railPosition(g.players.length, offset), '--portrait': 'url(' + art + '.webp)' }}
     >
@@ -200,11 +222,15 @@ function Seat({ table: t, i, entry }: { table: TableProps; i: number; entry?: Ac
       <div class="tag">
         <span class="seatName">{t.displayName(i)}</span>
         {t.bots?.[i] && <small> BOT</small>}
-        <Balance unit={g.bank?.buyIn} chips={v.stack} />
+        {rank ? (
+          <b class="seatRank">{rank}</b>
+        ) : (
+          <Balance unit={g.bank?.buyIn} chips={v.stack - (g.show ? (g.result?.[i] ?? 0) : 0)} />
+        )}
       </div>
       <div class="pair">
         {v.hole.map((c, j) => (
-          <Card key={j} value={g.show && !v.fold ? c : null} />
+          <Card key={j} value={rank ? c : null} />
         ))}
       </div>
       <div
@@ -308,87 +334,69 @@ function Controls({ g, me, blocked, linking, bots }: TableProps) {
     </>
   )
 }
-function Showdown({ table: t, summary }: { table: TableProps; summary: ReturnType<typeof showdown> }) {
-  const { g, me, displayName } = t
-  const { order, leaders } = summary
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const [step, setStep] = useState(reduced ? order.length : 0)
-  const final = step === order.length
-  const net = handNet(g, me)
-  useEffect(() => {
-    if (step > order.length) return
-    if (final) {
-      cue(net > 0 ? 'Win' : net < 0 ? 'Lose' : 'Check')
-    } else {
-      cardSound(0, 200)
-      cardSound(145, 200)
-    }
-    const timer = setTimeout(() => setStep(step + 1), final ? 3000 : 1650)
-    return () => clearTimeout(timer)
-  }, [step])
-  if (step > order.length) return null
-  const { i, rank } = final ? leaders[0] : order[step]
-  const split = final && leaders.length > 1
-  const verdict = net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even'
-  return (
-    <section
-      class={'cinema ' + (final ? (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even') : '')}
-      role="status"
-    >
-      <div class="filmTitle">♠　Showdown　♠</div>
-      <div class="filmBoard">
-        {g.board.map((c) => (
-          <Card value={c} />
-        ))}
-      </div>
-      <div class="filmBeat" key={step}>
-        <div class="filmName">{split ? 'Split pot' : displayName(i)}</div>
-        <div class="filmPair">
-          {split
-            ? leaders.map((x) => <span>{displayName(x.i)}</span>)
-            : g.players[i].hole.map((c) => <Card value={c} />)}
-        </div>
-        <div class="filmRank">
-          {rank}
-          {final && !split ? ' wins' : ''}
-        </div>
-        <div class="filmResult">
-          {final ? verdict + '　' + signed(net) : step + 1 + '　/　' + order.length}
-        </div>
-      </div>
-      <button onClick={() => setStep(final ? step + 1 : order.length)}>
-        {final ? 'Back to table' : 'Skip reveal'}
-      </button>
-    </section>
-  )
-}
 const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n))
-
 const root = (id: string) => document.getElementById(id)!
-export function drawTable(t: TableProps) {
+
+function TableSeats({ table: t }: { table: TableProps }) {
   const { g, me, displayName } = t,
     p = g.players[me],
     done = g.result
   const summary = done && g.show ? showdown(g) : null
   const watching = summary && !p.fold
   const net = watching ? handNet(g, me) : 0
-  render(watching ? <Showdown key={g.hand} table={t} summary={summary} /> : null, root('showdown'))
-  const seats = root('seats')
-  seats.classList.toggle('crowd', g.players.length > 4)
-  seats.classList.toggle('myTurn', g.turn === me && !done)
+  const order = summary?.order ?? []
+  const [step, setStep] = useState(0)
+  const current =
+    watching && !matchMedia('(prefers-reduced-motion: reduce)').matches ? order[step] : undefined
+  useEffect(() => {
+    if (!watching) return
+    if (!current) {
+      cue(net > 0 ? 'Win' : net < 0 ? 'Lose' : 'Check')
+      return
+    }
+    cardSound(0, 200)
+    cardSound(130, 200)
+    const timer = setTimeout(() => setStep(step + 1), 1450)
+    return () => clearTimeout(timer)
+  }, [step, !!watching])
+  const revealed = current ? order.slice(0, step + 1) : order
   const latest: Action[] = []
   for (const event of g.history) latest[event.i] = event
-  render(
+  const winners = done
+    ?.map((n, i) => (n ? displayName(i) + ' · Pot ' + fmt(n) : ''))
+    .filter(Boolean)
+    .join(' · ')
+  const info = createPortal(
     <>
-      {g.players.map((_, i) =>
-        i === me ? null : <Seat key={g.hand + '-' + i} table={t} i={i} entry={latest[i]} />,
-      )}
+      <div class="stats">
+        <Markers g={g} i={me} />
+        {' You '}
+        <Balance unit={g.bank?.buyIn} chips={current ? p.stack - done[me] : p.stack} />
+        <small>{describe(latest[me])}</small>
+      </div>
+      <div
+        id="time"
+        role="status"
+        class={current?.i === me ? 'heroReveal' : ''}
+        key={done ? 'done' : 'live'}
+      >
+        {current ? (
+          displayName(current.i) + ' · ' + current.rank
+        ) : done ? (
+          winners
+        ) : (
+          <>
+            {g.turn === me ? 'Your turn' : displayName(g.turn) + '…'}
+            {t.bots && <div id="clock" />}
+          </>
+        )}
+      </div>
     </>,
-    seats,
+    root('info'),
   )
-  render(
+  const pool = createPortal(
     <>
-      {watching ? (
+      {watching && !current ? (
         <div role="status" class={'verdict ' + (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even')}>
           <small>{net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even'}</small>
           <b>{signed(net)}</b>
@@ -403,6 +411,55 @@ export function drawTable(t: TableProps) {
     </>,
     root('pool'),
   )
+  const street = current
+    ? 'Showdown · ' + (step + 1) + ' / ' + order.length
+    : done
+      ? g.show
+        ? summary.leaders[0].rank + (summary.leaders.length > 1 ? ' · Split' : ' wins')
+        : 'Won by fold'
+      : streets[g.board.length] + ' · Hand ' + g.hand
+  return (
+    <>
+      {g.players.map((_, i) =>
+        i === me ? null : (
+          <Seat
+            key={i}
+            table={t}
+            i={i}
+            entry={latest[i]}
+            rank={revealed.find((x) => x.i === i)?.rank}
+            focus={current?.i === i}
+            winner={!current && !!summary?.leaders.some((x) => x.i === i)}
+          />
+        ),
+      )}
+      {pool}
+      {info}
+      {createPortal(<>{street}</>, root('street'))}
+      {createPortal(
+        current ? (
+          <button class="amber" id="skipReveal" onClick={() => setStep(order.length)}>
+            Skip reveal
+          </button>
+        ) : (
+          <Controls {...t} />
+        ),
+        root('controls'),
+      )}
+    </>
+  )
+}
+
+export function drawTable(t: TableProps) {
+  const { g, me } = t,
+    p = g.players[me],
+    done = g.result
+  const seats = root('seats')
+  seats.classList.toggle('crowd', g.players.length > 4)
+  seats.classList.toggle('myTurn', g.turn === me && !done)
+  seats.classList.toggle('showing', !!(done && g.show))
+  root('street').classList.toggle('result', !!done)
+  render(<TableSeats key={g.hand + (done ? '-done' : '-live')} table={t} />, seats)
   const board = root('board')
   const from = board.querySelectorAll('.card:not(.empty)').length
   render(
@@ -413,12 +470,6 @@ export function drawTable(t: TableProps) {
     </>,
     board,
   )
-  root('street').classList.toggle('result', !!done)
-  root('street').textContent = done
-    ? g.show
-      ? summary.leaders[0].rank + (summary.leaders.length > 1 ? ' · Split' : ' wins')
-      : 'Won by fold'
-    : streets[g.board.length] + ' · Hand ' + g.hand
   render(
     <>
       {p.hole.map((c, j) => (
@@ -432,32 +483,6 @@ export function drawTable(t: TableProps) {
       ? 'Folded'
       : 'Spectating'
     : hands[category([...p.hole, ...g.board])]
-  const winners = done
-    ?.map((n, i) => (n ? displayName(i) + ' · Pot ' + fmt(n) : ''))
-    .filter(Boolean)
-    .join(' · ')
-  render(
-    <>
-      <div class="stats">
-        <Markers g={g} i={me} />
-        {' You '}
-        <Balance unit={g.bank?.buyIn} chips={p.stack} />
-        <small>{describe(latest[me])}</small>
-      </div>
-      <div id="time" key={done ? 'done' : 'live'}>
-        {done ? (
-          winners
-        ) : (
-          <>
-            {g.turn === me ? 'Your turn' : displayName(g.turn) + '…'}
-            {t.bots && <div id="clock" />}
-          </>
-        )}
-      </div>
-    </>,
-    root('info'),
-  )
-  render(<Controls {...t} />, root('controls'))
   return done ? [] : Array.from(board.querySelectorAll<HTMLElement>('.card')).slice(from, g.board.length)
 }
 export function drawFeed(g: Game, name: (i: number) => string) {

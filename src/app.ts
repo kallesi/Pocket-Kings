@@ -263,6 +263,7 @@ function reactionFX(i: number, entry = game.history?.at(-1)) {
     impact(hit(4, 'LOCKED IN'), false)
 }
 function react(i: number) {
+  if (game.result && game.show) return
   if (i == null || i < 0 || i === me || (room?.state && !room.bots[i])) return
   const seat = $('[data-player="' + i + '"]')
   if (!seat) return
