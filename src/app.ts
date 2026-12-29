@@ -758,7 +758,7 @@ function localMultiplayer() {
       button('join', 'Join room', 'primary') +
       button('manualJoin', 'Pair with an invite') +
       '</div>' +
-      '<p id="error" role="status"></p><small>Use the same Wi-Fi. Room codes need internet. For offline play, exchange an invite.</small>' +
+      '<p id="error" role="status"></p><small>Join the same Wi-Fi or phone hotspot. Room codes need internet and may use a relay. For offline play, exchange an invite.</small>' +
       lan +
       '</div>',
   )
@@ -794,6 +794,20 @@ function newPeer() {
     (text) => {
       if (peer === instance) status(text)
     },
+    () => {
+      if (peer !== instance) return
+      if (room?.state) {
+        dealFX([], true)
+        game = undefined
+        document.body.classList.add('atHome')
+      }
+      fresh()
+      panel(
+        'Host disconnected',
+        '<p>The host connection was lost before backup links were available. Ask the host for a new code.</p>' +
+          button('close2', 'OK', 'primary'),
+      )
+    },
   )
   peer = instance
   signalStatus = ''
@@ -812,7 +826,10 @@ function connect(op: string) {
       status('Connecting…')
       session.join(code)
       setTimeout(() => {
-        if (peer === session && connecting) status('Still waiting. Check the code or pair manually.')
+        if (peer === session && connecting && signalStatus === 'Connecting…')
+          status(
+            'Still connecting. Keep the host open and check mobile data and local network access on both phones.',
+          )
       }, 12000)
     } else {
       connecting = true
@@ -976,7 +993,7 @@ function lobby() {
   const info = room.peer
     ? host
       ? '<p id="error">' + safe(signalStatus || 'Share your room code. Keep this tab open.') + '</p>'
-      : '<p>Direct connection · ' +
+      : '<p>Connected · ' +
         (playing ? 'Chat stays at this table.' : 'Waiting for host to deal.') +
         '</p>'
     : '<p>' + safe(room.addresses.join(' ')) + '</p>'
@@ -995,6 +1012,9 @@ function lobby() {
       blindLabel(room.blinds) +
       '</p>' +
       info +
+      (room.hostOnly
+        ? '<p>Guests are connected through the host. Keep the host open. Automatic host transfer is unavailable.</p>'
+        : '') +
       controls +
       (playing && game.bank ? button('ledger', 'Table bank') : '') +
       invite +
@@ -1006,8 +1026,15 @@ function lobby() {
 function applyRoom(data: TableView) {
   const before = room
   const changed =
-    JSON.stringify([room?.names, room?.bots, room?.hostIndex, room?.ready, room?.blinds]) !==
-    JSON.stringify([data.names, data.bots, data.hostIndex, data.ready, data.blinds])
+    JSON.stringify([
+      room?.names,
+      room?.bots,
+      room?.hostIndex,
+      room?.ready,
+      room?.hostOnly,
+      room?.blinds,
+    ]) !==
+    JSON.stringify([data.names, data.bots, data.hostIndex, data.ready, data.hostOnly, data.blinds])
   me = data.state ? data.me : 0
   room = data
   if (!before?.names) keepAwake()

@@ -1,12 +1,14 @@
 // A short code uses PeerJS Cloud for discovery only. Manual links and the
 // rest of the mesh exchange SDP without a signaling service.
-const config: RTCConfiguration = { iceServers: [] }
+// Only explicit offline invites must stay LAN-only. Code connections use the
+// bundled PeerJS defaults (STUN and TURN) including for backup data channels.
+const offline: RTCConfiguration = { iceServers: [] }
 const pack = (description: RTCSessionDescription) => btoa(JSON.stringify(description))
 const unpack = (text: string) => JSON.parse(atob(text.trim()))
 function gathered(pc: RTCPeerConnection) {
   return new Promise<void>((resolve) => {
     if (pc.iceGatheringState === 'complete') return resolve()
-    const timer = setTimeout(resolve, 3000)
+    const timer = setTimeout(resolve, pc.getConfiguration().iceServers?.length ? 6000 : 3000)
     pc.onicegatheringstatechange = () => {
       if (pc.iceGatheringState === 'complete') {
         clearTimeout(timer)
@@ -30,6 +32,7 @@ type BrokerChannel = {
   close: () => void
 }
 interface Broker {
+  options: { config: RTCConfiguration }
   on(event: string, callback: (value: any) => void): void
   connect(address: string, options: object): BrokerChannel
   disconnected: boolean
@@ -56,6 +59,7 @@ function loadBroker() {
 export class Links {
   closed = false
   peers: Broker[]
+  onlineConfig: RTCConfiguration = offline
   pcs: Set<RTCPeerConnection>
   onLink: (link: Link, id: string, outbound: boolean) => void
   status: (s: string) => void
@@ -74,7 +78,8 @@ export class Links {
     }
     if (!globalThis.Peer) return this.status('Use manual pairing on this device.')
     const address = 'velvet-aces-2-' + code
-    const p = new Peer(host ? address : undefined, { config, secure: true, debug: 0 })
+    const p = new Peer(host ? address : undefined, { secure: true, debug: 0 })
+    this.onlineConfig = p.options.config
     this.peers ??= []
     this.peers.push(p)
     const accept = (c: BrokerChannel) => {
@@ -101,7 +106,7 @@ export class Links {
       c.on('error', () => this.status('Connection failed. Try manual pairing.'))
     }
     p.on('open', () => {
-      if (host) this.status('Share the code with friends on your Wi-Fi.')
+      if (host) this.status('Share this code with friends on your Wi-Fi or hotspot.')
       else accept(p.connect(address, { reliable: true, serialization: 'raw' }))
     })
     if (host) p.on('connection', accept)
@@ -137,7 +142,7 @@ export class Links {
     }
   }
   async exchange(offer?: string, id: string = null) {
-    const pc = new RTCPeerConnection(config)
+    const pc = new RTCPeerConnection(id ? this.onlineConfig : offline)
     this.pcs.add(pc)
     const attach = (dc: RTCDataChannel) => {
       dc.onopen = () => {

@@ -55,6 +55,7 @@ export interface TableView {
   me: number
   code: string
   left: number
+  hostOnly?: boolean
   ready: boolean
   peer: boolean
 }
@@ -74,12 +75,20 @@ export class PeerTable {
   offers: Map<string, ReturnType<Links['exchange']>>
   transport: Links
   timer: ReturnType<typeof setInterval>
+  backupPending = false
+  backupDeadline = 0
+  hostOnly = false
   lastPing: number
   end: number
   botAt: number
   manual: Awaited<ReturnType<Links['exchange']>>
 
-  constructor(name: string, update: PeerTable['update'], status: PeerTable['status']) {
+  constructor(
+    name: string,
+    update: PeerTable['update'],
+    status: PeerTable['status'],
+    readonly onHostLost?: () => void,
+  ) {
     this.id = uid()
     this.name = nick(name)
     this.update = update
@@ -219,6 +228,10 @@ export class PeerTable {
     if (msg.op === 'bye') return this.lost(id)
     if (this.host) {
       if (msg.op === 'resync') return this.publish()
+      if (msg.op === 'unlinked') {
+        if (this.links.get(id)?.ready.delete(msg.id)) this.publish()
+        return
+      }
       if (msg.op === 'ready') {
         if (!this.links.has(msg.id)) return
         this.links.get(id).ready.add(msg.id)
@@ -247,6 +260,8 @@ export class PeerTable {
     if (!Array.isArray(msg.messages) || msg.messages.length > 40) return
     if (!validBlinds(msg.blinds) || (msg.state && !validBlinds(msg.state.blinds))) return
     this.blinds = msg.blinds
+    this.hostOnly = !!msg.hostOnly
+    this.backupPending = msg.ready === false
     this.seats = msg.seats
     this.code = msg.code
     this.messages = msg.messages
@@ -270,13 +285,25 @@ export class PeerTable {
       this.links.get(this.leader)?.send({ op: 'relay', to: msg.from, answer: answer.text })
     } else if (msg.answer) await (await this.offers.get(msg.from)).answer(msg.answer)
   }
-  get ready() {
+  get meshReady() {
     const others = this.seats.map((s) => s.id).filter((id) => id && id !== this.id)
     return others.every((a) => others.every((b) => a === b || this.links.get(a)?.ready.has(b)))
   }
+  get ready() {
+    return this.hostOnly || this.meshReady
+  }
   publish() {
     if (!this.host || this.closed) return
+    // A hotspot can allow each guest to reach the dealer but isolate guests
+    // from one another. Only migration needs those extra connections.
+    if (this.meshReady) {
+      this.backupDeadline = 0
+      this.hostOnly = false
+    } else if (!this.backupDeadline) {
+      this.backupDeadline = Date.now() + 8000
+    }
     const base = {
+      hostOnly: this.hostOnly,
       op: 'sync',
       peer: true,
       blinds: this.blinds,
@@ -360,6 +387,12 @@ export class PeerTable {
     if (this.closed || !this.links.delete(id)) return
     this.offers.delete(id)
     if (id === this.leader) {
+      // Isolated guests must not elect competing dealers for the same bank.
+      if (this.hostOnly || this.backupPending) {
+        this.destroy()
+        this.onHostLost?.()
+        return
+      }
       const successor = this.seats.find((s) => s.id && (s.id === this.id || this.links.has(s.id)))
       this.leader = successor?.id
       if (!this.host) {
@@ -385,11 +418,13 @@ export class PeerTable {
       }
       return this.schedule()
     }
-    if (this.host) {
-      this.retire(id)
-      finishBotHand(this.game, (i) => !this.seats[i].id)
-      this.publish()
+    if (!this.host) {
+      this.links.get(this.leader)?.send({ op: 'unlinked', id })
+      return
     }
+    this.retire(id)
+    finishBotHand(this.game, (i) => !this.seats[i].id)
+    this.publish()
   }
   retire(id: string) {
     const i = this.seats.findIndex((s) => s.id === id)
@@ -400,6 +435,10 @@ export class PeerTable {
   }
   tick() {
     const now = Date.now()
+    if (this.host && this.backupDeadline && !this.hostOnly && now >= this.backupDeadline) {
+      this.hostOnly = true
+      this.publish()
+    }
     if (now - this.lastPing >= 1500) {
       this.lastPing = now
       for (const [id, link] of this.links) {
@@ -418,6 +457,7 @@ export class PeerTable {
     this.schedule()
   }
   destroy() {
+    if (this.closed) return
     this.closed = true
     clearInterval(this.timer)
     for (const link of this.links.values()) link.send({ op: 'bye' })

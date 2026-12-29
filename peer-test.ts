@@ -218,3 +218,46 @@ console.log(
   }
   console.log('Passed nine-player peer table and private deal through showdown')
 }
+
+{
+  // Phone hotspot: both guests can reach the host but not each other.
+  const peers = ['Dealer', 'Left', 'Right'].map((name) => {
+    const p = new PeerTable(
+      name,
+      () => {},
+      () => {},
+    )
+    p.transport.code = async () => {}
+    p.transport.exchange = () => new Promise(() => {})
+    return p
+  })
+  const [host, left, right] = peers
+  try {
+    host.start()
+    connect(host, left)
+    connect(host, right)
+    assert(!host.ready)
+    host.backupDeadline = Date.now() - 1
+    host.tick()
+    flush()
+    assert(peers.every((p) => p.hostOnly))
+    host.send('start')
+    flush()
+    assert.equal(host.game.players.length, 3)
+    left.send('chat', { text: 'via host' })
+    flush()
+    assert.equal(right.messages.at(-1).text, 'via host')
+    while (!host.game.result) {
+      peers[host.game.turn].send('play', { type: 'call', rev: host.game.rev })
+      flush()
+    }
+    assert(peers.every((p) => p.game.result))
+    left.lost(host.id)
+    right.lost(host.id)
+    assert(left.closed && right.closed && !left.host && !right.host)
+    console.log('Passed hotspot isolation, play, chat and safe host loss')
+  } finally {
+    for (const p of peers) p.destroy()
+    queue.length = 0
+  }
+}
