@@ -389,7 +389,7 @@ dialog:has(.localBlinds) h2{font:clamp(22px,6.2vw,28px) Bar;color:#ffdb8e;letter
 dialog:not(.sizing):has(.localBlinds)>button:not(.close){margin-block:5px!important}
 
 /* Shared main menu and table settings */
-#preferences{display:grid;gap:8px;margin-bottom:16px}
+#preferences{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px}
 #preferences details,#preferences :is(#settingsSound,#settingsMusic){border:1px solid #ffdc9140;border-radius:14px;background:#140b1e80}
 #preferences :is(#settingsSound,#settingsMusic),#preferences summary{display:flex;align-items:center;justify-content:space-between;margin:0;padding:12px;gap:9px;min-height:48px;font:15px Jak;cursor:pointer;text-align:left}
 #preferences summary::-webkit-details-marker{display:none}
@@ -533,7 +533,6 @@ dialog:not(.sizing):has(#roomBlinds)>#start{margin-bottom:14px!important}
 @media(max-height:700px){
  dialog:not(.sizing):has(#preferences){padding-block:14px}
  dialog:not(.sizing):has(#preferences) h2{margin-bottom:12px}
- #preferences{margin-bottom:10px}
  #preferences h3{margin-top:2px}
  #preferences .scope{font-size:12px}
 }
@@ -827,9 +826,29 @@ dialog .soloCount+.soloCount{margin-top:5px}
  @keyframes stampIn{0%{scale:1.45;opacity:0;rotate:-6deg}70%{scale:.94;opacity:1}100%{scale:1;rotate:0deg}}
  @keyframes captionIn{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
 }
-dialog:has(#preferences) .saveBar{position:sticky;bottom:0;z-index:5;padding:8px 0;background:#14141dfc;border-radius:12px}
-#preferences{scroll-padding-bottom:72px}
-dialog:has(#preferences){scroll-padding-bottom:80px}
+/* Keep the controls on the frame. Only the list takes a swipe. */
+dialog[open]:not(.sizing):has(#preferences){
+ display:grid;grid-template-columns:44px 1fr 44px;grid-template-rows:44px minmax(0,1fr) auto;
+ padding:12px clamp(14px,4vw,20px) 18px;overflow:hidden;
+ max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+}
+dialog:has(#preferences) #panelTitle{grid-area:1/2;align-self:center;text-align:center;padding:0;margin:0}
+dialog:has(#preferences) #close{grid-area:1/3;margin:0}
+dialog:has(#preferences) #returnMenu{grid-area:1/1;margin:0}
+dialog:has(#preferences) .saveBar{grid-column:1/-1;padding:12px 0 0;border-top:1px solid #ffdc9133}
+#preferences{
+ grid-column:1/-1;min-height:0;overflow:hidden auto;
+ margin:8px -8px 0;padding:16px 8px 20px;scroll-padding-block:16px;
+ overscroll-behavior:none;touch-action:pan-y;scrollbar-width:none;
+ -webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 14px),transparent);
+ mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 14px),transparent)
+}
+#preferences::-webkit-scrollbar{display:none}
+@media(max-height:480px){
+ dialog[open]:not(.sizing):has(#preferences){padding-block:5px 12px;max-height:calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 8px)}
+ #preferences{margin-top:0}
+ dialog:has(#preferences) .saveBar{padding-top:6px}
+}
 #seats .seat[data-still].active{transform:translate(-50%,-50%)!important}
 @media(prefers-reduced-motion:no-preference){
  .seat.winner .card:after,#hero .hole:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(110deg,transparent 36%,#fff9 48%,transparent 60%);background-size:380% 100%;background-position:100% 0;opacity:0}
