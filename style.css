@@ -484,7 +484,7 @@ dialog:not(.sizing):has(.menuBack) h2{font:26px/34px Bar;letter-spacing:.015em}
 #pauseMenu .primary,.saveBar .primary{font:23px Bar;letter-spacing:.055em;margin-bottom:5px!important}
 #pauseMenu .primary{min-height:56px}
 .menuMeta{font:14px Jak;color:#e5cce6;margin:-4px 0 8px}
-#pauseMenu #quitGame,dialog #solo:not(.primary){color:#ffb6a9;background:#481a2d55;border-color:#ee9e933b}
+#confirmStoryReset,#pauseMenu #quitGame,dialog #solo:not(.primary){color:#ffb6a9;background:#481a2d55;border-color:#ee9e933b}
 #preferences h3{margin:7px 0 0;font:16px Bar;letter-spacing:.13em;text-transform:uppercase}
 #preferences .stakeHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:-10px}
 #preferences #resetBlinds{min-height:44px;margin:0;width:auto;background:none;border:0;box-shadow:none;color:#ffd599;padding:5px 0 0 8px;font-size:13px}
@@ -887,8 +887,10 @@ dialog.book h2{margin:2px 0 7px;font:italic 800 clamp(21px,5.9vw,31px)/1.08 Geor
 .novel .primary{font:20px/1.18 Bar,sans-serif}
 .novel .path{display:block;background:#302a2b;border:1px solid #ad8866;color:#ffedc9;padding:9px}
 .path small{display:block;color:#d4bfad;font-size:12px;margin:4px 0 0}
-.novel footer{display:flex;justify-content:flex-end;gap:12px;margin-top:4px}
+.novel footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-top:4px}
 .novel footer button{width:auto;margin:0;padding:6px 9px;background:none;border:none;box-shadow:none;font-size:14px;color:#edcfad}
+.novel footer #resetStory{margin-right:auto;color:#ffad9f}
+@media(max-width:385px){.novel footer button{font-size:13px;padding:6px 4px}}
 .ticket{font:13px/1.45 Jak,sans-serif;color:#d9cebb;margin-bottom:7px}
 .novel strong{display:block;color:#98dacf;margin:5px 0}
 .notes details{padding:10px 0;border-bottom:1px solid #ffffff26}
