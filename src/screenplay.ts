@@ -32,15 +32,23 @@ export const script: Scene[] = [
         ['You', 'What do I tell them?', '那我怎么跟他们说？'],
       ],
       [
-        ['Axel', 'Six nights, then. Who brought the chips?', '那还有六个晚上。谁带筹码了？'],
-        ['Aino', 'Look in the biscuit tin.', '饼干盒里。'],
+        [
+          'Axel',
+          'She made me promise you’d play for her seat. Best get the tin.',
+          '她要我答应，让你替她争个席位。把饼干盒拿来吧。',
+        ],
+        [
+          'Aino',
+          'Last one with chips gets the key. Even you, little brother.',
+          '最后手里还有筹码的人拿钥匙。弟弟，你也算。',
+        ],
       ],
       [
         ['Axel', 'Lovely. Which Monday?', '好啊。哪年的周一？'],
         [
           'Aino',
-          'You owe me a clean dress. I just spat tea all over this one.',
-          '赔我条裙子。茶都喷上了。',
+          'You want the key? Mum’s rules. Last one with chips takes it.',
+          '想拿钥匙？照妈的规矩，谁的筹码撑到最后就归谁。',
         ],
       ],
     ],
@@ -59,14 +67,10 @@ export const script: Scene[] = [
           'Jack it up. Your mum left you something under the spare.',
           '顶起来。你妈在备胎下面给你留了东西。',
         ],
-        ['You', 'My old lunchbox!', '我的老饭盒！'],
+        ['You', 'You kept the red box?', '红箱子你还留着？'],
       ],
       [
-        [
-          'Aino',
-          'Toolbox. You used to sit on it to reach the table.',
-          '工具箱。小时候你得坐上去才够得着牌桌。',
-        ],
+        ['Aino', 'You used to sit on it to reach the table.', '小时候你得坐上去才够得着牌桌。'],
         ['You', 'Still got her key?', '你还留着钥匙？'],
       ],
       [
@@ -97,7 +101,7 @@ export const script: Scene[] = [
           'Mum borrowed against their cars. Win her place back on the circuit and Frank calls off the auction.',
           '妈拿他们的车做了抵押。赢回她的巡回赛席位，弗兰克就撤销拍卖。',
         ],
-        ['You', 'I haven’t played in years.', '我好多年没打了。'],
+        ['You', 'Did she ask for me at the hospital?', '她在医院有没有问起我？'],
       ],
       [
         ['Aino', 'Give me your wrist.', '手给我。'],

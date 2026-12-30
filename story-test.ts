@@ -22,8 +22,11 @@ for (let stage = 0; stage < stages; stage++) {
     assert(g.hand < 1000)
     const next = advanceTour(JSON.parse(JSON.stringify({ stage, game: g, attempts: 0 })))
     if (!g.players[0].stack) assert.deepEqual(next, { stage, attempts: 1 })
-    else if (g.over) assert.deepEqual(next, { stage: stage + 1, attempts: 0 })
-    else assert.equal(next.game.hand, g.hand + 1)
+    else if (g.over) {
+      assert.equal(next.stage, stage + 1)
+      assert.equal(next.attempts, 0)
+      assert.equal(next.page, (stage + 1) % 3 === 0 ? -1 : undefined)
+    } else assert.equal(next.game.hand, g.hand + 1)
     if (g.over) break
     const prev = g
     g = tournament(stage, g)
@@ -77,3 +80,29 @@ proofGame.history.push({ action: 'Raise', i: 0, street: 0, amount: 60 })
 const j: Journey = { stage: 1, attempts: 0, game: proofGame, choices: { 1: 0 } }
 assert(earnProof(j))
 assert(!earnProof(j))
+import { nextMoment, prologue, type Moment } from './src/prologue.ts'
+import { dueScene, midHand, interludes } from './src/interludes.ts'
+assert.equal(interludes.length, stages)
+for (let stage = 0; stage < stages; stage++) {
+  const game = tournament(stage)
+  const j: Journey = { game, stage, attempts: 0 }
+  const before = JSON.stringify(game)
+  assert(!dueScene(j))
+  assert(!midHand(j).html.includes('undefined'))
+  assert.equal(JSON.stringify(game), before)
+  game.hand = 4
+  game.history.push({ action: 'Call', amount: 1, i: 0, street: 0 })
+  assert(dueScene(j))
+  j.seen = { [stage]: true }
+  assert(!dueScene(j))
+  if (stage % 3 === 0) assert.match(comic({ ...j, page: -1 }).html, /turnPage/)
+}
+for (const option of [0, 1]) {
+  let m: Moment | 'end' = 'rain'
+  for (let i = 0; i < 20 && m !== 'end'; i++) {
+    assert.match(prologue(m).html, /memoryNext/)
+    m = nextMoment(m, m === 'river' ? option : 0)
+  }
+  assert.equal(m, 'end')
+}
+assert.equal(nextMoment('family', 1), 'tin')

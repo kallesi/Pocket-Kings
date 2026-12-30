@@ -1,3 +1,6 @@
+import { prologue, nextMoment, type Moment } from './prologue.ts'
+import { dueScene, midHand } from './interludes.ts'
+import { roomTone, storyFoley } from './sound.ts'
 import { comic, notebook } from './comic.ts'
 import { levels, botLevel, botStyle, styles, loadEquity } from './strategy.ts'
 import { canUpdate, updateApp } from './update.ts'
@@ -74,7 +77,7 @@ document.addEventListener(
 const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
 let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'garage'
 const fullCast = () => !['velvet', 'dongbei', 'bompton'].includes(mode)
-const newJourney = (): Journey => ({ stage: 0, attempts: 0 })
+const newJourney = (): Journey => ({ stage: 0, attempts: 0, memory: 'rain' })
 let tour = newJourney()
 try {
   const saved = JSON.parse(localStorage.tourV1 || 'null')
@@ -91,9 +94,12 @@ function checkpoint() {
   }
 }
 const simo = () => touring && tour.stage === 5
+let replay: Moment
 function cutscene() {
-  const { title, html } = comic(tour)
-  cardSound(30, 200)
+  const moment = replay ?? tour.memory
+  const { title, html } = moment ? prologue(moment) : comic(tour)
+  if (moment) storyFoley(moment)
+  else if (tour.page !== -1) cardSound(30, 200)
   panel(title, html)
 }
 function enterStory() {
@@ -397,6 +403,19 @@ function render(repaint = false) {
   dealFX(dealing, !!done || dealtHandChanged)
   feed()
   clock()
+  if (touring && !modal.open && dueScene(tour)) {
+    const scene = midHand(tour)
+    tour.seen = { ...tour.seen, [tour.stage]: true }
+    checkpoint()
+    panel(scene.title, scene.html)
+    // Let the dealer finish while the native modal already holds the hand still.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const delay = dealing.length === 3 ? 1530 : dealing.length > 3 ? 1600 : 450
+      modal.style.setProperty('--hold', delay + 'ms')
+      modal.classList.add('cutaway')
+    }
+    if (tour.stage === 2) storyFoley('phone')
+  }
 }
 function clock() {
   const c = $('#clock')
@@ -495,6 +514,7 @@ setInterval(() => {
   if (game.result || Math.random() < talkChance) react(i)
 }, 100)
 function close() {
+  replay = undefined
   if (connecting && !room) {
     peer?.destroy()
     peer = null
@@ -504,7 +524,9 @@ function close() {
     end += Date.now() - paused
     paused = 0
   }
+  roomTone(false)
   modal.close()
+  modal.classList.remove('cinema', 'cutaway')
   updateHome()
   modal.classList.remove('sizing')
   updateChat()
@@ -512,6 +534,7 @@ function close() {
 function panel(title: string, body: string, pause = true) {
   if (game && !room?.state && pause && !paused) paused = Date.now()
   modal.classList.remove('sizing')
+  modal.classList.remove('cutaway')
   modal.innerHTML =
     button('close', '×', 'close') +
     '<h2 tabindex="-1" id="panelTitle" autofocus>' +
@@ -521,6 +544,12 @@ function panel(title: string, body: string, pause = true) {
   $('#close').setAttribute('aria-label', 'Close')
   translatePanel(modal)
   modal.classList.toggle('book', !!modal.querySelector('.novel'))
+  const reading = !!modal.querySelector('.reader')
+  modal.classList.toggle('cinema', reading)
+  roomTone(
+    reading,
+    !!modal.querySelector('.memory') && !['phone', 'call', 'home'].includes(replay ?? tour.memory),
+  )
   modal.setAttribute('aria-labelledby', 'panelTitle')
   const oldFocus = modal.contains(document.activeElement)
   if (!modal.open) modal.showModal()
@@ -1438,11 +1467,55 @@ document.onclick = (e) => {
     return
   }
   unlock()
-  if (!['sound', 'fold', 'call', 'confirm', 'next'].includes(b.id)) clickSound()
+  if (
+    !modal.classList.contains('cinema') &&
+    !['sound', 'fold', 'call', 'confirm', 'next'].includes(b.id)
+  )
+    clickSound()
   switch (b.id) {
     case 'story':
     case 'chapter':
       cutscene()
+      break
+    case 'replayMemory':
+      replay = 'rain'
+      cutscene()
+      break
+    case 'memoryNext':
+    case 'memoryOther':
+    case 'skipMemory': {
+      const moment = replay ?? tour.memory
+      if (!moment) break
+      const next = b.id === 'skipMemory' ? 'end' : nextMoment(moment, Number(b.id === 'memoryOther'))
+      if (replay) {
+        replay = next === 'end' ? undefined : next
+        cutscene()
+        break
+      }
+      if (next === 'end') {
+        delete tour.memory
+        tour.page = -1
+      } else tour.memory = next
+      checkpoint()
+      cutscene()
+      break
+    }
+    case 'keepTape':
+      tour.keptTape = true
+      checkpoint()
+      panel(
+        say('Side A', 'A 面'),
+        '<article class="novel reader dark"><div class="chapter">' +
+          say('00:29  /  00:30', '00:29  /  00:30') +
+          '</div><section><blockquote>' +
+          say(
+            'One second of tape left. A laugh. Then, very close to the microphone, “He still keeps it where I put it.”',
+            '还剩一秒。她笑了。然后贴着话筒说：“这孩子，还放在我搁的老地方。”',
+          ) +
+          '</blockquote><div class="choices">' +
+          button('close2', say('Keep the tape', '收好磁带'), 'primary') +
+          '</div></section></article>',
+      )
       break
     case 'resetStory':
       panel(

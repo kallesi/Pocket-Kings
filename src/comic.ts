@@ -4,6 +4,7 @@ import { contract, stages, task, type Journey, type Choice } from './story.ts'
 
 const names: Record<string, string> = {
   You: '你',
+  Mum: '妈妈',
   Axel: '阿克塞尔',
   Aino: '艾诺',
   Eero: '埃罗',
@@ -21,7 +22,7 @@ const names: Record<string, string> = {
   Clerk: '办事员',
   Dealer: '荷官',
 }
-function bubbles(lines: Speech) {
+export function bubbles(lines: Speech) {
   return lines
     .map(
       ([name, en, cn], i) =>
@@ -29,7 +30,7 @@ function bubbles(lines: Speech) {
     )
     .join('')
 }
-function btn(id: string, label: string, cls = '') {
+export function btn(id: string, label: string, cls = '') {
   return `<button id="${id}" class="${cls}">${label}</button>`
 }
 function challenge(stage: number, c: Choice) {
@@ -117,6 +118,7 @@ export function notebook(j: Journey) {
   return (
     '<article class="novel notes">' +
     btn('chapter', say('Back to story', '返回故事'), 'primary') +
+    btn('replayMemory', say('Replay prologue', '重温序章')) +
     say('Six receipts change the ending', '集齐六张收据改变结局') +
     ' · ' +
     receipts(j) +
@@ -125,14 +127,66 @@ export function notebook(j: Journey) {
     '</article>'
   )
 }
+// What the narrator remembers about the journeys between tables.
+const crossings: [string, string][] = [
+  [
+    'It rained at the funeral. Axel came in his good suit. I knew it was his good suit because it was mine.',
+    '葬礼那天下雨。阿克塞尔穿了身好西装。我一眼就认出来了。那是我的。',
+  ],
+  [
+    'On the bus to Kuopio I found a boiled egg in my coat. Peeled. Salted. Still warm.\n\nI’d forgotten what it felt like to have a big sister.',
+    '去库奥皮奥的大巴上，我从大衣兜里摸出个水煮蛋。剥了壳，撒了盐，还是热的。\n\n我都快忘了，有个姐姐是什么滋味。',
+  ],
+  [
+    'The woman at arrivals held up a piece of cardboard. No name. Just a little blue square.',
+    '接机的女人举着块纸板。没写名字。只画了个小小的蓝方框。',
+  ],
+  [
+    'Dee put the tape in my pocket. On the plane I played the last four seconds until the batteries died.\n\nIt was Mum laughing.',
+    '迪把磁带塞进我口袋。飞机上，我把最后四秒听到电池没电。\n\n那四秒里，妈在笑。',
+  ],
+  [
+    'Somewhere north of Harbin I fell asleep with a letter open on my chest. When I woke up, somebody had folded it along the old creases.',
+    '过了哈尔滨，我胸口摊着封信睡着了。醒来时，有人照着旧折痕把它叠好了。',
+  ],
+  [
+    'I practised calling my sister a thief all the way to Macau.\n\nOn the ferry I remembered the ring.',
+    '去澳门的路上，我一直在练习怎么开口骂我姐是个贼。\n\n上了船，我想起了那枚戒指。',
+  ],
+  [
+    'The man at the desk asked if I had anything to declare.\n\nI nearly told him the whole thing.',
+    '海关的人问我有没有什么要申报的。\n\n我差点把整件事都告诉了他。',
+  ],
+  [
+    'At dawn the harbour smelled of diesel and burnt toast. I could have shut my eyes and been back in Bay Three.',
+    '天亮了，港口一股柴油和焦面包味。闭上眼，就跟回到三号车间一样。',
+  ],
+  [
+    'On the way back I tried to remember the last clever thing I said to Mum.\n\nIt was “Give ’em to him yourself.”',
+    '回去的路上，我一直在想，最后跟妈说过什么漂亮话。\n\n是“自己给他呗”。',
+  ],
+]
 export function comic(j: Journey) {
   const finished = j.stage === stages,
     i = Math.min(stages - 1, j.stage),
     s = script[i],
     c = j.choices?.[i]
   const page = j.page ?? (!finished && (j.game || c != null) ? 2 : 0)
-  const { scene, stop, round, count, style, level, stack } = contract(i, c)
+  const { scene, stop, round, count, style, level, stack, interval } = contract(i, c)
   const title = finished ? tr('Story complete') : say(...s.title)
+  if (page === -1) {
+    const line =
+      j.stage === stages && j.keptTape
+        ? say(
+            'On the boat home, I played her message for Aino. She asked me to play it again. The second time, she laughed in exactly the same place.',
+            '回程船上，我给艾诺放了妈妈的留言。她让我再放一遍。第二遍，她跟妈在同一个地方笑出了声。',
+          )
+        : say(...crossings[j.stage / 3])
+    return {
+      title: say('The Red Toolbox', '红色工具箱'),
+      html: `<article class="novel reader dark crossing"><div class="chapter">${finished ? say('Home', '回家') : scene[1 + Number(zh)]}</div><section><blockquote>${line}</blockquote><div class="choices">${btn('turnPage', finished ? say('Turn the key', '拧动钥匙') : title, 'primary')}</div><footer>${btn('resetStory', say('Reset story', '重置故事'))}</footer></section></article>`,
+    }
+  }
   const lines = finished
     ? finale(j)[page]
     : page === 0
@@ -152,27 +206,11 @@ export function comic(j: Journey) {
   else if (page === 1) {
     if (c != null || j.game)
       actions = btn('turnPage', c == null ? tr('Resume') : say(...s.options[c]), 'primary')
-    else
-      actions = s.options
-        .map((o, k) => {
-          const rule = contract(i, k as Choice)
-          return btn(
-            'path' + k,
-            say(...o) +
-              '<small>' +
-              tr(rule.style) +
-              say(' · Blinds double every ', ' · 每 ') +
-              rule.interval +
-              say(' hands', ' 手盲注翻倍') +
-              '</small>',
-            'path',
-          )
-        })
-        .join('')
+    else actions = s.options.map((o, k) => btn('path' + k, say(...o), 'path')).join('')
   } else {
     const n = j.game?.players.length ?? count
     actions =
-      `<div class="ticket">${n}${say(' players', ' 人')} · ${stack}${say(' starting chips', ' 起始筹码')} · ${tr(level)} / ${tr(style)}<br>${say('Last player standing · No rebuys', '淘汰赛 · 不可补码')}${c == null ? '' : '<strong>' + (j.proofs?.[i] ? say('✓ Receipt secured', '✓ 已拿到收据') : say('Optional receipt · ', '可选收据 · ') + challenge(i, c)) + '</strong>'}</div>` +
+      `<details class="ticket"><summary>${say('Table rules & receipt', '牌桌规则和收据')}</summary>${n}${say(' players', ' 人')} · ${stack}${say(' starting chips', ' 起始筹码')} · ${tr(level)} / ${tr(style)} · ${say('Blinds double every ', '每 ')}${interval}${say(' hands', ' 手盲注翻倍')}<br>${say('Last player standing · No rebuys', '淘汰赛 · 不可补码')}${c == null ? '' : '<strong>' + (j.proofs?.[i] ? say('✓ Receipt secured', '✓ 已拿到收据') : say('Optional receipt · ', '可选收据 · ') + challenge(i, c)) + '</strong>'}</details>` +
       btn('enterTour', tr(j.game ? 'Resume' : j.attempts ? 'Retry table' : 'Take a seat'), 'primary')
   }
   const art = finished
@@ -186,7 +224,7 @@ export function comic(j: Journey) {
     j.stage || page || j.game || j.attempts || c != null
       ? btn('resetStory', say('Reset story', '重置故事'))
       : ''
-  const html = `<article class="novel"><div class="chapter">${finished ? '★' : i + 1 + ' / ' + stages}　${finished ? say('Epilogue', '尾声') : scene[1 + Number(zh)]}<span>${page + 1}/3</span></div>
+  const html = `<article class="novel reader"><div class="chapter">${finished ? '★' : say('Chapter ', '第 ') + (i + 1) + say('', ' 章')}　${finished ? say('Epilogue', '尾声') : scene[1 + Number(zh)]}</div>
  <div class="print"><div style="background-image:url(./chapter-${art[0]}.webp);background-position:${art[2] * 50}% ${art[1] * 50}%"></div></div>
  <section>${bubbles(lines)}<div class="choices">${actions}</div>
  <footer>${reset}${page ? btn('prevPage', say('‹ Back', '‹ 上一页')) : ''}${btn('notes', say('Notebook', '笔记本') + ' · ' + receipts(j) + ' ✓')}</footer></section></article>`

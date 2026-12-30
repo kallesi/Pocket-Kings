@@ -8,16 +8,21 @@ At showdown, each remaining player’s cards enlarge and turn over at their seat
 
 ## The Red Toolbox
 
+Helsinki, 1996. Mum has just won the same Volvo for the third time this month. Knock on the garage shutter and pull up a stool. The optional practice hand uses a fixed deal to teach the blinds, betting, community cards and showdown. Choose **Notebook → Replay prologue** to revisit it without losing a saved game.
+
 **Story Mode** follows a garage family through 24 elimination tournaments. Start in Helsinki and travel through Kuopio, Compton, Naples, Harbin, Macau and Monte Carlo before boarding a yacht. Table sizes, starting stacks, blind intervals and opponent behaviour change along the way. A busted player is out for the tournament. Take all the chips to advance. If you bust, retry that table with a fresh deal. There are no rebuys.
 
-Each tournament opens with three illustrated comic panels. Choose a response to set the opponent style and blind schedule. Win an optional hand challenge to collect a receipt. Six receipts change part of the ending. **Notebook** keeps the conversations and receipts through retries. [Story design and research](docs/story-design.md)
+The 24 chapters unfold in English or simplified Chinese. A hand can trigger a conversation, a memory or an object to inspect. The table pauses during these scenes. Dismiss the scene to return to the same hand. Each response before a tournament sets the opponent style and blind schedule. Open **Table rules & receipt** for details. Win an optional hand challenge to collect a receipt. Six receipts change part of the ending. **Notebook** keeps the conversations and receipts through retries. [Story design and research](docs/story-design.md)
 
 The story saves on this device after each action. Return through **Main menu → Story Mode**. To start over, choose **Story Mode → Reset story** and confirm. This clears only the story checkpoint, choices and receipts on this device. The tour starts at Drunk difficulty and builds to Regular. The 15-hour target assumes roughly 1,080 hands at 50 seconds each. Actual time depends on folding, knockouts and retries.
 
 <p align="center">
-  <img src="docs/screenshots/story.png" width="31%" alt="Oil changes at a funeral, the opening scene of The Red Toolbox">
-  <img src="docs/screenshots/cnstory.png" width="31%" alt="Opening scene in simplified Chinese">
-  <img src="docs/screenshots/choice.png" width="31%" alt="Choosing between two promises and blind schedules">
+  <img src="docs/screenshots/prologue.png" width="31%" alt="The Red Toolbox opening">
+  <img src="docs/screenshots/story.png" width="31%" alt="A rainy October night at the garage">
+  <img src="docs/screenshots/lesson.png" width="31%" alt="Mum explains two full houses">
+  <img src="docs/screenshots/cnstory.png" width="31%" alt="The prologue in simplified Chinese">
+  <img src="docs/screenshots/choice.png" width="31%" alt="Choosing between two promises">
+  <img src="docs/screenshots/interlude.png" width="31%" alt="Axel remembers a dented biscuit tin during a hand">
 </p>
 
 The story and its encounters are fiction. The sauna boss is a fictional appearance by Simo Häyhä. The separate North Korea theme is political satire with non-graphic execution notices in solo games. These notices do not apply to multiplayer. The Pimp’s portrait was adapted from supplied artwork. Verify commercial rights before distribution.

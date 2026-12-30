@@ -18,6 +18,9 @@ export type Journey = {
   game?: Game
   attempts: number
   page?: number
+  memory?: import('./prologue.ts').Moment
+  seen?: Record<number, boolean>
+  keptTape?: boolean
   choices?: Record<number, Choice>
   proofs?: Record<number, boolean>
 }
@@ -99,6 +102,12 @@ export function advanceTour(j: Journey): Journey {
   earnProof(j)
   const { game, page, ...progress } = j
   if (!g.players[0].stack) return { ...progress, attempts: j.attempts + 1 }
-  if (g.over) return { ...progress, stage: j.stage + 1, attempts: 0 }
+  if (g.over)
+    return {
+      ...progress,
+      stage: j.stage + 1,
+      attempts: 0,
+      ...((j.stage + 1) % 3 === 0 ? { page: -1 } : {}),
+    }
   return { ...j, game: tournament(j.stage, g, j.choices?.[j.stage]) }
 }
