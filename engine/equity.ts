@@ -11,7 +11,7 @@ function straight(mask: i32): i32 {
   return (mask & 0x100f) == 0x100f ? 8 : 0
 }
 function highest(mask: i32): i32 {
-  return 1 << (31 - clz(mask))
+  return mask ? 1 << (31 - clz(mask)) : 0
 }
 function top(mask: i32, n: i32): i32 {
   while (popcnt(mask) > n) mask &= mask - 1
@@ -19,11 +19,14 @@ function top(mask: i32, n: i32): i32 {
 }
 // Two 13-bit masks compare the primary combination and the remaining kickers.
 export function evaluate(pair: i32): i32 {
+  return evaluateCards(pair, 7)
+}
+export function evaluateCards(pair: i32, count: i32): i32 {
   let a = 0,
     b = 0,
     c = 0,
     d = 0
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < count; i++) {
     const card = i32(load<u8>(cards + (i < 2 ? pair + i : i)))
     const bit = 1 << (card % 13)
     if (card < 13) a |= bit

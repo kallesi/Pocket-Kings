@@ -1,4 +1,4 @@
-import { botStyle, styles, loadEquity } from './strategy.ts'
+import { levels, botLevel, botStyle, styles, loadEquity } from './strategy.ts'
 import { canUpdate, updateApp } from './update.ts'
 import { botNames, maxBots, maxSeats } from './seats.ts'
 import {
@@ -14,11 +14,15 @@ import { balances, ended } from './bank.ts'
 import { drawTable, drawFeed, fmt, describe, streets } from './table.tsx'
 import type { Move } from './poker.ts'
 import { swipeFold } from './swipe.ts'
-import { modes, quip } from './modes.ts'
+import { tr, say, language, zh, translatePanel } from './lang.ts'
+import { quick, nameOf, dialogue } from './dialogue.ts'
+import { event, stages, advanceTour, ending, tournament, type Journey } from './story.ts'
+import type { Game } from './poker.ts'
+import { modes } from './modes.ts'
 import { PeerTable, type TableView } from './peer-table.ts'
 import { finishBotHand, deal, act, options, pot, category, hands, bot } from './poker.ts'
 import { impact, moveFX, dealFX } from './fx.ts'
-import { clickSound, cue, setAudio, unlock } from './sound.ts'
+import { cardSound, clickSound, cue, setAudio, unlock } from './sound.ts'
 function $(s: '#signalIn' | '#signalOut'): HTMLTextAreaElement
 function $(s: '#smallBlind' | '#bigBlind' | '#size' | '#name' | '#code'): HTMLInputElement
 function $(s: '#chatTab' | '#plus' | '#minus'): HTMLButtonElement
@@ -31,29 +35,238 @@ void fetch('./equity.wasm')
   .then((r) => r.arrayBuffer())
   .then(loadEquity)
   .catch(() => console.warn('Using lightweight bot estimates'))
+let level = botLevel(localStorage.botLevel)
 let style = botStyle(localStorage.botStyle)
-function styleControl(selected: string) {
+function botControls(difficulty: string, selected: string) {
   return (
-    '<label class="soloCount">Bot style<select id="botStyle">' +
-    styles.map((s) => '<option' + (selected === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+    '<label class="soloCount">Difficulty<select id="botLevel">' +
+    levels
+      .map(
+        (s) =>
+          '<option value="' + s + '"' + (difficulty === s ? ' selected' : '') + '>' + s + '</option>',
+      )
+      .join('') +
+    '</select></label><label class="soloCount">Aggression<select id="botStyle">' +
+    styles
+      .map(
+        (s) => '<option value="' + s + '"' + (selected === s ? ' selected' : '') + '>' + s + '</option>',
+      )
+      .join('') +
     '</select></label>'
   )
 }
+const selectedLevel = () => botLevel(modal.querySelector<HTMLSelectElement>('#botLevel')?.value ?? level)
 const selectedStyle = () => botStyle(modal.querySelector<HTMLSelectElement>('#botStyle')?.value ?? style)
 const modal = document.querySelector('dialog')
 const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
-let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'casino'
-const fullCast = () => mode === 'casino' || mode === 'macau'
-const gameTitle = () => (mode === 'dongbei' || mode === 'macau' ? modes[mode].brand : 'Pocket Kings')
+let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'garage'
+const fullCast = () => !['velvet', 'dongbei', 'bompton'].includes(mode)
+let tour: Journey = { stage: 0, attempts: 0 }
+try {
+  const saved = JSON.parse(localStorage.tourV1 || 'null')
+  if (saved && Number.isInteger(saved.stage) && saved.stage >= 0 && saved.stage <= stages) tour = saved
+} catch {}
+let touring = false
+let parked: Game
+let freeMode = mode
+function checkpoint() {
+  try {
+    localStorage.tourV1 = JSON.stringify(tour)
+  } catch {
+    toast(say('Storage full. Story not saved.', '存储空间不足，故事未保存。'))
+  }
+}
+const simo = () => touring && tour.stage === 5
+function cutscene() {
+  const finished = tour.stage === stages
+  const { stop, scene, round, count, style, level, stack, interval } = event(
+    Math.min(stages - 1, tour.stage),
+  )
+  const page = 3 + round * 4 + Number(zh)
+  const location = scene[1 + Number(zh)]
+  const title = finished ? tr('Story complete') : scene[page]
+  const prose = finished ? ending[+zh] : scene[page + 2]
+  const boss =
+    tour.stage === 23
+      ? say(
+          '“Heads up,” says Aino. She pulls out the empty chair. “If I beat you, you’re taking the night shift too.”',
+          '“咱俩单挑。”艾诺拉开那把空椅子。“我要赢了，夜班也归你。”',
+        )
+      : tour.stage === 5
+        ? say(
+            'Simo Häyhä sits through three minutes of silence. “You talk too much,” he finally says. You haven’t said a word.',
+            '西莫·海于海沉默了三分钟。“你话太多。”他说。你还一句都没说。',
+          )
+        : tour.stage === 8
+          ? say(
+              'The Pimp turns over a purple cuff. Inside, sewn in blue, is the same little square. “Your sister paid for this suit. Ask her why.”',
+              '皮条客翻开紫色袖口，里面用蓝线绣着同一个方框。“这套衣服是你姐姐付的钱。问问她为什么。”',
+            )
+          : ''
+  const art = (idx: number) =>
+    'background-position:' + (idx % 2) * 100 + '% ' + (Math.floor(idx / 2) * 100) / 3 + '%'
+  const splash = finished ? 7 : stop
+  const seats =
+    tour.game?.players.filter((p) => p.stack || (!tour.game.result && p.total)).length ?? count
+  cardSound(50, 280)
+  cardSound(360, 220)
+  panel(
+    title,
+    '<article class="novel"><div class="chapter">' +
+      (finished ? '★' : tour.stage + 1 + ' / ' + stages) +
+      '　' +
+      location +
+      '</div>' +
+      '<div class="frames beat' +
+      round +
+      '"><div class="scene ' +
+      (stop === 7 && !finished ? 'sea' : '') +
+      '" style="' +
+      art(splash) +
+      '"></div><div class="ink" style="' +
+      art(stop) +
+      '"></div></div>' +
+      '<p>' +
+      prose +
+      '</p>' +
+      (boss ? '<p class="bossLine">' + boss + '</p>' : '') +
+      (tour.attempts && !finished
+        ? '<small>' +
+          say('Attempt ', '第 ') +
+          (tour.attempts + 1) +
+          say(' · Your previous wins are safe.', ' 次挑战 · 已通关的牌桌不受影响。') +
+          '</small>'
+        : '') +
+      (finished
+        ? ''
+        : '<div class="ticket"><b>' +
+          say('Last stack standing', '最后幸存者') +
+          ' · ' +
+          seats +
+          say(' players', ' 人') +
+          ' · ' +
+          tr(level) +
+          ' / ' +
+          tr(style) +
+          '</b><br>' +
+          stack +
+          say(' starting chips · Blinds double every ', ' 起始筹码 · 每 ') +
+          interval +
+          say(' hands · No rebuys', ' 手盲注翻倍 · 禁止补码') +
+          '</div>') +
+      '</article>' +
+      (finished
+        ? button('tourDone', 'Return home', 'primary')
+        : button(
+            'enterTour',
+            tour.game ? 'Resume' : tour.attempts ? 'Retry table' : 'Take a seat',
+            'primary',
+          )),
+  )
+}
+function enterStory() {
+  if (room || tour.stage >= stages) return
+  if (!touring) {
+    parked = game
+    freeMode = mode
+  }
+  touring = true
+  mode = event(tour.stage).scene[0]
+  if (!tour.game) tour.game = tournament(tour.stage)
+  game = tour.game
+  me = 0
+  document.body.classList.remove('atHome')
+  close()
+  paused = 0
+  setMode()
+  syncAudio(mode)
+  dealtHand = undefined
+  render()
+}
+function leaveStory() {
+  if (!touring) return
+  checkpoint()
+  touring = false
+  game = parked
+  parked = undefined
+  mode = freeMode
+  document.body.classList.add('atHome')
+  paused = game ? Date.now() : 0
+  setMode()
+  syncAudio(mode)
+  close()
+  dealFX([], true)
+}
+function nextStory() {
+  if (!game.result) return
+  tour = advanceTour(tour)
+  checkpoint()
+  if (tour.game) {
+    const shrink =
+      game.players.length > tour.game.players.length &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const origins = new Map<string, DOMRect>()
+    if (shrink)
+      document.querySelectorAll<HTMLElement>('.seat[data-player]').forEach((el) => {
+        origins.set(game.players[Number(el.dataset.player)].name, el.getBoundingClientRect())
+      })
+    game = tour.game
+    render()
+    if (shrink)
+      document.querySelectorAll<HTMLElement>('.seat[data-player]').forEach((el) => {
+        const from = origins.get(game.players[Number(el.dataset.player)].name)
+        const to = el.getBoundingClientRect()
+        if (from)
+          el.animate(
+            [
+              {
+                translate:
+                  from.x -
+                  to.x +
+                  (from.width - to.width) / 2 +
+                  'px ' +
+                  (from.y - to.y + (from.height - to.height) / 2) +
+                  'px',
+              },
+              { translate: '0px 0px' },
+            ],
+            { duration: 380, easing: 'cubic-bezier(.15,.83,.3,1)' },
+          )
+      })
+    return
+  }
+  leaveStory()
+  cutscene()
+}
+
+const gameTitle = () =>
+  ['dongbei', 'macau', 'perkele', 'korea'].includes(mode) ? tr(modes[mode].title) : tr('Pocket Kings')
+const staticLabels = [...document.querySelectorAll('#home,aside,header')].flatMap((root) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const pairs: [Node, string][] = []
+  while (walker.nextNode())
+    if (walker.currentNode.textContent.trim())
+      pairs.push([walker.currentNode, walker.currentNode.textContent])
+  return pairs
+})
 function setMode() {
+  language(zh)
+  for (const [node, label] of staticLabels) node.textContent = tr(label)
+  for (const el of document.querySelectorAll('header button,#home')) {
+    if (!el.hasAttribute('data-label'))
+      el.setAttribute('data-label', el.getAttribute('aria-label') || '')
+    el.setAttribute('aria-label', tr(el.getAttribute('data-label')))
+  }
+  document.body.classList.toggle('touring', touring)
+  $('#tourInfo').hidden = !touring
   $('#home h1').textContent = gameTitle()
-  document.title = gameTitle() + ' • Texas Hold’em'
+  document.title = gameTitle() + ' • ' + tr('Texas Hold’em')
   document.querySelectorAll('.quip').forEach((el) => el.remove())
   document.body.dataset.mode = mode
   document
     .querySelector('meta[name="theme-color"]')
     .setAttribute('content', mode === 'macau' ? '#23061e' : '#13091c')
-  $('.brand span').textContent = modes[mode].brand
+  $('.brand span').textContent = gameTitle()
 }
 function modeCards() {
   return Object.entries(modes)
@@ -83,6 +296,7 @@ function lineupCards() {
     .join('')
 }
 function characterIndex(i: number) {
+  if (touring && i > 0) return Number(game.players[i].name) - 1
   if (room?.state) {
     if (room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
     if (fullCast())
@@ -91,17 +305,23 @@ function characterIndex(i: number) {
         room.bots.slice(0, i).filter((bot, seat) => !bot && seat !== me).length
       )
   }
-  const start = mode === 'velvet' && !room?.state ? lineup * 3 : 0
+  const start = mode === 'velvet' && !room?.state && !touring ? lineup * 3 : 0
   return (start + i + maxBots - 1) % maxBots
 }
 const portrait = (i: number) => characterIndex(i) % 4
 function displayName(i: number) {
-  if (i === me) return 'You'
+  if (i === me) return tr('You')
+  if (simo() && i === 1) return say('Simo Häyhä', '西莫·海于海')
   const p = game.players[i]
   if (room?.state && !room.bots[i]) return p.name
-  return modes[mode].names?.[characterIndex(i)] || p.name
+  return nameOf(mode, characterIndex(i)) || p.name
 }
-const hit = (i: number, fallback: string) => modes[mode].hits?.[i] ?? fallback
+const hit = (i: number, fallback: string) =>
+  zh
+    ? ['全下！', '下注！', '加码！', '弃了！', '稳了！', '赢了！', '输了！', '赢了！'][i]
+    : mode === 'macau'
+      ? fallback
+      : (modes[mode].hits?.[i] ?? fallback)
 const savedBots = Number(localStorage.soloBots)
 let soloBots = Number.isInteger(savedBots) && savedBots >= 1 && savedBots <= maxBots ? savedBots : 3
 function botSelector() {
@@ -135,6 +355,7 @@ function soloDeal(previous?: ReturnType<typeof deal>) {
   const blinds = readBlinds()
   const count = previous ? previous.players.length - 1 : soloBots
   const next = deal(['You', ...botNames.slice(0, count)], previous, startingChips(blinds), blinds)
+  next.botLevel = level
   next.botStyle = style
   return next
 }
@@ -158,7 +379,11 @@ function historyPanel() {
       html += '<h3>' + streets[street] + '</h3>'
     }
     html +=
-      '<div class="record"><span>' + displayName(entry.i) + '</span><b>' + describe(entry) + '</b></div>'
+      '<div class="record"><span>' +
+      safe(displayName(entry.i)) +
+      '</span><b>' +
+      describe(entry) +
+      '</b></div>'
   }
   panel('Hand ' + game.hand, html || 'No actions yet.')
   modal.scrollTop = modal.scrollHeight
@@ -175,7 +400,7 @@ const syncSwipe = swipeFold(
     !game.players[me].fold &&
     (!room?.state || Date.now() < end),
   () => play('fold'),
-  () => 'Release to fold',
+  () => tr('Release to fold'),
 )
 let dealtHand: string | typeof game
 function render(repaint = false) {
@@ -183,10 +408,19 @@ function render(repaint = false) {
     p = g.players[me],
     done = g.result
   $('#hero').classList.remove('flex')
-  if (!room?.state) end = Date.now() + 1500
+  if (!room?.state) end = Date.now() + (touring ? 860 + Math.random() * 460 : 1500)
   syncSwipe(p.fold)
   const seats = $('#seats')
+  if (touring) {
+    checkpoint()
+    const n = g.players.filter((p) => p.stack || (!done && p.total)).length
+    $('#tourInfo').textContent =
+      tour.stage + 1 + '/' + stages + ' · ' + n + say(' left', ' 人') + ' · ' + blindLabel(g.blinds)
+  }
   const dealing = drawTable({
+    simo: simo(),
+    touring,
+    korea: mode === 'korea' && !room?.state,
     g,
     me,
     bots: room?.state ? room.bots : undefined,
@@ -214,7 +448,8 @@ function render(repaint = false) {
       }
   }
   dealtHand = handId
-  if (!room?.state && dealing.length === 3) end += 350
+  if (!room?.state && dealing.length === 3) end = Math.max(end + 350, Date.now() + 1850)
+  if (!room?.state && dealing.length > 5) end = Math.max(end, Date.now() + 700 + dealing.length * 101)
   dealFX(dealing, !!done || dealtHandChanged)
   feed()
   clock()
@@ -268,7 +503,7 @@ function reactionFX(i: number, entry = game.history?.at(-1)) {
   else if (['Bet', 'Raise'].includes(entry.action))
     impact(
       mode === 'casino'
-        ? entry.action.toUpperCase()
+        ? tr(entry.action).toUpperCase()
         : i === me
           ? hit(1, 'SEND IT!')
           : hit(2, 'OH SHIT!'),
@@ -294,9 +529,11 @@ function react(i: number) {
         : p.last || game.history?.at(-1)?.action || 'Check'
   const bubble = document.createElement('div')
   bubble.className = 'quip'
-  if (mode === 'dongbei') bubble.lang = 'zh-CN'
-  if (mode === 'macau') bubble.lang = 'yue-Hant'
-  bubble.textContent = quip(mode, key, banter[key]?.[idx] || banter.Check[idx], characterIndex(i))
+  bubble.lang = zh ? 'zh-CN' : 'en'
+  bubble.textContent =
+    simo() && i === 1
+      ? say('…', '……')
+      : dialogue(mode, key, banter[key]?.[idx] || banter.Check[idx], characterIndex(i))
   seat.querySelector('.quip')?.remove()
   seat.append(bubble)
   setTimeout(() => bubble.remove(), 1900)
@@ -310,7 +547,7 @@ setInterval(() => {
   bot(game)
   render()
   reactionFX(i)
-  const talkChance = mode === 'casino' ? 0.32 : mode === 'velvet' ? 0.68 : 1
+  const talkChance = mode === 'casino' ? 0.32 : mode === 'garage' ? 0.54 : mode === 'velvet' ? 0.68 : 0.8
   if (game.result || Math.random() < talkChance) react(i)
 }, 100)
 function close() {
@@ -333,11 +570,13 @@ function panel(title: string, body: string, pause = true) {
   modal.classList.remove('sizing')
   modal.innerHTML = button('close', '×', 'close') + '<h2>' + title + '</h2>' + body
   $('#close').setAttribute('aria-label', 'Close')
+  translatePanel(modal)
+  modal.classList.toggle('book', !!modal.querySelector('.novel'))
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
   for (const field of modal.querySelectorAll('.localBlinds input'))
     field.addEventListener('input', () => {
-      $('#saveBlinds').textContent = 'Save'
+      $('#saveBlinds').textContent = tr('Save')
     })
 }
 modal.oncancel = (e) => {
@@ -376,13 +615,15 @@ function commitBlinds() {
   const blinds = { small: $('#smallBlind').valueAsNumber, big: $('#bigBlind').valueAsNumber }
   const error = $('#blindError')
   if (!validBlinds(blinds)) {
-    error.textContent = 'Use whole chips from 1 to 1,000,000. The big blind must exceed the small blind.'
+    error.textContent = tr(
+      'Use whole chips from 1 to 1,000,000. The big blind must exceed the small blind.',
+    )
     error.closest('details')?.setAttribute('open', '')
     error.scrollIntoView({ block: 'nearest' })
     return
   }
   if (!saveBlinds(blinds)) {
-    error.textContent = 'Could not save. Check your browser storage settings.'
+    error.textContent = tr('Could not save. Check your browser storage settings.')
     return
   }
   error.textContent = ''
@@ -421,13 +662,20 @@ function settingsPanel(blinds: Blinds) {
     '</details>'
   panel(
     'Settings',
-    '<div id="preferences">' +
+    '<div id="preferences"><label class="soloCount">Language<select id="language"><option value="en">English</option><option value="zh">简体中文</option></select></label>' +
       section('styleChoice', 'Table style', modes[mode].title, modeCards()) +
       button('settingsSound', 'Sound effects<b>' + (muted ? 'Off' : 'On') + '</b>') +
       button('settingsMusic', 'Background music<b>' + (music ? 'On' : 'Off') + '</b>') +
       (room?.state && !isHost()
-        ? '<small class="scope">Bot style · ' + botStyle(game.botStyle) + ' (host setting)</small>'
-        : styleControl(room?.state ? botStyle(game.botStyle) : style)) +
+        ? '<small class="scope">Bots · ' +
+          botLevel(game.botLevel) +
+          ' · ' +
+          botStyle(game.botStyle) +
+          ' (host setting)</small>'
+        : botControls(
+            room?.state ? botLevel(game.botLevel) : level,
+            room?.state ? botStyle(game.botStyle) : style,
+          )) +
       (!room?.state
         ? '<h3>Solo game</h3>' +
           botSelector() +
@@ -451,6 +699,7 @@ function settingsPanel(blinds: Blinds) {
       button('saveBlinds', 'Save', 'primary') +
       '</div>',
   )
+  modal.querySelector<HTMLSelectElement>('#language').value = zh ? 'zh' : 'en'
   $('#settingsMusic').setAttribute('aria-pressed', String(music))
   $('#settingsSound').setAttribute('aria-pressed', String(!muted))
   const selector = modal.querySelector<HTMLSelectElement>('#soloBots')
@@ -471,7 +720,7 @@ function chooseSetting(button: HTMLButtonElement) {
   const style = button.id.startsWith('mode-')
   const id = button.id.slice(5)
   section.querySelector('summary small').textContent = style
-    ? modes[id].title
+    ? tr(modes[id].title)
     : 'Lineup ' + (Number(button.id.slice(-1)) + 1)
   if (style && $('#lineupChoice')) $('#lineupChoice').hidden = id !== 'velvet'
   section.open = false
@@ -482,11 +731,15 @@ function applySettings() {
   const team = modal.querySelector('.roster.chosen')
   const nextLineup = team ? Number(team.id.slice(-1)) : lineup
   const nextBots = Number(modal.querySelector<HTMLSelectElement>('#soloBots')?.value ?? soloBots)
+  const nextLevel = selectedLevel()
   const nextStyle = selectedStyle()
   const nextMusic = $('#settingsMusic').getAttribute('aria-pressed') === 'true'
   const nextMute = $('#settingsSound').getAttribute('aria-pressed') === 'false'
-  const changed = nextMode !== mode || nextLineup !== lineup
+  const nextLang = modal.querySelector<HTMLSelectElement>('#language').value
+  const changed = nextMode !== mode || nextLineup !== lineup || zh !== (nextLang === 'zh')
   try {
+    localStorage.language = nextLang
+    localStorage.botLevel = nextLevel
     localStorage.botStyle = nextStyle
     localStorage.mode = nextMode
     localStorage.lineup = String(nextLineup)
@@ -494,23 +747,29 @@ function applySettings() {
     localStorage.music = nextMusic ? 'on' : 'off'
     localStorage.mute = nextMute ? 'yes' : 'no'
   } catch {
-    $('#blindError').textContent = 'Could not save. Check your browser storage settings.'
+    $('#blindError').textContent = tr('Could not save. Check your browser storage settings.')
     return
   }
+  language(nextLang === 'zh')
+  level = nextLevel
   style = nextStyle
-  if (room?.state && isHost() && game.botStyle !== style) request('setBotStyle', { style })
-  else if (game && !room?.state) game.botStyle = style
+  if (room?.state && isHost() && (game.botStyle !== style || game.botLevel !== level))
+    request('setBotStyle', { style, level })
+  else if (game && !room?.state) {
+    game.botStyle = style
+    game.botLevel = level
+  }
   lineup = nextLineup
   soloBots = nextBots
   muted = nextMute
   music = nextMusic
   syncAudio(nextMode)
   unlock()
-  if (changed) {
+  if (changed || (game && !room?.state)) {
     mode = nextMode
     setMode()
     $('#deskChat').replaceChildren()
-    if (game) {
+    if (game && !atHome()) {
       const keep = end
       render(true)
       end = keep
@@ -519,6 +778,19 @@ function applySettings() {
   close()
 }
 function gameMenu() {
+  if (touring) {
+    panel(
+      tr('Story Mode'),
+      '<div id="pauseMenu">' +
+        button('close2', 'Resume', 'primary') +
+        button('chapter', 'Back to story') +
+        button('history', 'Hand history') +
+        button('help', 'How to play') +
+        button('mainMenu', 'Main menu') +
+        '</div>',
+    )
+    return
+  }
   const shared = !!room?.state
   panel(
     gameTitle(),
@@ -606,7 +878,7 @@ function raise() {
     $('#amount').value = fmt(n)
     $('#after').textContent = fmt(pot(game) + spent)
     $('#left').textContent = fmt(p.stack - spent)
-    $('#confirm').textContent = (n === o.max ? 'All in' : label) + ' ' + fmt(n)
+    $('#confirm').textContent = tr(n === o.max ? 'All in' : label) + ' ' + fmt(n)
     $('#minus').disabled = n === o.min
     $('#plus').disabled = n === o.max
     presets.forEach((v, i) =>
@@ -659,9 +931,12 @@ function feed() {
     ? 'Room ' + room.code + ' · ' + room.names.length + ' seats'
     : 'Solo'
   $('#tableMode').textContent += ' · Blinds ' + blindLabel(g.blinds)
+  $('#deskLevel').textContent = botLevel(g.botLevel)
   $('#deskStyle').textContent = botStyle(g.botStyle)
   $('#deskTheme').textContent = modes[mode].title
   $('#deskRoom').textContent = room ? 'Room ' + room.code : 'Local Multiplayer'
+  for (const id of ['tableMode', 'deskLevel', 'deskStyle', 'deskTheme', 'deskRoom'])
+    $('#' + id).textContent = tr($('#' + id).textContent)
   drawFeed(g, displayName)
   $('#feed').scrollTop = $('#feed').scrollHeight
   updateChat()
@@ -669,7 +944,9 @@ function feed() {
 function chatForm() {
   return (
     '<div class="messages" role="log" aria-live="polite"></div><div class="quick">' +
-    modes[mode].quick.map((text, i) => button('say' + i, text)).join('') +
+    quick(mode)
+      .map((text, i) => button('say' + i, text))
+      .join('') +
     '</div><form class="compose"><input aria-label="Chat message" placeholder="Say something…" maxlength="180" autocomplete="off" required><button aria-label="Send message" type="submit">➤</button></form>'
   )
 }
@@ -684,7 +961,10 @@ function updateChat() {
   $('#feed').hidden = active
   $('#logTab').classList.toggle('chosen', !active)
   $('#chatTab').classList.toggle('chosen', active)
-  if (active && !$('#deskChat form')) $('#deskChat').innerHTML = chatForm()
+  if (active && !$('#deskChat form')) {
+    $('#deskChat').innerHTML = chatForm()
+    translatePanel($('#deskChat'))
+  }
   const visible = !!(modal.open && modal.querySelector('.compose')) || (active && !modal.open)
   if (!room || visible) unread = 0
   else if (latest && latest !== lastMessage && msgs.at(-1).name !== room.names[room.me]) unread++
@@ -694,7 +974,7 @@ function updateChat() {
     if (el.dataset.latest === latest) continue
     el.dataset.latest = latest
     el.replaceChildren()
-    if (!msgs.length) el.textContent = 'Start the conversation.'
+    if (!msgs.length) el.textContent = tr('Start the conversation.')
     for (const msg of msgs) {
       const line = document.createElement('div'),
         name = document.createElement('b')
@@ -742,9 +1022,20 @@ function updateHome() {
     fmt(game ? game.players[0].stack : startingChips(blinds)) +
     ' chips · Blinds ' +
     blindLabel(blinds)
-  $('#playSolo').textContent = game ? 'Resume' : 'New Game'
+  if (zh)
+    $('#homeStakes').textContent =
+      (game ? '第 ' + game.hand + ' 手' : count + ' 位电脑对手') +
+      ' · ' +
+      fmt(game ? game.players[0].stack : startingChips(blinds)) +
+      ' 筹码 · 盲注 ' +
+      blindLabel(blinds)
+  if (game) $('#newGame').textContent = tr('New Game')
+  $('#story').hidden = !!room
+  $('#story').textContent =
+    tr('Story Mode') + '  ·  ' + (tour.stage === stages ? '★' : tour.stage + 1 + ' / ' + stages)
+  $('#playSolo').textContent = game ? tr('Resume') : say('Solo game', '单人游戏')
   $('#newGame').hidden = !game
-  $('#homeLocal').textContent = room?.code ? 'Room ' + room.code : 'Local Multiplayer'
+  $('#homeLocal').textContent = tr(room?.code ? 'Room ' + room.code : 'Local Multiplayer')
 }
 function startSolo() {
   document.body.classList.remove('atHome')
@@ -808,7 +1099,7 @@ function multiplayerTab(join: boolean) {
 function status(text: string) {
   signalStatus = text
   const out = $('#error')
-  if (out) out.textContent = text
+  if (out) out.textContent = tr(text)
 }
 function newPeer() {
   if (!window.RTCPeerConnection || !crypto.randomUUID) throw Error('Use HTTPS for direct play.')
@@ -981,7 +1272,7 @@ function lobby() {
     .map(
       (n, i) =>
         '<div class="playerLine"><span>' +
-        safe(room.bots[i] ? modes[mode].names[room.bots.slice(0, i).filter(Boolean).length] : n) +
+        safe(room.bots[i] ? nameOf(mode, room.bots.slice(0, i).filter(Boolean).length) : n) +
         '</span><b>' +
         (room.bots[i] ? 'BOT' : i === (room.hostIndex ?? 0) ? 'HOST' : '') +
         (i === room.me ? ' · YOU' : '') +
@@ -998,7 +1289,7 @@ function lobby() {
         '</summary>' +
         localFields(room.blinds) +
         '</details>' +
-        styleControl(selectedStyle()) +
+        botControls(selectedLevel(), selectedStyle()) +
         '<div class="bankFields"><label>Buy-in · ' +
         'chips' +
         '<input id="buyIn" type="number" inputmode="numeric" min="' +
@@ -1084,6 +1375,7 @@ function applyRoom(data: TableView) {
   if (
     handChanged ||
     game.rev !== data.state.rev ||
+    game.botLevel !== data.state.botLevel ||
     game.botStyle !== data.state.botStyle ||
     changed ||
     bankChanged
@@ -1128,7 +1420,7 @@ function applyRoom(data: TableView) {
 function toast(text: string) {
   const note = document.createElement('div')
   note.className = 'toast'
-  note.textContent = text
+  note.textContent = tr(text)
   ;(modal.open ? modal : document.body).append(note)
   setTimeout(() => note.remove(), 3500)
 }
@@ -1163,7 +1455,7 @@ async function request(op: string, extra = {}) {
       }
       return
     }
-    if (modal.querySelector('h2')?.textContent === 'Reconnecting…') close()
+    if (modal.querySelector('h2')?.textContent === tr('Reconnecting…')) close()
     sessionStorage.table = JSON.stringify({ code: data.code, token: data.token })
     applyRoom(data)
   } catch {
@@ -1180,7 +1472,7 @@ setInterval(() => {
   if (room && !room.peer) request('poll')
 }, 650)
 function syncAudio(style: string) {
-  setAudio(!muted, music ? style : '')
+  setAudio(!muted, music ? (['garage', 'korea', 'yacht'].includes(style) ? 'casino' : style) : '')
   $('#sound').classList.toggle('muted', muted && !music)
 }
 syncAudio(mode)
@@ -1190,21 +1482,35 @@ document.onclick = (e) => {
   if (!b) return
   if (b.matches('.modeCard,.roster')) return chooseSetting(b)
   if (b.id.startsWith('say')) {
-    request('chat', { text: modes[mode].quick[+b.id.slice(-1)] })
+    request('chat', { text: quick(mode)[+b.id.slice(-1)] })
     return
   }
   unlock()
   if (!['sound', 'fold', 'call', 'confirm', 'next'].includes(b.id)) clickSound()
   switch (b.id) {
+    case 'story':
+    case 'chapter':
+      cutscene()
+      break
+    case 'enterTour':
+      enterStory()
+      break
+    case 'tourDone':
+      close()
+      break
     case 'playSolo':
       if (!game) startSolo()
       else {
         document.body.classList.remove('atHome')
         close()
-        feed()
+        render(true)
       }
       break
     case 'mainMenu':
+      if (touring) {
+        leaveStory()
+        break
+      }
       if (!room?.state) {
         dealFX([], true)
         document.body.classList.add('atHome')
@@ -1260,7 +1566,7 @@ document.onclick = (e) => {
       $('#smallBlind').value = String(defaultBlinds.small)
       $('#bigBlind').value = String(defaultBlinds.big)
       $('#blindError').textContent = ''
-      $('#saveBlinds').textContent = 'Save'
+      $('#saveBlinds').textContent = tr('Save')
       break
     case 'saveBlinds': {
       const standalone = !modal.querySelector('.localBlinds')
@@ -1269,7 +1575,7 @@ document.onclick = (e) => {
       if (standalone) applySettings()
       else {
         const save = $('#saveBlinds')
-        if (save) save.textContent = 'Saved'
+        if (save) save.textContent = tr('Saved')
       }
       break
     }
@@ -1312,7 +1618,7 @@ document.onclick = (e) => {
     case 'settingsSound': {
       const enabled = b.getAttribute('aria-pressed') !== 'true'
       b.setAttribute('aria-pressed', String(enabled))
-      b.querySelector('b').textContent = enabled ? 'On' : 'Off'
+      b.querySelector('b').textContent = tr(enabled ? 'On' : 'Off')
       break
     }
     case 'sound':
@@ -1333,6 +1639,7 @@ document.onclick = (e) => {
     case 'wifi':
     case 'wifi2':
     case 'deskRoom':
+      if (touring) break
       room ? lobby() : localMultiplayer()
       if (b.id === 'wifi2' && !room) menuBack()
       break
@@ -1449,7 +1756,7 @@ document.onclick = (e) => {
         return toast('Enter whole chips · ' + fmt(room.blinds.big) + '–1,000,000')
       if (!/^\d+(?:\.\d{1,2})?$/.test(cash) || cents > 100000000)
         return toast('Enter a euro amount up to €1,000,000')
-      request('start', { buyIn, cents, style: selectedStyle() })
+      request('start', { buyIn, cents, level: selectedLevel(), style: selectedStyle() })
       break
     }
     case 'addBot':
@@ -1465,6 +1772,10 @@ document.onclick = (e) => {
       fresh()
       break
     case 'next':
+      if (touring) {
+        nextStory()
+        break
+      }
       if (room?.state) request('next', { rev: game.rev })
       else if (!room && (game.over || !game.players[0].stack)) fresh()
       else {

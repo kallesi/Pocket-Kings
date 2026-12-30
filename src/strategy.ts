@@ -4,9 +4,23 @@ export function botStyle(value: unknown): BotStyle {
   return styles.find((s) => s === value) ?? 'Balanced'
 }
 
+export const levels = ['Drunk', 'Casual', 'Regular'] as const
+export type BotLevel = (typeof levels)[number]
+export function botLevel(value: unknown): BotLevel {
+  return levels.find((s) => s === value) ?? 'Casual'
+}
+
+// Difficulty affects judgement, while aggression controls betting frequency.
+const skills = {
+  Drunk: { samples: 32, error: 0.26, chase: 0.31, hesitation: 0.38 },
+  Casual: { samples: 128, error: 0.11, chase: 0.09, hesitation: 0.14 },
+  Regular: { samples: 512, error: 0, chase: 0, hesitation: 0 },
+}
+
 interface Engine {
   setCard(slot: number, card: number): void
   evaluate(pair: number): number
+  evaluateCards(pair: number, count: number): number
   simulate(known: number, opponents: number, trials: number, seed: number): number
 }
 let engine: Engine | undefined
@@ -18,6 +32,14 @@ export async function loadEquity(bytes: ArrayBuffer) {
 
 const rank = (card: string) => '23456789TJQKA'.indexOf(card[0])
 export const encode = (card: string) => Number(card[1]) * 13 + rank(card)
+
+export function evaluateLive(cards: string[]) {
+  if (!engine || cards.length < 2 || cards.length > 7) return undefined
+  for (let i = 0; i < cards.length; i++) engine.setCard(i, encode(cards[i]))
+  const value = engine.evaluateCards(0, cards.length)
+  const type = value >>> 26
+  return { value, type: type === 8 && value & 4096 ? 9 : type }
+}
 
 export function equity(hole: string[], board: string[], opponents: number, seed: number, trials = 512) {
   if (!engine) return undefined
@@ -38,6 +60,7 @@ export interface Decision {
   big?: number
   opponents?: number
   late?: boolean
+  level?: BotLevel
   style?: BotStyle
   raises?: number
   trials?: number
@@ -70,18 +93,21 @@ export function decide(
     raises = 0,
   } = d
   const profile = profiles[style]
+  const skill = skills[botLevel(d.level)]
   const pre = !board.length
   const facing = high > (pre ? big : 0)
   const price = call / (pool + call || 1)
-  const share =
-    equity(hole, board, opponents, d.seed ?? Math.floor(Math.random() * 4294967296), d.trials) ??
-    fallback()
+  const seed = d.seed ?? Math.floor(Math.random() * 4294967296)
+  const trials = Math.min(d.trials ?? skill.samples, skill.samples)
+  const share = equity(hole, board, opponents, seed, trials) ?? fallback()
+  // Keep the judgement error independent of the action roll and the real deck.
+  const error = ((seed >>> 0) / 2147483648 - 1) * skill.error
   const fair = 1 / (1 + opponents)
   // Opponents who put money in voluntarily are stronger than random hands.
   const risk = facing
     ? Math.min(0.25, 0.05 + price * 0.22 + raises * 0.028 + (call > max * 0.35 ? 0.055 : 0))
     : 0
-  const edge = share - risk
+  const edge = share + error - risk
   const strong = edge > fair + (1 - fair) * (pre ? 0.24 : 0.31)
   const premium = edge > 0.7 || share > 0.91
   const initiative = late ? 1.28 : 0.82
@@ -91,7 +117,7 @@ export function decide(
   if (
     raise &&
     raises < 2 &&
-    roll < (strong ? value : bluff) &&
+    roll < (strong ? value * (1 - skill.hesitation) : bluff) &&
     (strong || (!facing && max > pool && high <= big))
   ) {
     const fraction = roll < 0.12 ? 0.34 : late ? 0.65 : 0.5
@@ -103,5 +129,7 @@ export function decide(
   const floor = pre ? fair * (late ? 0.66 : 0.87) : 0
   const required = Math.max(floor, price) + profile.margin * (0.5 + fair) - (late ? 0.025 : 0)
   const mix = Math.min(1, Math.max(0, 0.5 + (edge - required) / (0.14 + fair * 0.24)))
-  return [roll < mix ? 'call' : 'fold']
+  // Chase some bad draws, but get less tempted as a call approaches an all-in.
+  const chase = skill.chase * (1 - 0.75 * Math.min(1, call / Math.max(1, max)))
+  return [roll < mix + (1 - mix) * chase ? 'call' : 'fold']
 }

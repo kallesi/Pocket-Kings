@@ -1,3 +1,5 @@
+import { tr, say } from './lang.ts'
+import { moveFX, burst } from './fx.ts'
 import { useState, useEffect } from 'preact/hooks'
 import { cardSound, cue } from './sound.ts'
 import { defaultBuyIn } from './blinds.ts'
@@ -22,12 +24,15 @@ export function describe(entry?: Action) {
   if (!entry) return ''
   const { action, amount, allIn } = entry
   return (
-    (action === 'Raise' ? 'Raise to' : action) +
+    tr(action === 'Raise' ? 'Raise to' : action) +
     (amount ? ' ' + fmt(amount) : '') +
-    (allIn ? ' · All in' : '')
+    (allIn ? ' · ' + tr('All in') : '')
   )
 }
 interface TableProps {
+  touring?: boolean
+  simo?: boolean
+  korea?: boolean
   g: Game
   me: number
   bots?: boolean[]
@@ -206,6 +211,14 @@ function Seat({
         (winner ? ' winner' : '')
       }
       data-player={i}
+      data-avatar={avatar}
+      data-still={
+        t.simo && i === 1
+          ? 'simo'
+          : document.body.dataset.mode === 'korea' && avatar === 0
+            ? 'kim'
+            : undefined
+      }
       style={{ ...railPosition(g.players.length, offset), '--portrait': 'url(' + art + '.webp)' }}
     >
       <div
@@ -221,9 +234,9 @@ function Seat({
       </div>
       <div class="tag">
         <span class="seatName">{t.displayName(i)}</span>
-        {t.bots?.[i] && <small> BOT</small>}
+        {t.bots?.[i] && <small>{say(' BOT', ' 电脑')}</small>}
         {rank ? (
-          <b class="seatRank">{rank}</b>
+          <b class="seatRank">{tr(rank)}</b>
         ) : (
           <Balance unit={g.bank?.buyIn} chips={v.stack - (g.show ? (g.result?.[i] ?? 0) : 0)} />
         )}
@@ -239,8 +252,10 @@ function Seat({
         {live ? (
           <>
             <i class="chip" />
-            {entry?.allIn ? 'All in' : entry?.action || 'Bet'} <strong>{fmt(v.bet)}</strong>
+            {tr(entry?.allIn ? 'All in' : entry?.action || 'Bet')} <strong>{fmt(v.bet)}</strong>
           </>
+        ) : !v.hole.length && !v.stack ? (
+          tr('Eliminated')
         ) : (
           describe(entry)
         )}
@@ -259,34 +274,43 @@ const stacks = (
     ))}
   </div>
 )
-function Controls({ g, me, blocked, linking, bots }: TableProps) {
+function Controls({ g, me, blocked, linking, bots, touring }: TableProps) {
+  if (touring && g.result && (g.over || !g.players[0].stack))
+    return (
+      <button id="next" class="amber victory">
+        {tr(g.over && g.players[0].stack ? 'Table won' : 'Eliminated')} ·{' '}
+        {tr(g.players[0].stack ? 'Continue story' : 'Retry table')}
+      </button>
+    )
   if (g.result && g.bank) {
     const broke = g.players[me].stack === 0
     if (ended(g))
       return (
         <button id="ledger" class="amber">
-          Final balances
+          {tr('Final balances')}
         </button>
       )
     return (
       <>
         <button class="mint" id="ledger">
-          Bank
+          {tr('Bank')}
         </button>
         {broke && (
           <button class="amber" id="rebuy">
-            Rebuy
+            {tr('Rebuy')}
           </button>
         )}
         {(!blocked || !broke) && (
           <button id="next" class="amber" disabled={blocked || !canContinue(g)}>
-            {linking
-              ? 'Linking…'
-              : blocked
-                ? 'Waiting for host'
-                : !canContinue(g)
-                  ? 'Waiting…'
-                  : 'Next hand'}
+            {tr(
+              linking
+                ? 'Linking…'
+                : blocked
+                  ? 'Waiting for host'
+                  : !canContinue(g)
+                    ? 'Waiting…'
+                    : 'Next hand',
+            )}
           </button>
         )}
       </>
@@ -295,13 +319,15 @@ function Controls({ g, me, blocked, linking, bots }: TableProps) {
   if (g.result)
     return (
       <button id="next" disabled={blocked} class="amber">
-        {linking
-          ? 'Linking players…'
-          : blocked
-            ? 'Waiting for host'
-            : g.over || (!bots && !g.players[me].stack)
-              ? 'Play again'
-              : 'Next hand'}
+        {tr(
+          linking
+            ? 'Linking players…'
+            : blocked
+              ? 'Waiting for host'
+              : g.over || (!bots && !g.players[me].stack)
+                ? 'Play again'
+                : 'Next hand',
+        )}
       </button>
     )
   const o = options(g),
@@ -312,7 +338,7 @@ function Controls({ g, me, blocked, linking, bots }: TableProps) {
   return (
     <>
       <button id="fold" class="coral" disabled={!mine}>
-        Fold
+        {tr('Fold')}
       </button>
       <button
         id="call"
@@ -320,7 +346,7 @@ function Controls({ g, me, blocked, linking, bots }: TableProps) {
         disabled={!mine}
         aria-label={paying ? 'Call ' + fmt(cost) + (cost === 1 ? ' chip' : ' chips') : label}
       >
-        {label}
+        {tr(label)}
         {paying && (
           <span class="callPrice" key={cost}>
             <i class="chip" aria-hidden="true" />
@@ -329,7 +355,7 @@ function Controls({ g, me, blocked, linking, bots }: TableProps) {
         )}
       </button>
       <button id="raise" class="amber" disabled={!mine || !o.raise}>
-        {g.high ? 'Raise' : 'Bet'}
+        {tr(g.high ? 'Raise' : 'Bet')}
       </button>
     </>
   )
@@ -351,6 +377,13 @@ function TableSeats({ table: t }: { table: TableProps }) {
   useEffect(() => {
     if (!watching) return
     if (!current) {
+      for (const win of order)
+        if (done[win.i])
+          moveFX(
+            win.i === me ? root('hero') : document.querySelector('[data-player="' + win.i + '"]'),
+            'Win',
+          )
+      if (net > 0) burst(true)
       cue(net > 0 ? 'Win' : net < 0 ? 'Lose' : 'Check')
       return
     }
@@ -363,7 +396,7 @@ function TableSeats({ table: t }: { table: TableProps }) {
   const latest: Action[] = []
   for (const event of g.history) latest[event.i] = event
   const winners = done
-    ?.map((n, i) => (n ? displayName(i) + ' · Pot ' + fmt(n) : ''))
+    ?.map((n, i) => (n ? displayName(i) + ' · ' + tr('Pot') + ' ' + fmt(n) : ''))
     .filter(Boolean)
     .join(' · ')
   const final = watching && !current
@@ -372,13 +405,13 @@ function TableSeats({ table: t }: { table: TableProps }) {
     <>
       {final ? (
         <div role="status" class={'verdict ' + (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even')}>
-          <small>{net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even'}</small>
+          <small>{tr(net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even')}</small>
           <b>{signed(net)}</b>
         </div>
       ) : (
         <div class="stats">
           <Markers g={g} i={me} />
-          {' You '}
+          {' ' + tr('You') + ' '}
           <Balance unit={g.bank?.buyIn} chips={current ? p.stack - done[me] : p.stack} />
           <small>{describe(latest[me])}</small>
         </div>
@@ -390,12 +423,12 @@ function TableSeats({ table: t }: { table: TableProps }) {
         key={done ? 'done' : 'live'}
       >
         {current ? (
-          displayName(current.i) + ' · ' + current.rank
+          displayName(current.i) + ' · ' + tr(current.rank)
         ) : done ? (
-          (summary?.leaders.length > 1 ? 'Split · ' : '') + winners
+          (summary?.leaders.length > 1 ? tr('Split') + ' · ' : '') + winners
         ) : (
           <>
-            {g.turn === me ? 'Your turn' : displayName(g.turn) + '…'}
+            {g.turn === me ? tr('Your turn') : displayName(g.turn) + '…'}
             {t.bots && <div id="clock" />}
           </>
         )}
@@ -406,12 +439,25 @@ function TableSeats({ table: t }: { table: TableProps }) {
   const pool = createPortal(
     <>
       {stacks}
-      <small>POT</small>
+      <small>{tr('POT')}</small>
       {fmt(pot(g))}
     </>,
     root('pool'),
   )
-  const street = done ? (g.show ? '' : 'Won by fold') : streets[g.board.length] + ' · Hand ' + g.hand
+  const street = done
+    ? g.show
+      ? ''
+      : tr('Won by fold')
+    : tr(streets[g.board.length]) + say(' · Hand ', ' · 第 ') + g.hand
+  const out =
+    done && !current
+      ? g.players.flatMap((p, i) => (!p.stack && p.hole.length ? [displayName(i)] : []))
+      : []
+  const notice =
+    out.length && (t.korea || t.touring)
+      ? (out.length > 1 ? out.length + say(' players', ' 人') : out[0]) +
+        (t.korea ? say(' · Executed off-screen', ' · 已处决') : say(' · Out', ' · 淘汰'))
+      : ''
   return (
     <>
       {g.players.map((_, i) =>
@@ -429,11 +475,11 @@ function TableSeats({ table: t }: { table: TableProps }) {
       )}
       {pool}
       {info}
-      {createPortal(<>{street}</>, root('street'))}
+      {createPortal(<>{notice ? <span class="outcome">{notice}</span> : street}</>, root('street'))}
       {createPortal(
         current ? (
           <button class="amber" id="skipReveal" onClick={() => setStep(order.length)}>
-            Skip reveal
+            {tr('Skip reveal')}
           </button>
         ) : (
           <Controls {...t} />
@@ -472,23 +518,25 @@ export function drawTable(t: TableProps) {
     </>,
     root('hero'),
   )
-  root('hand').textContent = p.fold
-    ? p.hole.length
-      ? 'Folded'
-      : 'Spectating'
-    : hands[category([...p.hole, ...g.board])]
+  root('hand').textContent = tr(
+    p.fold ? (p.hole.length ? 'Folded' : 'Spectating') : hands[category([...p.hole, ...g.board])],
+  )
   return done ? [] : Array.from(board.querySelectorAll<HTMLElement>('.card')).slice(from, g.board.length)
 }
 export function drawFeed(g: Game, name: (i: number) => string) {
   render(
     <>
       <h3>
-        Hand {g.hand}
-        <span>{g.players.length} seats</span>
+        {say('Hand ', '第 ')}
+        {g.hand}
+        <span>
+          {g.players.length}
+          {say(' seats', ' 位')}
+        </span>
       </h3>
       {g.history.map((entry, i) => (
         <div key={i} class="event">
-          {g.history[i - 1]?.street !== entry.street && <small>{streets[entry.street]}</small>}
+          {g.history[i - 1]?.street !== entry.street && <small>{tr(streets[entry.street])}</small>}
           <b>{name(entry.i)}</b>
           <span>{describe(entry)}</span>
         </div>

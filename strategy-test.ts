@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { loadEquity, equity, encode, styles } from './src/strategy.ts'
+import { loadEquity, equity, encode, styles, levels, evaluateLive } from './src/strategy.ts'
 import { score, bot, deal, chooseMove, ranks } from './src/poker.ts'
 const engine = await loadEquity(new Uint8Array(await readFile('public/equity.wasm')).buffer)
 const deck = [...ranks].flatMap((r) => [0, 1, 2, 3].map((s) => r + s))
@@ -25,6 +25,8 @@ for (let i = 0; i < 3500; i++) {
     ;[deck[j], deck[k]] = [deck[k], deck[j]]
   }
   compare(deck.slice(0, 7))
+  const partial = deck.slice(0, 2 + (i % 6))
+  assert.equal(evaluateLive(partial).type, Math.floor(score(partial) / 15 ** 5))
 }
 results.sort(([a], [b]) => a - b)
 results
@@ -60,26 +62,52 @@ const bluffCounts = styles.map((style) => {
   return bets
 })
 assert(bluffCounts[0] < bluffCounts[1] && bluffCounts[1] < bluffCounts[2])
-for (const style of styles) {
-  const g = deal(['A', 'B', 'C', 'D'])
-  g.botStyle = style
-  const deny = () => assert.fail('Accessed a hidden card')
-  Object.defineProperty(g, 'deck', { get: deny })
-  g.players.forEach((p, i) => {
-    if (i !== g.turn) Object.defineProperty(p, 'hole', { get: deny })
-  })
-  assert(bot(g))
-  for (let i = 0; i < 50; i++) {
-    const hand = deal(Array.from({ length: 2 + (i % 9) }, (_, j) => String(j)))
-    hand.botStyle = style
-    while (!hand.result) assert(bot(hand))
-    assert.equal(
-      hand.players.reduce((sum, p) => sum + p.stack, 0),
-      hand.players.length * 200,
-    )
+for (const style of styles)
+  for (const level of levels) {
+    const g = deal(['A', 'B', 'C', 'D'])
+    g.botStyle = style
+    const deny = () => assert.fail('Accessed a hidden card')
+    Object.defineProperty(g, 'deck', { get: deny })
+    g.players.forEach((p, i) => {
+      if (i !== g.turn) Object.defineProperty(p, 'hole', { get: deny })
+    })
+    assert(bot(g))
+    for (let i = 0; i < 50; i++) {
+      const hand = deal(Array.from({ length: 2 + (i % 9) }, (_, j) => String(j)))
+      hand.botLevel = level
+      hand.botStyle = style
+      while (!hand.result) assert(bot(hand))
+      assert.equal(
+        hand.players.reduce((sum, p) => sum + p.stack, 0),
+        hand.players.length * 200,
+      )
+    }
   }
-}
 console.log(
   'WASM rankings, equity, bot privacy and chip conservation passed. Bluff counts per 200 checks:',
   bluffCounts,
 )
+const calls = levels.map((level) => {
+  let count = 0
+  for (let i = 0; i < 300; i++) {
+    const [action] = chooseMove(
+      {
+        level,
+        hole: ['20', '73'],
+        board: ['A0', 'K1', 'Q2', '90', '31'],
+        high: 30,
+        pool: 60,
+        call: 30,
+        min: 60,
+        max: 200,
+        raise: true,
+        seed: 123,
+      },
+      i / 300,
+    )
+    if (action === 'call') count++
+  }
+  return count
+})
+assert(calls[0] > calls[1] && calls[1] > calls[2])
+console.log('Weak river calls by difficulty', calls)

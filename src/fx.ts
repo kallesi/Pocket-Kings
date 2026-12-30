@@ -1,3 +1,4 @@
+import { tr } from './lang.ts'
 import { reactFace } from './reactions.ts'
 import { dealerArt } from './dealer.ts'
 import { cardSound } from './sound.ts'
@@ -52,7 +53,10 @@ if (gl && !reduced) {
  if(flight>=0.){
   float t=(flight-seed.x*.024)/duration;
   float u=clamp(t,0.,1.);
-  vec2 xy=mix(path.xy,path.zw,u)+4.*u*(1.-u)*vec2(seed.y,-48.);
+  float travel=min(1.,u/.83);
+  float rebound=max(0.,(u-.83)/.17);
+  float lift=sin(3.14159*travel)*(38.+abs(seed.y)*.55)+sin(3.14159*rebound)*6.;
+  vec2 xy=mix(path.xy,path.zw,travel)+vec2(4.*travel*(1.-travel)*seed.y,-lift);
   gl_Position=vec4((xy/screen*2.-1.)*vec2(1.,-1.),0.,1.);
   gl_PointSize=28.*pixel*(.55+.7*sin(u*3.14159));
   data=vec3(smoothstep(0.,.12,t)*(1.-smoothstep(.88,1.,t)),seed.z,u*6.28);
@@ -209,7 +213,7 @@ export function impact(label: string, heavy = false) {
   document.body.append(layer)
   setTimeout(() => layer.remove(), 1400)
   const power = heavy ? 8 : 3
-  for (const sel of ['.rail', '#board', '.seat', '#hero']) {
+  for (const sel of ['.rail', '#board', '.seat:not([data-still])', '#hero']) {
     document.querySelectorAll(sel).forEach((el) =>
       el.animate(
         [0, 1, -1, 0.6, -0.4, 0].map((x, i) => ({
@@ -229,7 +233,7 @@ export function moveFX(seat: HTMLElement, action: string, allIn = false) {
   const pool = document.querySelector('#pool .stacks') ?? document.getElementById('pool')
   const origin = seat.querySelector('.pair') || seat
   const face = seat.querySelector('.face') || seat
-  if (face !== seat) reactFace(face, action, allIn)
+  if (!seat.dataset.still && face !== seat) reactFace(face, action, allIn)
   const winner = action === 'Win'
   const center = (el: Element) => {
     const r = el.getBoundingClientRect()
@@ -239,10 +243,11 @@ export function moveFX(seat: HTMLElement, action: string, allIn = false) {
   const [tx, ty] = center(winner ? origin : pool)
   const heavy = allIn || winner
   const scale = heavy ? 1.23 : 1.12
-  face.animate(
-    [{ scale: 1 }, { scale, rotate: '-5deg' }, { scale: 0.97, rotate: '3deg' }, { scale: 1 }],
-    { duration: 420, delay: winner ? 490 : 0 },
-  )
+  if (!seat.dataset.still)
+    face.animate(
+      [{ scale: 1 }, { scale, rotate: '-5deg' }, { scale: 0.97, rotate: '3deg' }, { scale: 1 }],
+      { duration: 420, delay: winner ? 490 : 0 },
+    )
   const badge = seat.querySelector('.last')
   badge?.animate([{ scale: 0.7 }, { scale: 1.16 }, { scale: 1 }], { duration: 280 })
   if (action === 'Check') {
@@ -310,7 +315,17 @@ export function moveFX(seat: HTMLElement, action: string, allIn = false) {
         { duration: heavy ? 650 : 540, delay: j * 24 + (winner ? 340 : 0), fill: 'both' },
       ).onfinish = () => el.remove()
     }
-  if (!winner) pool.animate([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { delay: 360, duration: 320 })
+  const landing = winner ? (seat.querySelector('.tag') ?? document.getElementById('hand')) : pool
+  landing.animate(
+    [
+      { scale: '1 1' },
+      { scale: '1.2 .88', offset: 0.19 },
+      { scale: 1.13, offset: 0.46 },
+      { scale: 0.98, offset: 0.76 },
+      { scale: 1 },
+    ],
+    { delay: winner ? 860 : heavy ? 520 : 435, duration: 390, easing: 'ease-out' },
+  )
 }
 
 // Flying cards are always backs, including during a showdown or a fast-forward.
@@ -369,7 +384,7 @@ export function dealFX(cards: HTMLElement[], reset: boolean) {
   if (flop) {
     const title = document.createElement('div')
     title.className = 'flopTitle'
-    title.textContent = 'FLOP'
+    title.textContent = tr('FLOP')
     title.style.left = board.left + board.width / 2 + 'px'
     title.style.top = board.top + board.height / 2 + 'px'
     layer.append(title)

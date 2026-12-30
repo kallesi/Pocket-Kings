@@ -64,12 +64,13 @@ for (const finish of [false, true]) {
     b.send('start', { blinds: { small: 1, big: 2 } })
     flush()
     assert(!a.game)
-    a.send('start', { style: 'Bluffy' })
+    a.send('start', { level: 'Drunk', style: 'Bluffy' })
     flush()
-    b.send('setBotStyle', { style: 'Conservative' })
+    b.send('setBotStyle', { level: 'Regular', style: 'Conservative' })
     flush()
     assert.equal(a.game.botStyle, 'Bluffy')
-    a.send('setBotStyle', { style: 'Conservative' })
+    assert.equal(a.game.botLevel, 'Drunk')
+    a.send('setBotStyle', { level: 'Regular', style: 'Conservative' })
     flush()
     a.send('setBlinds', { blinds: { small: 2, big: 4 } })
     flush()
@@ -98,6 +99,7 @@ for (const finish of [false, true]) {
     flush()
     assert(b.host)
     assert.equal(b.game.botStyle, 'Conservative')
+    assert.equal(b.game.botLevel, 'Regular')
     assert.equal(c.view.hostIndex, 1)
     assert.deepEqual(
       b.game.players.map((p) => p.stack + (finish ? 0 : p.total)),
@@ -108,6 +110,7 @@ for (const finish of [false, true]) {
       flush()
       assert.equal(c.game.hand, 2)
     }
+    assert.equal(c.game.botLevel, 'Regular')
     assert.deepEqual(c.game.blinds, stakes)
     assert.deepEqual(
       c.game.history.slice(0, 2).map((h) => h.amount),

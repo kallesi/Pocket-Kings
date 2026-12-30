@@ -6,17 +6,35 @@ Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-f
 
 At showdown, each remaining player’s cards enlarge and turn over at their seat, clockwise, with their hand rank below. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
 
-Choose **New Game** to deal the first hand. **Menu → Main Menu** pauses solo play. Choose **Resume** to continue while the app stays open, or **New Game** to replace the paused game after confirmation. **Menu → Quit Game** discards the solo game and keeps your settings. In multiplayer, quitting leaves the table without settling the bank.
+## The Red Toolbox
+
+**Story Mode** follows a garage family through 24 elimination tournaments. Start in Helsinki and travel through Kuopio, Compton, Naples, Harbin, Macau and Monte Carlo before boarding a yacht. Table sizes, starting stacks, blind intervals and opponent behaviour change along the way. A busted player is out for the tournament. Take all the chips to advance. If you bust, retry that table with a fresh deal. There are no rebuys.
+
+The story saves on this device after each action. Return through **Main menu → Story Mode**. Clearing site data removes the checkpoint. The tour starts at Drunk difficulty and builds to Regular. The 15-hour target assumes roughly 1,080 hands at 50 seconds each. Actual time depends on folding, knockouts and retries.
+
+<p align="center">
+  <img src="docs/screenshots/story.png" width="31%" alt="The wrong key, the opening scene of The Red Toolbox">
+  <img src="docs/screenshots/cnstory.png" width="31%" alt="Opening scene in simplified Chinese">
+  <img src="docs/screenshots/yacht.png" width="31%" alt="The yacht table at dawn">
+</p>
+
+The story and its encounters are fiction. The sauna boss is a fictional appearance by Simo Häyhä. The separate North Korea theme is political satire with non-graphic execution notices in solo games. These notices do not apply to multiplayer. The Pimp’s portrait was adapted from supplied artwork. Verify commercial rights before distribution.
+
+## Free play
+
+Choose **Solo game** to deal the first hand. **Menu → Main Menu** pauses solo play. Choose **Resume** to continue while the app stays open, or **New Game** to replace the paused game after confirmation. **Menu → Quit Game** discards the solo game and keeps your settings. In multiplayer, quitting leaves the table without settling the bank.
 
 Use **Settings → Solo bots** to choose 1–9 opponents. Three is the default. Changes apply when starting or restarting a game. **Local Multiplayer** supports up to nine human players and up to nine bots, with ten seats in total. At tables with five or more seats, players sit around the oval rail. The player taking a turn leans forward, and your cards lift when it’s your turn.
 
-**Settings → Bot style** sets every bot at once. Conservative folds more marginal hands and bluffs rarely. Balanced is the default. Bluffy bets more often with weak hands and calls wider. Save to apply the choice to upcoming decisions. In multiplayer the host controls the style, which survives a host switch.
+**Settings → Difficulty** controls judgement. Drunk chases too many losing hands. Casual makes occasional mistakes and is the default. Regular uses the full odds estimate.
 
-Bots sample 512 possible outcomes per normal decision using a local WebAssembly evaluator, or 96 when fast-forwarding. They estimate pot share against random unseen cards, then weigh price, position and betting pressure. The simulation cannot see the deal deck or other hands. A heuristic fallback handles unavailable WebAssembly.
+**Settings → Aggression** sets every bot at once. Conservative folds more marginal hands and bluffs rarely. Balanced is the default. Bluffy bets more often with weak hands and calls wider. Save to apply the choice to upcoming decisions. In multiplayer the host controls the style, which survives a host switch.
+
+The WebAssembly evaluator ranks live hands and samples 32, 128 or 512 outcomes per decision at the three levels, capped at 96 when fast-forwarding. They estimate pot share against random unseen cards, then weigh price, position and betting pressure. The simulation cannot see the deal deck or other hands. A heuristic fallback handles unavailable WebAssembly.
 
 In solo Italian Brainrot, use **Settings → Choose opponents** to select one of three lineups with nine player handles. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
-Casino is the default for new players. It features nine illustrated regulars, green felt and light table talk. Change it in **Settings → Table style**. Existing saved choices are preserved.
+Garage is the default for new players. Casino remains available. Change it in **Settings → Table style**. Existing saved choices are preserved.
 
 ## Screenshots
 
@@ -43,7 +61,7 @@ Rotate your phone during a hand to put the menu on the left and betting controls
 
 ## Macau ’88
 
-Choose **Settings → Table style → Macau ’88**, then tap **Save**. Nine big personalities trade Cantonese wisecracks at a neon-lit 1980s Macau table. The controls stay in English. The portraits and background are original artwork cached for offline play.
+Choose **Settings → Table style → Macau ’88**, then tap **Save**. Nine big personalities trade wisecracks at a neon-lit 1980s Macau table. The portraits and background are original artwork cached for offline play.
 
 <p>
   <img src="docs/screenshots/macau.png" width="32%" alt="Macau ’88 launch screen overlooking the harbour">
@@ -52,7 +70,7 @@ Choose **Settings → Table style → Macau ’88**, then tap **Save**. Nine big
 
 ## Settings
 
-Each table has its own instrumental loop. Casino plays lounge jazz, Italian Brainrot has a spooky music-box mix with warm bass and the source recording’s original timing, Macau ’88 has retro funk, Dongbei has a playful folk groove and Bompton has laid-back West Coast funk. Music starts on your first interaction and works offline. The speaker button mutes both music and effects and restores your previous mix.
+Perkele plays Finnish humppa. Garage, Casino, Yacht and North Korea share the lounge loop. Italian Brainrot has a spooky music-box mix with warm bass and the source recording’s original timing, Macau ’88 has retro funk, Dongbei has a playful folk groove and Bompton has laid-back West Coast funk. Music starts on your first interaction and works offline. The speaker button mutes both music and effects and restores your previous mix.
 
 Open **Settings** from the main menu or the table to change background music, sound effects, table style, solo Italian Brainrot opponents and blinds. Tap **Save** to apply your changes on this device. **Cancel** or **×** discards your edits. Open **How to play** from the main menu or the table for rules and hand rankings. Changing the lineup here keeps a paused solo hand intact.
 
@@ -62,7 +80,7 @@ Set the small and big blinds independently in whole chips. The big blind must ex
 
 ## Play from phones
 
-Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Table style** to pick Casino (default), Italian Brainrot, Macau ’88, 东北大乱斗 (Dongbei) or Bompton After Dark. Dongbei uses Chinese for character names, banter and quick chat while controls stay in English. This is a local preference. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Language** to choose English or simplified Chinese for menus, story captions, quick chat and bot dialogue. Player messages are shown as sent. Use **Settings → Table style** for the setting and cast. Poker rules stay the same.
 
 Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
 

@@ -1,4 +1,4 @@
-import { decide, type Decision, type BotStyle } from './strategy.ts'
+import { evaluateLive, decide, type Decision, type BotStyle, type BotLevel } from './strategy.ts'
 import { defaultBuyIn, defaultBlinds, type Blinds } from './blinds.ts'
 import type { Bank } from './bank.ts'
 export interface Player {
@@ -21,6 +21,7 @@ export interface Action {
 export interface Game {
   blinds: Blinds
   bank?: Bank
+  botLevel?: BotLevel
   botStyle?: BotStyle
   players: Player[]
   board: string[]
@@ -84,7 +85,13 @@ export function score(cards: string[]): number {
                     : 0
   return (wheel ? [5] : a).reduce((n, x, i) => n + x * 15 ** (4 - i), type * 15 ** 5)
 }
-export const category = (cards: string[]) => Math.floor(score(cards) / 15 ** 5)
+function strength(cards: string[]) {
+  const fast = evaluateLive(cards)
+  if (fast) return fast
+  const value = score(cards)
+  return { value, type: Math.floor(value / 15 ** 5) }
+}
+export const category = (cards: string[]) => strength(cards).type
 export const pot = (g: Game) => g.players.reduce((s, p) => s + p.total, 0)
 const alive = (p: Player) => !p.fold,
   can = (p: Player) => alive(p) && p.stack > 0
@@ -128,6 +135,7 @@ export function deal(
   })
   const g: Game = {
     bank: prev?.bank,
+    botLevel: prev?.botLevel,
     botStyle: prev?.botStyle,
     blinds,
     turn: -1,
@@ -243,8 +251,8 @@ export function showdown(g: Game) {
     .filter((i) => !g.players[i].fold)
     .map((i) => {
       const cards = [...g.players[i].hole, ...g.board]
-      const value = score(cards)
-      return { i, value, rank: hands[Math.floor(value / 15 ** 5)] }
+      const { value, type } = strength(cards)
+      return { i, value, rank: hands[type] }
     })
   const best = Math.max(...order.map((x) => x.value))
   return { order, leaders: order.filter((x) => x.value === best) }
@@ -253,7 +261,7 @@ export function settle(g: Game) {
   const ps = g.players,
     wins = ps.map(() => 0)
   g.show = ps.filter(alive).length > 1
-  const values = ps.map((p) => (p.fold ? -1 : score([...p.hole, ...g.board])))
+  const values = ps.map((p) => (p.fold ? -1 : strength([...p.hole, ...g.board]).value))
   let prev = 0
   for (const level of [...new Set(ps.map((p) => p.total))].sort((a, b) => a - b)) {
     const pool = ps.filter((p) => p.total >= level)
@@ -302,6 +310,7 @@ export function bot(g: Game, fast = false) {
     pool: g.players.reduce((n, p) => n + Math.min(p.total, eligible), 0),
     big: g.blinds.big,
     opponents,
+    level: g.botLevel,
     style: g.botStyle,
     late: g.turn === g.button || next(g, g.turn, alive) === g.button,
     raises: g.history.filter((e) => e.street === g.board.length && e.action === 'Raise').length,

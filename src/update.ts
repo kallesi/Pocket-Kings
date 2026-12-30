@@ -1,3 +1,4 @@
+import { tr } from './lang.ts'
 export const canUpdate =
   import.meta.env.PROD && location.protocol !== 'pocket:' && 'serviceWorker' in navigator
 
@@ -39,11 +40,11 @@ async function checkVersion() {
 
 export async function updateApp(button: HTMLButtonElement, status: HTMLElement) {
   if (!navigator.onLine) {
-    status.textContent = 'You’re offline. Connect to the internet to update.'
+    status.textContent = tr('You’re offline. Connect to the internet to update.')
     return
   }
   button.disabled = true
-  status.textContent = 'Checking for updates…'
+  status.textContent = tr('Checking for updates…')
   let timer: number
   try {
     const timeout = new Promise<never>((_, reject) => {
@@ -51,16 +52,17 @@ export async function updateApp(button: HTMLButtonElement, status: HTMLElement) 
     })
     if (await Promise.race([checkVersion(), timeout])) {
       button.id = 'reloadApp'
-      button.textContent = 'Reload App'
-      status.textContent =
-        'Update ready. Reloading ends your current game and discards unsaved settings.'
+      button.textContent = tr('Reload App')
+      status.textContent = tr(
+        'Update ready. Reloading ends your current game and discards unsaved settings.',
+      )
     } else {
-      status.textContent = 'Pocket Kings is up to date.'
+      status.textContent = tr('Pocket Kings is up to date.')
     }
   } catch {
     status.textContent = navigator.onLine
-      ? 'Couldn’t check for updates. Please try again.'
-      : 'You’re offline. Connect to the internet to update.'
+      ? tr('Couldn’t check for updates. Please try again.')
+      : tr('You’re offline. Connect to the internet to update.')
   } finally {
     clearTimeout(timer)
     button.disabled = false

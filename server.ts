@@ -1,4 +1,4 @@
-import { botStyle, loadEquity } from './src/strategy.ts'
+import { botLevel, botStyle, loadEquity } from './src/strategy.ts'
 import { maxHumans, maxSeats, nextBotName } from './src/seats.ts'
 import { startSession, nextSessionHand, endSession, rebuy } from './src/bank.ts'
 import { defaultBlinds, validBlinds, type Blinds } from './src/blinds.ts'
@@ -81,7 +81,10 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
     r.messages = r.messages.slice(-40)
   }
   const g = r.g
-  if (g && !me && b.op === 'setBotStyle') g.botStyle = botStyle(b.style)
+  if (g && !me && b.op === 'setBotStyle') {
+    if (b.level !== undefined) g.botLevel = botLevel(b.level)
+    g.botStyle = botStyle(b.style)
+  }
   if (!g && !me && b.op === 'setBlinds' && validBlinds(b.blinds)) r.blinds = b.blinds
   if (!g && !me && b.op === 'addBot' && r.names.length < maxSeats) {
     const nick = nextBotName(r.names)
@@ -104,6 +107,7 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
       r.blinds,
     )
     if (!r.g) return { error: 'Invalid buy-in' }
+    r.g.botLevel = botLevel(b.level)
     r.g.botStyle = botStyle(b.style)
     schedule(r)
   }

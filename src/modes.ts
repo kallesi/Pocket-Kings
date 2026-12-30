@@ -48,7 +48,7 @@ export const modes: Record<
   },
   macau: {
     title: 'Macau ’88',
-    sub: '澳門夜場 · Cantonese comedy',
+    sub: 'Neon nights · Ferry money',
     brand: '澳門 ’88',
     names: [
       '飛機頭威',
@@ -127,7 +127,7 @@ export const modes: Record<
     },
   },
   dongbei: {
-    title: '东北大乱斗',
+    title: 'Dongbei',
     sub: 'Harbin nights · Northeastern Chinese banter',
     brand: '东北大乱斗',
     names: [
@@ -214,7 +214,7 @@ export const modes: Record<
     sub: 'Chrome, palm trees & parking-lot beef',
     brand: 'Bompton',
     names: [
-      'Lil Chrome',
+      'The Pimp',
       'Big Rims',
       'DJ Fold',
       'Pops',
@@ -312,3 +312,44 @@ export function quip(theme: string, key: string, fallback: string, character?: n
   const others = choices.filter((x) => x !== previous[key])
   return (previous[key] = others[Math.floor(Math.random() * others.length)])
 }
+
+Object.assign(modes, {
+  garage: {
+    title: 'Garage',
+    brand: 'Pocket Kings',
+    sub: 'After hours · Helsinki',
+    names: ['Aino', 'Axel', 'Dee', 'Rita', 'Vito', 'Li', 'Jussi', 'Otto', 'Leena'],
+    quick: ['Nice wheels', 'Pass the wrench', 'Full tank'],
+  },
+  perkele: {
+    title: 'Perkele',
+    brand: 'Perkele',
+    sub: 'Smoke sauna · Kuopio',
+    names: ['Eero', 'Irma', 'Jari', 'Seppo', 'Pirjo', 'Kalle', 'Tapio', 'Sini', 'Vesa'],
+    quick: ['More steam!', 'Cold plunge?', 'Save my towel'],
+  },
+  korea: {
+    title: 'North Korea',
+    brand: 'Pyongyang',
+    sub: 'Pyongyang · Dark satire',
+    names: [
+      'Kim Jong Un',
+      'Officer Ri',
+      'General Pak',
+      'Dr Han',
+      'Comrade Ko',
+      'Mr Yun',
+      'Maestro',
+      'Chief Choe',
+      'Radio Kim',
+    ],
+    quick: ['Unanimous!', 'Check the minutes', 'No comment'],
+  },
+  yacht: {
+    title: 'Yacht',
+    brand: 'The Second Place',
+    sub: 'Mediterranean · Dawn',
+    names: ['Aino', 'Frank', 'Dee', 'Mia', 'Axel', 'Irma', 'Jack', 'Sophie', 'Eero'],
+    quick: ['Land ahead', 'Nice catch', 'All aboard'],
+  },
+})
