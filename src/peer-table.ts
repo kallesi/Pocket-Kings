@@ -1,3 +1,4 @@
+import { botStyle, type BotStyle } from './strategy.ts'
 import { maxHumans, maxSeats, nextBotName } from './seats.ts'
 import { startSession, nextSessionHand, endSession, rebuy, replaceSeat } from './bank.ts'
 import { defaultBlinds, validBlinds, type Blinds } from './blinds.ts'
@@ -38,6 +39,7 @@ export interface Command {
   cents?: number
   hand?: number
   op: string
+  style?: BotStyle
   type?: Move
   text?: string
   n?: number
@@ -332,7 +334,7 @@ export class PeerTable {
     if (this.host) this.command(this.id, { ...data, op })
     else this.links.get(this.leader)?.send({ ...data, op })
   }
-  command(id: string, { op, text, type, n, rev, buyIn, cents, hand, blinds }: Command) {
+  command(id: string, { op, text, type, n, rev, buyIn, cents, hand, blinds, style }: Command) {
     const i = this.seats.findIndex((s) => s.id === id)
     if (i < 0) return
     const g = this.game
@@ -346,6 +348,10 @@ export class PeerTable {
     }
     if (op === 'rebuy' && rebuy(g, i, hand)) return this.publish()
     if (id !== this.id) return
+    if (g && op === 'setBotStyle') {
+      g.botStyle = botStyle(style)
+      return this.publish()
+    }
     if (!g && op === 'setBlinds' && validBlinds(blinds)) {
       this.blinds = { ...blinds }
       return this.publish()
@@ -372,6 +378,7 @@ export class PeerTable {
             this.blinds,
           )
       if (!next) return
+      if (!g) next.botStyle = botStyle(style)
       this.game = next
       return this.schedule()
     }

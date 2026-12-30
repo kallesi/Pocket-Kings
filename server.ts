@@ -1,3 +1,4 @@
+import { botStyle, loadEquity } from './src/strategy.ts'
 import { maxHumans, maxSeats, nextBotName } from './src/seats.ts'
 import { startSession, nextSessionHand, endSession, rebuy } from './src/bank.ts'
 import { defaultBlinds, validBlinds, type Blinds } from './src/blinds.ts'
@@ -8,6 +9,7 @@ import { readFile } from 'node:fs/promises'
 import { finishBotHand, act, options, bot } from './src/poker.ts'
 import type { Game } from './src/poker.ts'
 import type { Command } from './src/peer-table.ts'
+await loadEquity(new Uint8Array(await readFile(new URL('./public/equity.wasm', import.meta.url))).buffer)
 interface Room {
   blinds: Blinds
   tokens: string[]
@@ -79,6 +81,7 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
     r.messages = r.messages.slice(-40)
   }
   const g = r.g
+  if (g && !me && b.op === 'setBotStyle') g.botStyle = botStyle(b.style)
   if (!g && !me && b.op === 'setBlinds' && validBlinds(b.blinds)) r.blinds = b.blinds
   if (!g && !me && b.op === 'addBot' && r.names.length < maxSeats) {
     const nick = nextBotName(r.names)
@@ -101,6 +104,7 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
       r.blinds,
     )
     if (!r.g) return { error: 'Invalid buy-in' }
+    r.g.botStyle = botStyle(b.style)
     schedule(r)
   }
   if (b.op === 'rebuy') rebuy(g, me, b.hand)
@@ -140,6 +144,8 @@ function api(b: Command & { name?: string; code?: string; token?: string }) {
   }
 }
 const types: Record<string, string> = {
+  wasm: 'application/wasm',
+  mp3: 'audio/mpeg',
   svg: 'image/svg+xml',
   webp: 'image/webp',
   wav: 'audio/wav',

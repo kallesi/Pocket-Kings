@@ -7,7 +7,7 @@ const canvas = document.querySelector('canvas'),
     antialias: false,
     depth: false,
     stencil: false,
-    powerPreference: 'low-power',
+    powerPreference: 'default',
   })
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 let start = -5000,
@@ -96,7 +96,9 @@ if (gl && !reduced) {
   for (let i = 0; i < 240; i++) seeds[i * 4 + 3] = i < 72 ? 0.15 : 0.76
   gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW)
   const coinBuffer = gl.createBuffer()
-  const coins = new Float32Array(16 * 4)
+  gl.bindBuffer(gl.ARRAY_BUFFER, coinBuffer)
+  gl.bufferData(gl.ARRAY_BUFFER, 16 * 4 * 4, gl.DYNAMIC_DRAW)
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   const flights: {
     data: Float32Array
     fromX: number
@@ -115,7 +117,7 @@ if (gl && !reduced) {
     pixel = uniform('pixel')
   if (gl.getProgramParameter(program, gl.LINK_STATUS))
     fly = (fromX, fromY, toX, toY, count, heavy, winner) => {
-      const data = coins.slice(0, count * 4)
+      const data = new Float32Array(count * 4)
       for (let i = 0; i < count; i++)
         data.set([i, (Math.random() - 0.5) * (heavy ? 160 : 60), (i % 3) + 1, 0], 4 * i)
       flights.push({
@@ -135,18 +137,33 @@ if (gl && !reduced) {
   const uniforms = ['time', 'age', 'win'].map((x) => gl.getUniformLocation(program, x))
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-  let last = 0
+  // No continuous GPU work behind the start screen or in a hidden tab.
+  let running = false
+  function wake() {
+    if (!running && !document.hidden && !document.body.classList.contains('atHome')) {
+      running = true
+      requestAnimationFrame(frame)
+    }
+  }
+  new MutationObserver(wake).observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  document.addEventListener('visibilitychange', wake)
   function frame(t: number) {
+    if (document.hidden || document.body.classList.contains('atHome')) {
+      running = false
+      flights.length = 0
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      return
+    }
     requestAnimationFrame(frame)
-    if (t - start > 1550 && !flights.length && t - last < 32) return
-    last = t
     if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
       canvas.width = innerWidth
       canvas.height = innerHeight
       gl.viewport(0, 0, innerWidth, innerHeight)
     }
     gl.clear(gl.COLOR_BUFFER_BIT)
-    ;[t / 1000, (t - start) / 1000, +big].forEach((v, i) => gl.uniform1f(uniforms[i], v))
+    gl.uniform1f(uniforms[0], t / 1000)
+    gl.uniform1f(uniforms[1], (t - start) / 1000)
+    gl.uniform1f(uniforms[2], +big)
     gl.uniform1f(flight, -1)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0)
@@ -163,7 +180,7 @@ if (gl && !reduced) {
         flights.splice(i, 1)
         continue
       }
-      gl.bufferData(gl.ARRAY_BUFFER, f.data, gl.STREAM_DRAW)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.data)
       gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0)
       gl.uniform4f(path, f.fromX, f.fromY, f.toX, f.toY)
       gl.uniform1f(flight, elapsed)
@@ -171,7 +188,7 @@ if (gl && !reduced) {
       gl.drawArrays(gl.POINTS, 0, f.count)
     }
   }
-  requestAnimationFrame(frame)
+  wake()
 }
 
 // A short comic impact layer. Animate the scenery independently of the controls.

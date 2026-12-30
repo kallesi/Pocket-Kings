@@ -10,6 +10,10 @@ Choose **New Game** to deal the first hand. **Menu → Main Menu** pauses solo p
 
 Use **Settings → Solo bots** to choose 1–9 opponents. Three is the default. Changes apply when starting or restarting a game. **Local Multiplayer** supports up to nine human players and up to nine bots, with ten seats in total. At tables with five or more seats, players sit around the oval rail. The player taking a turn leans forward, and your cards lift when it’s your turn.
 
+**Settings → Bot style** sets every bot at once. Conservative folds more marginal hands and bluffs rarely. Balanced is the default. Bluffy bets more often with weak hands and calls wider. Save to apply the choice to upcoming decisions. In multiplayer the host controls the style, which survives a host switch.
+
+Bots sample 512 possible outcomes per normal decision using a local WebAssembly evaluator, or 96 when fast-forwarding. They estimate pot share against random unseen cards, then weigh price, position and betting pressure. The simulation cannot see the deal deck or other hands. A heuristic fallback handles unavailable WebAssembly.
+
 In solo Italian Brainrot, use **Settings → Choose opponents** to select one of three lineups with nine player handles. Fold with the button or swipe the cards upward. When every remaining player is a bot, the hand resolves immediately using the original deck. Review decisions under **Hand history**.
 
 Casino is the default for new players. It features nine illustrated regulars, green felt and light table talk. Change it in **Settings → Table style**. Existing saved choices are preserved.
@@ -29,7 +33,13 @@ Rotate your phone during a hand to put the menu on the left and betting controls
 
 ![Landscape phone table with the flop and side controls](docs/screenshots/landscape.png)
 
-![Desktop table showing the same flop and a sidebar with each player's actions](docs/screenshots/desktop.png)
+## Desktop
+
+[Build for Windows, Linux and SteamPipe](desktop/README.md). Use **F** to fold, **C** to check or call, **R** to open the raise controls, **N** for the next hand and **Esc** for the menu.
+
+![Desktop launch screen](docs/screenshots/desktop-home.png)
+
+![Desktop table with the action feed grouped by street](docs/screenshots/desktop.png)
 
 ## Macau ’88
 

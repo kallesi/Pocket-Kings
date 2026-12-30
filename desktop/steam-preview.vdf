@@ -1,0 +1,29 @@
+"AppBuild"
+{
+  "AppID" "APP_ID"
+  "Desc" "Pocket Kings desktop"
+  "Preview" "1"
+  "ContentRoot" "../release"
+  "BuildOutput" "../release/steam-output"
+  "Depots"
+  {
+    "WINDOWS_DEPOT_ID"
+    {
+      "FileMapping"
+      {
+        "LocalPath" "Pocket Kings-win32-x64/*"
+        "DepotPath" "."
+        "Recursive" "1"
+      }
+    }
+    "LINUX_DEPOT_ID"
+    {
+      "FileMapping"
+      {
+        "LocalPath" "Pocket Kings-linux-x64/*"
+        "DepotPath" "."
+        "Recursive" "1"
+      }
+    }
+  }
+}

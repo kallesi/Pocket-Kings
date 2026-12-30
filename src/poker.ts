@@ -1,3 +1,4 @@
+import { decide, type Decision, type BotStyle } from './strategy.ts'
 import { defaultBuyIn, defaultBlinds, type Blinds } from './blinds.ts'
 import type { Bank } from './bank.ts'
 export interface Player {
@@ -20,6 +21,7 @@ export interface Action {
 export interface Game {
   blinds: Blinds
   bank?: Bank
+  botStyle?: BotStyle
   players: Player[]
   board: string[]
   deck: string[]
@@ -126,6 +128,7 @@ export function deal(
   })
   const g: Game = {
     bank: prev?.bank,
+    botStyle: prev?.botStyle,
     blinds,
     turn: -1,
     sb: -1,
@@ -272,67 +275,37 @@ export function settle(g: Game) {
   g.over = ps.filter((p) => p.stack).length < 2
 }
 // Strategy receives only this seat's cards, public cards and legal betting data.
-export function chooseMove(
-  {
-    hole,
-    board,
-    high,
-    pool,
-    call,
-    min,
-    max,
-    raise,
-    big = defaultBlinds.big,
-  }: ReturnType<typeof options> & {
-    hole: string[]
-    board: string[]
-    high: number
-    pool: number
-    big?: number
-  },
-  roll = Math.random(),
-): [Move, number?] {
-  const [hi, lo] = hole.map(rank).sort((a, b) => b - a)
-  const pre = board.length === 0
-  const hand = category([...hole, ...board])
-  const shared = pre ? 0 : category(board)
-  const paired = hi === lo || board.some((c) => [hi, lo].includes(rank(c)))
-  const strong = pre
-    ? (hi === lo && hi >= 10) || (hi === 14 && lo >= 12)
-    : hand > shared && hand >= 2 && (hand >= 4 || paired)
-  const premium = !pre && hand >= 3 && hand > shared
-  const decent = pre ? hi === lo || (hi >= 12 && lo >= 9) : paired
-  const facing = high > (pre ? big : 0)
-  const price = call / (pool + call)
-  // Keep bluffs rare, and reserve re-raises for made hands.
-  const aggression = facing
-    ? premium
-      ? 0.045
-      : 0
-    : premium
-      ? 0.24
-      : strong
-        ? 0.16
-        : decent
-          ? 0.075
-          : 0.012
-  const target = Math.max(
-    min,
-    high + Math.min(4 * big, Math.max(big, Math.round((Math.round(pool / (1.5 * big)) * big) / 2))),
-  )
-  if (raise && roll < aggression && target < max && high < 5 * big) return ['raise', target]
-  if (!call) return ['call']
-  const base = premium ? 1 : strong ? 0.94 : decent ? 0.8 : pre ? 0.35 + hi / 38 : 0.16 + hi / 50
-  const pressure = price * (facing ? 1.35 : 0.65) + (call > max * 0.35 ? 0.18 : 0)
-  return [roll < (premium ? 0.97 : base - pressure) ? 'call' : 'fold']
+export function chooseMove(view: Decision, roll = Math.random()): [Move, number?] {
+  return decide(view, roll, () => {
+    // Lightweight fallback while WebAssembly loads or if the browser blocks it.
+    const { hole, board, opponents = 1 } = view
+    const [hi, lo] = hole.map(rank).sort((a, b) => b - a)
+    const made = category([...hole, ...board])
+    const headsUp = board.length
+      ? made > category(board)
+        ? Math.min(0.96, 0.54 + 0.11 * made)
+        : 0.15 + hi / 60
+      : hi === lo
+        ? 0.51 + hi * 0.024
+        : 0.2 + (hi + lo) / 55
+    return headsUp ** Math.sqrt(opponents)
+  })
 }
-export function bot(g: Game) {
+export function bot(g: Game, fast = false) {
+  const player = g.players[g.turn]
+  const opponents = g.players.filter(alive).length - 1
+  const eligible = player.total + player.stack
   const move = chooseMove({
-    hole: g.players[g.turn].hole,
+    hole: player.hole,
     board: g.board,
     high: g.high,
-    pool: pot(g),
+    pool: g.players.reduce((n, p) => n + Math.min(p.total, eligible), 0),
     big: g.blinds.big,
+    opponents,
+    style: g.botStyle,
+    late: g.turn === g.button || next(g, g.turn, alive) === g.button,
+    raises: g.history.filter((e) => e.street === g.board.length && e.action === 'Raise').length,
+    trials: fast ? 96 : 512,
     ...options(g),
   })
   return act(g, ...move)
@@ -342,6 +315,6 @@ export function bot(g: Game) {
 export function finishBotHand(g: Game, isBot: (index: number) => boolean) {
   if (!g || g.result || g.players.some((p, i) => !p.fold && !isBot(i))) return
   while (!g.result) {
-    if (!bot(g)) throw Error('Invalid bot action')
+    if (!bot(g, true)) throw Error('Invalid bot action')
   }
 }

@@ -1,4 +1,5 @@
-export const canUpdate = import.meta.env.PROD && 'serviceWorker' in navigator
+export const canUpdate =
+  import.meta.env.PROD && location.protocol !== 'pocket:' && 'serviceWorker' in navigator
 
 function register() {
   return navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })

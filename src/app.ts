@@ -1,3 +1,4 @@
+import { botStyle, styles, loadEquity } from './strategy.ts'
 import { canUpdate, updateApp } from './update.ts'
 import { botNames, maxBots, maxSeats } from './seats.ts'
 import {
@@ -26,6 +27,19 @@ function $(s: string): HTMLElement
 function $(s: string) {
   return document.querySelector<HTMLElement>(s)
 }
+void fetch('./equity.wasm')
+  .then((r) => r.arrayBuffer())
+  .then(loadEquity)
+  .catch(() => console.warn('Using lightweight bot estimates'))
+let style = botStyle(localStorage.botStyle)
+function styleControl(selected: string) {
+  return (
+    '<label class="soloCount">Bot style<select id="botStyle">' +
+    styles.map((s) => '<option' + (selected === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+    '</select></label>'
+  )
+}
+const selectedStyle = () => botStyle(modal.querySelector<HTMLSelectElement>('#botStyle')?.value ?? style)
 const modal = document.querySelector('dialog')
 const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
 let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'casino'
@@ -120,7 +134,9 @@ const startingChips = ({ big }: Blinds) => Math.max(defaultBuyIn, big)
 function soloDeal(previous?: ReturnType<typeof deal>) {
   const blinds = readBlinds()
   const count = previous ? previous.players.length - 1 : soloBots
-  return deal(['You', ...botNames.slice(0, count)], previous, startingChips(blinds), blinds)
+  const next = deal(['You', ...botNames.slice(0, count)], previous, startingChips(blinds), blinds)
+  next.botStyle = style
+  return next
 }
 let game: ReturnType<typeof soloDeal>,
   me = 0,
@@ -409,6 +425,9 @@ function settingsPanel(blinds: Blinds) {
       section('styleChoice', 'Table style', modes[mode].title, modeCards()) +
       button('settingsSound', 'Sound effects<b>' + (muted ? 'Off' : 'On') + '</b>') +
       button('settingsMusic', 'Background music<b>' + (music ? 'On' : 'Off') + '</b>') +
+      (room?.state && !isHost()
+        ? '<small class="scope">Bot style · ' + botStyle(game.botStyle) + ' (host setting)</small>'
+        : styleControl(room?.state ? botStyle(game.botStyle) : style)) +
       (!room?.state
         ? '<h3>Solo game</h3>' +
           botSelector() +
@@ -463,10 +482,12 @@ function applySettings() {
   const team = modal.querySelector('.roster.chosen')
   const nextLineup = team ? Number(team.id.slice(-1)) : lineup
   const nextBots = Number(modal.querySelector<HTMLSelectElement>('#soloBots')?.value ?? soloBots)
+  const nextStyle = selectedStyle()
   const nextMusic = $('#settingsMusic').getAttribute('aria-pressed') === 'true'
   const nextMute = $('#settingsSound').getAttribute('aria-pressed') === 'false'
   const changed = nextMode !== mode || nextLineup !== lineup
   try {
+    localStorage.botStyle = nextStyle
     localStorage.mode = nextMode
     localStorage.lineup = String(nextLineup)
     localStorage.soloBots = String(nextBots)
@@ -476,6 +497,9 @@ function applySettings() {
     $('#blindError').textContent = 'Could not save. Check your browser storage settings.'
     return
   }
+  style = nextStyle
+  if (room?.state && isHost() && game.botStyle !== style) request('setBotStyle', { style })
+  else if (game && !room?.state) game.botStyle = style
   lineup = nextLineup
   soloBots = nextBots
   muted = nextMute
@@ -635,6 +659,8 @@ function feed() {
     ? 'Room ' + room.code + ' · ' + room.names.length + ' seats'
     : 'Solo'
   $('#tableMode').textContent += ' · Blinds ' + blindLabel(g.blinds)
+  $('#deskStyle').textContent = botStyle(g.botStyle)
+  $('#deskTheme').textContent = modes[mode].title
   $('#deskRoom').textContent = room ? 'Room ' + room.code : 'Local Multiplayer'
   drawFeed(g, displayName)
   $('#feed').scrollTop = $('#feed').scrollHeight
@@ -742,7 +768,10 @@ function fresh() {
   else startSolo()
 }
 function localMultiplayer() {
-  const lan = location.hostname.endsWith('github.io') ? '' : button('lan', 'Use local Node server')
+  const lan =
+    location.protocol === 'pocket:' || location.hostname.endsWith('github.io')
+      ? ''
+      : button('lan', 'Use local Node server')
   panel(
     'Local Multiplayer',
     '<div id="multiplayer"><div class="menuPair switches">' +
@@ -968,7 +997,9 @@ function lobby() {
         'Edit blinds' +
         '</summary>' +
         localFields(room.blinds) +
-        '</details><div class="bankFields"><label>Buy-in · ' +
+        '</details>' +
+        styleControl(selectedStyle()) +
+        '<div class="bankFields"><label>Buy-in · ' +
         'chips' +
         '<input id="buyIn" type="number" inputmode="numeric" min="' +
         room.blinds.big +
@@ -1050,7 +1081,13 @@ function applyRoom(data: TableView) {
   const handChanged = !before?.state || game.hand !== data.state.hand
   const transfer = before?.hostIndex !== data.hostIndex
   const bankChanged = before?.state?.bank?.ending !== data.state.bank?.ending
-  if (handChanged || game.rev !== data.state.rev || changed || bankChanged) {
+  if (
+    handChanged ||
+    game.rev !== data.state.rev ||
+    game.botStyle !== data.state.botStyle ||
+    changed ||
+    bankChanged
+  ) {
     const actor = before?.state?.turn
     if (
       !before?.state ||
@@ -1412,7 +1449,7 @@ document.onclick = (e) => {
         return toast('Enter whole chips · ' + fmt(room.blinds.big) + '–1,000,000')
       if (!/^\d+(?:\.\d{1,2})?$/.test(cash) || cents > 100000000)
         return toast('Enter a euro amount up to €1,000,000')
-      request('start', { buyIn, cents })
+      request('start', { buyIn, cents, style: selectedStyle() })
       break
     }
     case 'addBot':
@@ -1450,6 +1487,29 @@ document.onclick = (e) => {
       break
   }
 }
+document.addEventListener('keydown', (e) => {
+  if (
+    !desktop.matches ||
+    modal.open ||
+    atHome() ||
+    e.repeat ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLTextAreaElement
+  )
+    return
+  const id = ({ f: 'fold', c: 'call', r: 'raise', n: 'next', Escape: 'menu' } as Record<string, string>)[
+    e.key
+  ]
+  if (!id) return
+  const action = document.getElementById(id)
+  if (action && !action.closest('[inert]')) {
+    e.preventDefault()
+    action.click()
+  }
+})
 document.oncontextmenu = document.ondragstart = () => false
 setMode()
 updateHome()

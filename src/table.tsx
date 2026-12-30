@@ -366,24 +366,33 @@ function TableSeats({ table: t }: { table: TableProps }) {
     ?.map((n, i) => (n ? displayName(i) + ' · Pot ' + fmt(n) : ''))
     .filter(Boolean)
     .join(' · ')
+  const final = watching && !current
+  const heroWins = final && summary.leaders.some((x) => x.i === me)
   const info = createPortal(
     <>
-      <div class="stats">
-        <Markers g={g} i={me} />
-        {' You '}
-        <Balance unit={g.bank?.buyIn} chips={current ? p.stack - done[me] : p.stack} />
-        <small>{describe(latest[me])}</small>
-      </div>
+      {final ? (
+        <div role="status" class={'verdict ' + (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even')}>
+          <small>{net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even'}</small>
+          <b>{signed(net)}</b>
+        </div>
+      ) : (
+        <div class="stats">
+          <Markers g={g} i={me} />
+          {' You '}
+          <Balance unit={g.bank?.buyIn} chips={current ? p.stack - done[me] : p.stack} />
+          <small>{describe(latest[me])}</small>
+        </div>
+      )}
       <div
         id="time"
         role="status"
-        class={current?.i === me ? 'heroReveal' : ''}
+        class={current?.i === me ? 'heroReveal' : heroWins ? 'heroWin' : ''}
         key={done ? 'done' : 'live'}
       >
         {current ? (
           displayName(current.i) + ' · ' + current.rank
         ) : done ? (
-          winners
+          (summary?.leaders.length > 1 ? 'Split · ' : '') + winners
         ) : (
           <>
             {g.turn === me ? 'Your turn' : displayName(g.turn) + '…'}
@@ -396,28 +405,13 @@ function TableSeats({ table: t }: { table: TableProps }) {
   )
   const pool = createPortal(
     <>
-      {watching && !current ? (
-        <div role="status" class={'verdict ' + (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even')}>
-          <small>{net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even'}</small>
-          <b>{signed(net)}</b>
-        </div>
-      ) : (
-        <>
-          {stacks}
-          <small>POT</small>
-          {fmt(pot(g))}
-        </>
-      )}
+      {stacks}
+      <small>POT</small>
+      {fmt(pot(g))}
     </>,
     root('pool'),
   )
-  const street = current
-    ? 'Showdown · ' + (step + 1) + ' / ' + order.length
-    : done
-      ? g.show
-        ? summary.leaders[0].rank + (summary.leaders.length > 1 ? ' · Split' : ' wins')
-        : 'Won by fold'
-      : streets[g.board.length] + ' · Hand ' + g.hand
+  const street = done ? (g.show ? '' : 'Won by fold') : streets[g.board.length] + ' · Hand ' + g.hand
   return (
     <>
       {g.players.map((_, i) =>
@@ -488,10 +482,13 @@ export function drawTable(t: TableProps) {
 export function drawFeed(g: Game, name: (i: number) => string) {
   render(
     <>
-      <h3>Hand {g.hand}</h3>
+      <h3>
+        Hand {g.hand}
+        <span>{g.players.length} seats</span>
+      </h3>
       {g.history.map((entry, i) => (
         <div key={i} class="event">
-          <small>{streets[entry.street]}</small>
+          {g.history[i - 1]?.street !== entry.street && <small>{streets[entry.street]}</small>}
           <b>{name(entry.i)}</b>
           <span>{describe(entry)}</span>
         </div>
