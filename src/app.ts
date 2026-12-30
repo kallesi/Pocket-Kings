@@ -571,6 +571,15 @@ function settingsPanel(blinds: Blinds) {
     countHint()
     selector.onchange = countHint
   }
+  for (const section of modal.querySelectorAll<HTMLDetailsElement>('#preferences details')) {
+    section.ontoggle = () => {
+      if (section.open)
+        section.querySelector('summary').scrollIntoView({
+          block: 'start',
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        })
+    }
+  }
   for (const item of modal.querySelectorAll('.modeCard,.roster'))
     item.setAttribute('aria-pressed', String(item.classList.contains('chosen')))
 }
