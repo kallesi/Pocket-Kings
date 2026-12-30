@@ -12,7 +12,7 @@ At showdown, each remaining player’s cards enlarge and turn over at their seat
 
 Each tournament opens with three illustrated comic panels. Choose a response to set the opponent style and blind schedule. Win an optional hand challenge to collect a receipt. Six receipts change part of the ending. **Notebook** keeps the conversations and receipts through retries. [Story design and research](docs/story-design.md)
 
-The story saves on this device after each action. Return through **Main menu → Story Mode**. Clearing site data removes the checkpoint. The tour starts at Drunk difficulty and builds to Regular. The 15-hour target assumes roughly 1,080 hands at 50 seconds each. Actual time depends on folding, knockouts and retries.
+The story saves on this device after each action. Return through **Main menu → Story Mode**. To start over, choose **Story Mode → Reset story** and confirm. This clears only the story checkpoint, choices and receipts on this device. The tour starts at Drunk difficulty and builds to Regular. The 15-hour target assumes roughly 1,080 hands at 50 seconds each. Actual time depends on folding, knockouts and retries.
 
 <p align="center">
   <img src="docs/screenshots/story.png" width="31%" alt="Oil changes at a funeral, the opening scene of The Red Toolbox">

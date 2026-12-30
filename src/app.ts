@@ -74,7 +74,8 @@ document.addEventListener(
 const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
 let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'garage'
 const fullCast = () => !['velvet', 'dongbei', 'bompton'].includes(mode)
-let tour: Journey = { stage: 0, attempts: 0 }
+const newJourney = (): Journey => ({ stage: 0, attempts: 0 })
+let tour = newJourney()
 try {
   const saved = JSON.parse(localStorage.tourV1 || 'null')
   if (saved && Number.isInteger(saved.stage) && saved.stage >= 0 && saved.stage <= stages) tour = saved
@@ -1441,6 +1442,34 @@ document.onclick = (e) => {
   switch (b.id) {
     case 'story':
     case 'chapter':
+      cutscene()
+      break
+    case 'resetStory':
+      panel(
+        say('Reset story?', '重置故事？'),
+        '<p>' +
+          say(
+            'Start over in Helsinki? This permanently deletes your story hand, choices, receipts and progress on this device. Solo games and settings stay saved.',
+            '从赫尔辛基重新开始？这将永久删除本机的故事牌局、选择、收据和进度。单人牌局和设置会保留。',
+          ) +
+          '</p>' +
+          button('chapter', 'Cancel', 'primary') +
+          button('confirmStoryReset', say('Reset story', '重置故事')),
+      )
+      break
+    case 'confirmStoryReset':
+      try {
+        localStorage.removeItem('tourV1')
+      } catch {
+        panel(
+          say('Could not reset story', '无法重置故事'),
+          button('chapter', 'Back to story', 'primary'),
+        )
+        break
+      }
+      tour = newJourney()
+      if (touring) leaveStory()
+      else updateHome()
       cutscene()
       break
     case 'notes':

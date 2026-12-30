@@ -182,9 +182,13 @@ export function comic(j: Journey) {
         [7, 2, 2],
       ][page]
     : [stop, round, page]
+  const reset =
+    j.stage || page || j.game || j.attempts || c != null
+      ? btn('resetStory', say('Reset story', '重置故事'))
+      : ''
   const html = `<article class="novel"><div class="chapter">${finished ? '★' : i + 1 + ' / ' + stages}　${finished ? say('Epilogue', '尾声') : scene[1 + Number(zh)]}<span>${page + 1}/3</span></div>
  <div class="print"><div style="background-image:url(./chapter-${art[0]}.webp);background-position:${art[2] * 50}% ${art[1] * 50}%"></div></div>
  <section>${bubbles(lines)}<div class="choices">${actions}</div>
- <footer>${page ? btn('prevPage', say('‹ Back', '‹ 上一页')) : ''}${btn('notes', say('Notebook', '笔记本') + ' · ' + receipts(j) + ' ✓')}</footer></section></article>`
+ <footer>${reset}${page ? btn('prevPage', say('‹ Back', '‹ 上一页')) : ''}${btn('notes', say('Notebook', '笔记本') + ' · ' + receipts(j) + ' ✓')}</footer></section></article>`
   return { title, html }
 }

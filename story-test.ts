@@ -49,6 +49,8 @@ import { script } from './src/screenplay.ts'
 import { comic, notebook } from './src/comic.ts'
 import { lockChoice, contract, earnProof, type Journey } from './src/story.ts'
 assert.equal(script.length, stages)
+assert.doesNotMatch(comic({ stage: 0, attempts: 0 }).html, /resetStory/)
+assert.match(comic({ stage: stages, attempts: 0 }).html, /resetStory/)
 for (let stage = 0; stage < stages; stage++) {
   assert.notEqual(contract(stage, 0).interval, contract(stage, 1).interval)
   for (const c of [0, 1] as const) {
@@ -59,6 +61,7 @@ for (let stage = 0; stage < stages; stage++) {
     assert(lockChoice(j, c))
     assert(!lockChoice(j, (1 - c) as 0 | 1))
     assert.match(comic(j).html, /enterTour/)
+    assert.match(comic(j).html, /resetStory/)
     assert(notebook(j).includes(script[stage].options[c][0]))
     j.game = tournament(stage, undefined, c)
     assert.equal(j.game.botStyle, contract(stage, c).style)
