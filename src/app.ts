@@ -110,7 +110,6 @@ function enterStory() {
   close()
   paused = 0
   setMode()
-  syncAudio(mode)
   dealtHand = undefined
   render()
 }
@@ -124,7 +123,6 @@ function leaveStory() {
   document.body.classList.add('atHome')
   paused = game ? Date.now() : 0
   setMode()
-  syncAudio(mode)
   close()
   dealFX([], true)
 }
@@ -190,14 +188,27 @@ function setMode() {
   }
   document.body.classList.toggle('touring', touring)
   $('#tourInfo').hidden = !touring
-  $('#home h1').textContent = gameTitle()
-  document.title = gameTitle() + ' • ' + tr('Texas Hold’em')
+  applyScreenTheme()
   document.querySelectorAll('.quip').forEach((el) => el.remove())
-  document.body.dataset.mode = mode
+  $('.brand span').textContent = gameTitle()
+}
+
+function setHome(home: boolean) {
+  if (home === atHome()) return
+  document.body.classList.toggle('atHome', home)
+  applyScreenTheme()
+}
+
+// The title screen always uses the garage. Keep the saved table choice separate.
+function applyScreenTheme() {
+  const home = atHome()
+  const theme = home ? 'garage' : mode
+  document.body.dataset.mode = theme
+  document.title = (home ? tr('Pocket Kings') : gameTitle()) + ' • ' + tr('Texas Hold’em')
   document
     .querySelector('meta[name="theme-color"]')
-    .setAttribute('content', mode === 'macau' ? '#23061e' : '#13091c')
-  $('.brand span').textContent = gameTitle()
+    .setAttribute('content', theme === 'macau' ? '#23061e' : '#13091c')
+  syncAudio()
 }
 function modeCards() {
   return Object.entries(modes)
@@ -704,8 +715,6 @@ function applySettings() {
   soloBots = nextBots
   muted = nextMute
   music = nextMusic
-  syncAudio(nextMode)
-  unlock()
   if (changed || (game && !room?.state)) {
     mode = nextMode
     setMode()
@@ -715,7 +724,8 @@ function applySettings() {
       render(true)
       end = keep
     }
-  }
+  } else syncAudio()
+  unlock()
   close()
 }
 function gameMenu() {
@@ -979,7 +989,7 @@ function updateHome() {
   $('#homeLocal').textContent = tr(room?.code ? 'Room ' + room.code : 'Local Multiplayer')
 }
 function startSolo() {
-  document.body.classList.remove('atHome')
+  setHome(false)
   close()
   game = soloDeal()
   render()
@@ -1060,7 +1070,7 @@ function newPeer() {
       if (room?.state) {
         dealFX([], true)
         game = undefined
-        document.body.classList.add('atHome')
+        setHome(true)
       }
       fresh()
       panel(
@@ -1307,7 +1317,7 @@ function applyRoom(data: TableView) {
     if (!before?.names || (changed && modal.open && $('#roomBlinds'))) lobby()
     return
   }
-  document.body.classList.remove('atHome')
+  setHome(false)
   paused = 0
   end = Date.now() + data.left
   const handChanged = !before?.state || game.hand !== data.state.hand
@@ -1412,11 +1422,11 @@ async function request(op: string, extra = {}) {
 setInterval(() => {
   if (room && !room.peer) request('poll')
 }, 650)
-function syncAudio(style: string) {
+function syncAudio() {
+  const style = document.body.dataset.mode
   setAudio(!muted, music ? (['garage', 'korea', 'yacht'].includes(style) ? 'casino' : style) : '')
   $('#sound').classList.toggle('muted', muted && !music)
 }
-syncAudio(mode)
 document.onclick = (e) => {
   if (!(e.target instanceof Element)) return
   const b = e.target.closest('button')
@@ -1459,7 +1469,7 @@ document.onclick = (e) => {
     case 'playSolo':
       if (!game) startSolo()
       else {
-        document.body.classList.remove('atHome')
+        setHome(false)
         close()
         render(true)
       }
@@ -1471,7 +1481,7 @@ document.onclick = (e) => {
       }
       if (!room?.state) {
         dealFX([], true)
-        document.body.classList.add('atHome')
+        setHome(true)
         close()
       }
       break
@@ -1490,7 +1500,7 @@ document.onclick = (e) => {
       game = undefined
       dealtHand = undefined
       paused = 0
-      document.body.classList.add('atHome')
+      setHome(true)
       if (room?.state) fresh()
       else close()
       break
@@ -1590,7 +1600,7 @@ document.onclick = (e) => {
       }
       localStorage.mute = muted ? 'yes' : 'no'
       localStorage.music = music ? 'on' : 'off'
-      syncAudio(mode)
+      syncAudio()
       unlock()
       break
     case 'homeLocal':
@@ -1725,7 +1735,7 @@ document.onclick = (e) => {
       if (room?.state) {
         dealFX([], true)
         game = undefined
-        document.body.classList.add('atHome')
+        setHome(true)
       }
       fresh()
       break
