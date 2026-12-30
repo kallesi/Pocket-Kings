@@ -1,3 +1,4 @@
+import { comic, notebook } from './comic.ts'
 import { levels, botLevel, botStyle, styles, loadEquity } from './strategy.ts'
 import { canUpdate, updateApp } from './update.ts'
 import { botNames, maxBots, maxSeats } from './seats.ts'
@@ -16,7 +17,7 @@ import type { Move } from './poker.ts'
 import { swipeFold } from './swipe.ts'
 import { tr, say, language, zh, translatePanel } from './lang.ts'
 import { quick, nameOf, dialogue } from './dialogue.ts'
-import { event, stages, advanceTour, ending, tournament, type Journey } from './story.ts'
+import { event, stages, advanceTour, lockChoice, earnProof, tournament, type Journey } from './story.ts'
 import type { Game } from './poker.ts'
 import { modes } from './modes.ts'
 import { PeerTable, type TableView } from './peer-table.ts'
@@ -58,6 +59,18 @@ function botControls(difficulty: string, selected: string) {
 const selectedLevel = () => botLevel(modal.querySelector<HTMLSelectElement>('#botLevel')?.value ?? level)
 const selectedStyle = () => botStyle(modal.querySelector<HTMLSelectElement>('#botStyle')?.value ?? style)
 const modal = document.querySelector('dialog')
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.documentElement.classList.add('keyboard')
+  },
+  true,
+)
+document.addEventListener(
+  'pointerdown',
+  () => document.documentElement.classList.remove('keyboard'),
+  true,
+)
 const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
 let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'garage'
 const fullCast = () => !['velvet', 'dongbei', 'bompton'].includes(mode)
@@ -78,91 +91,9 @@ function checkpoint() {
 }
 const simo = () => touring && tour.stage === 5
 function cutscene() {
-  const finished = tour.stage === stages
-  const { stop, scene, round, count, style, level, stack, interval } = event(
-    Math.min(stages - 1, tour.stage),
-  )
-  const page = 3 + round * 4 + Number(zh)
-  const location = scene[1 + Number(zh)]
-  const title = finished ? tr('Story complete') : scene[page]
-  const prose = finished ? ending[+zh] : scene[page + 2]
-  const boss =
-    tour.stage === 23
-      ? say(
-          '“Heads up,” says Aino. She pulls out the empty chair. “If I beat you, you’re taking the night shift too.”',
-          '“咱俩单挑。”艾诺拉开那把空椅子。“我要赢了，夜班也归你。”',
-        )
-      : tour.stage === 5
-        ? say(
-            'Simo Häyhä sits through three minutes of silence. “You talk too much,” he finally says. You haven’t said a word.',
-            '西莫·海于海沉默了三分钟。“你话太多。”他说。你还一句都没说。',
-          )
-        : tour.stage === 8
-          ? say(
-              'The Pimp turns over a purple cuff. Inside, sewn in blue, is the same little square. “Your sister paid for this suit. Ask her why.”',
-              '皮条客翻开紫色袖口，里面用蓝线绣着同一个方框。“这套衣服是你姐姐付的钱。问问她为什么。”',
-            )
-          : ''
-  const art = (idx: number) =>
-    'background-position:' + (idx % 2) * 100 + '% ' + (Math.floor(idx / 2) * 100) / 3 + '%'
-  const splash = finished ? 7 : stop
-  const seats =
-    tour.game?.players.filter((p) => p.stack || (!tour.game.result && p.total)).length ?? count
-  cardSound(50, 280)
-  cardSound(360, 220)
-  panel(
-    title,
-    '<article class="novel"><div class="chapter">' +
-      (finished ? '★' : tour.stage + 1 + ' / ' + stages) +
-      '　' +
-      location +
-      '</div>' +
-      '<div class="frames beat' +
-      round +
-      '"><div class="scene ' +
-      (stop === 7 && !finished ? 'sea' : '') +
-      '" style="' +
-      art(splash) +
-      '"></div><div class="ink" style="' +
-      art(stop) +
-      '"></div></div>' +
-      '<p>' +
-      prose +
-      '</p>' +
-      (boss ? '<p class="bossLine">' + boss + '</p>' : '') +
-      (tour.attempts && !finished
-        ? '<small>' +
-          say('Attempt ', '第 ') +
-          (tour.attempts + 1) +
-          say(' · Your previous wins are safe.', ' 次挑战 · 已通关的牌桌不受影响。') +
-          '</small>'
-        : '') +
-      (finished
-        ? ''
-        : '<div class="ticket"><b>' +
-          say('Last stack standing', '最后幸存者') +
-          ' · ' +
-          seats +
-          say(' players', ' 人') +
-          ' · ' +
-          tr(level) +
-          ' / ' +
-          tr(style) +
-          '</b><br>' +
-          stack +
-          say(' starting chips · Blinds double every ', ' 起始筹码 · 每 ') +
-          interval +
-          say(' hands · No rebuys', ' 手盲注翻倍 · 禁止补码') +
-          '</div>') +
-      '</article>' +
-      (finished
-        ? button('tourDone', 'Return home', 'primary')
-        : button(
-            'enterTour',
-            tour.game ? 'Resume' : tour.attempts ? 'Retry table' : 'Take a seat',
-            'primary',
-          )),
-  )
+  const { title, html } = comic(tour)
+  cardSound(30, 200)
+  panel(title, html)
 }
 function enterStory() {
   if (room || tour.stage >= stages) return
@@ -172,7 +103,7 @@ function enterStory() {
   }
   touring = true
   mode = event(tour.stage).scene[0]
-  if (!tour.game) tour.game = tournament(tour.stage)
+  if (!tour.game) tour.game = tournament(tour.stage, undefined, tour.choices?.[tour.stage])
   game = tour.game
   me = 0
   document.body.classList.remove('atHome')
@@ -412,6 +343,7 @@ function render(repaint = false) {
   syncSwipe(p.fold)
   const seats = $('#seats')
   if (touring) {
+    if (earnProof(tour)) toast(say('Receipt added to notebook', '收据已收入笔记本'))
     checkpoint()
     const n = g.players.filter((p) => p.stack || (!done && p.total)).length
     $('#tourInfo').textContent =
@@ -568,11 +500,20 @@ function close() {
 function panel(title: string, body: string, pause = true) {
   if (game && !room?.state && pause && !paused) paused = Date.now()
   modal.classList.remove('sizing')
-  modal.innerHTML = button('close', '×', 'close') + '<h2>' + title + '</h2>' + body
+  modal.innerHTML =
+    button('close', '×', 'close') +
+    '<h2 tabindex="-1" id="panelTitle" autofocus>' +
+    title +
+    '</h2>' +
+    body
   $('#close').setAttribute('aria-label', 'Close')
   translatePanel(modal)
   modal.classList.toggle('book', !!modal.querySelector('.novel'))
+  modal.setAttribute('aria-labelledby', 'panelTitle')
+  const oldFocus = modal.contains(document.activeElement)
   if (!modal.open) modal.showModal()
+  if (!oldFocus || document.activeElement === modal || document.activeElement === document.body)
+    $('#panelTitle').focus({ preventScroll: true })
   modal.scrollTop = 0
   for (const field of modal.querySelectorAll('.localBlinds input'))
     field.addEventListener('input', () => {
@@ -1492,10 +1433,27 @@ document.onclick = (e) => {
     case 'chapter':
       cutscene()
       break
+    case 'notes':
+      panel(say('Notebook', '笔记本'), notebook(tour))
+      break
+    case 'prevPage':
+    case 'turnPage':
+      tour.page = b.id === 'turnPage' ? (tour.page ?? 0) + 1 : (tour.page ?? 2) - 1
+      checkpoint()
+      cutscene()
+      break
+    case 'path0':
+    case 'path1':
+      if (lockChoice(tour, b.id === 'path0' ? 0 : 1)) checkpoint()
+      cutscene()
+      break
     case 'enterTour':
-      enterStory()
+      if (touring) close()
+      else enterStory()
       break
     case 'tourDone':
+      tour.page = 0
+      checkpoint()
       close()
       break
     case 'playSolo':

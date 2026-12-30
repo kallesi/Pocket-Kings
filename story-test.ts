@@ -9,7 +9,7 @@ assert.equal(event(stages - 1).scene[0], 'yacht')
 let total = 0
 for (let stage = 0; stage < stages; stage++) {
   const { level, style, count, stack, scene } = event(stage)
-  assert.equal(scene.length, 15)
+  assert.equal(scene.length, 3)
   let g = tournament(stage)
   while (true) {
     assert.equal(g.botLevel, level)
@@ -45,3 +45,32 @@ for (let stage = 0; stage < stages; stage++) {
   assert.equal(advanceTour({ stage, game: g, attempts: 2 }).stage, stage + 1)
 }
 console.log('Complete freezeouts:', stages, 'hands:', total)
+import { script } from './src/screenplay.ts'
+import { comic, notebook } from './src/comic.ts'
+import { lockChoice, contract, earnProof, type Journey } from './src/story.ts'
+assert.equal(script.length, stages)
+for (let stage = 0; stage < stages; stage++) {
+  assert.notEqual(contract(stage, 0).interval, contract(stage, 1).interval)
+  for (const c of [0, 1] as const) {
+    const j: Journey = { stage, attempts: 0 }
+    assert.match(comic(j).html, /turnPage/)
+    j.page = 1
+    assert.match(comic(j).html, /path1/)
+    assert(lockChoice(j, c))
+    assert(!lockChoice(j, (1 - c) as 0 | 1))
+    assert.match(comic(j).html, /enterTour/)
+    assert(notebook(j).includes(script[stage].options[c][0]))
+    j.game = tournament(stage, undefined, c)
+    assert.equal(j.game.botStyle, contract(stage, c).style)
+  }
+}
+const proofGame = tournament(1)
+proofGame.players.forEach((p, i) => {
+  p.total = i === 0 ? 60 : 5
+  p.fold = i !== 0
+})
+proofGame.result = [15, 0, 0, 0, 0]
+proofGame.history.push({ action: 'Raise', i: 0, street: 0, amount: 60 })
+const j: Journey = { stage: 1, attempts: 0, game: proofGame, choices: { 1: 0 } }
+assert(earnProof(j))
+assert(!earnProof(j))

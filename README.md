@@ -10,12 +10,14 @@ At showdown, each remaining player’s cards enlarge and turn over at their seat
 
 **Story Mode** follows a garage family through 24 elimination tournaments. Start in Helsinki and travel through Kuopio, Compton, Naples, Harbin, Macau and Monte Carlo before boarding a yacht. Table sizes, starting stacks, blind intervals and opponent behaviour change along the way. A busted player is out for the tournament. Take all the chips to advance. If you bust, retry that table with a fresh deal. There are no rebuys.
 
+Each tournament opens with three illustrated comic panels. Choose a response to set the opponent style and blind schedule. Win an optional hand challenge to collect a receipt. Six receipts change part of the ending. **Notebook** keeps the conversations and receipts through retries. [Story design and research](docs/story-design.md)
+
 The story saves on this device after each action. Return through **Main menu → Story Mode**. Clearing site data removes the checkpoint. The tour starts at Drunk difficulty and builds to Regular. The 15-hour target assumes roughly 1,080 hands at 50 seconds each. Actual time depends on folding, knockouts and retries.
 
 <p align="center">
-  <img src="docs/screenshots/story.png" width="31%" alt="The wrong key, the opening scene of The Red Toolbox">
+  <img src="docs/screenshots/story.png" width="31%" alt="Oil changes at a funeral, the opening scene of The Red Toolbox">
   <img src="docs/screenshots/cnstory.png" width="31%" alt="Opening scene in simplified Chinese">
-  <img src="docs/screenshots/yacht.png" width="31%" alt="The yacht table at dawn">
+  <img src="docs/screenshots/choice.png" width="31%" alt="Choosing between two promises and blind schedules">
 </p>
 
 The story and its encounters are fiction. The sauna boss is a fictional appearance by Simo Häyhä. The separate North Korea theme is political satire with non-graphic execution notices in solo games. These notices do not apply to multiplayer. The Pimp’s portrait was adapted from supplied artwork. Verify commercial rights before distribution.
@@ -70,7 +72,7 @@ Choose **Settings → Table style → Macau ’88**, then tap **Save**. Nine big
 
 ## Settings
 
-Perkele plays Finnish humppa. Garage, Casino, Yacht and North Korea share the lounge loop. Italian Brainrot has a spooky music-box mix with warm bass and the source recording’s original timing, Macau ’88 has retro funk, Dongbei has a playful folk groove and Bompton has laid-back West Coast funk. Music starts on your first interaction and works offline. The speaker button mutes both music and effects and restores your previous mix.
+Perkele plays Finnish humppa. Garage, Casino, Yacht and North Korea share the lounge loop. Italian Brainrot has a spooky music-box mix with warm bass and the source recording’s original timing, Macau ’88 has retro funk, Dongbei has a playful folk groove and Bompton has laid-back West Coast funk. Music starts on your first interaction and works offline. The speaker button mutes both music and effects and restores your previous mix. On supported iPhones the game requests a playback audio session, which can pause audio from another app. After an interruption, tap once to resume. Media volume and system audio routing remain under device control.
 
 Open **Settings** from the main menu or the table to change background music, sound effects, table style, solo Italian Brainrot opponents and blinds. Tap **Save** to apply your changes on this device. **Cancel** or **×** discards your edits. Open **How to play** from the main menu or the table for rules and hand rankings. Changing the lineup here keeps a paused solo hand intact.
 

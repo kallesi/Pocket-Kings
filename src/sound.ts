@@ -34,11 +34,29 @@ async function startMusic() {
     if (loading === name) loading = ''
   }
 }
-document.addEventListener('visibilitychange', mix)
-window.addEventListener('pagehide', () => ctx?.suspend().catch(() => {}))
-window.addEventListener('pageshow', () => {
-  if (ctx) unlock()
-})
+// iOS treats Web Audio as ambient unless a media session is requested.
+// Release exclusive playback on mute/background so other apps can resume.
+function audioSession(active: boolean) {
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    const type = active ? 'playback' : 'auto'
+    if (session && session.type !== type) session.type = type
+  } catch {
+    /* Older WebKit or a read-only session. */
+  }
+}
+function sleepAudio() {
+  if (!ctx) return
+  void ctx.suspend().catch(() => {})
+  audioSession(false)
+}
+function restoreAudio() {
+  if (ctx && !document.hidden) unlock()
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? sleepAudio() : restoreAudio()))
+window.addEventListener('pagehide', sleepAudio)
+window.addEventListener('pageshow', restoreAudio)
+window.addEventListener('focus', restoreAudio)
 const clips = new Map(),
   voices = new Set<AudioScheduledSourceNode>()
 const files = ['chips', 'laser', 'boing', 'jackpot'].map(async (name) => {
@@ -48,22 +66,42 @@ const files = ['chips', 'laser', 'boing', 'jackpot'].map(async (name) => {
   } catch {}
 })
 export function unlock() {
-  if (!enabled && !theme) return
+  if (document.hidden || (!enabled && !theme)) return
+  audioSession(true)
   try {
-    if (!ctx) {
+    if (!ctx || ctx.state === 'closed') {
+      track = level = undefined
+      loading = ''
       ctx = new AudioContext()
+      let recovering = false
+      ctx.addEventListener('statechange', () => {
+        if (ctx.state === 'running') recovering = false
+        if (
+          !recovering &&
+          String(ctx.state) === 'interrupted' &&
+          !document.hidden &&
+          (enabled || theme)
+        ) {
+          recovering = true
+          void ctx.resume().catch(() => {})
+        }
+      })
       master = ctx.createGain()
       master.gain.value = 0.78
       master.connect(ctx.destination)
       for (const file of files)
         file
           .then(async (pair) => {
-            if (pair) clips.set(pair[0], await ctx.decodeAudioData(pair[1]))
+            if (pair) clips.set(pair[0], await ctx.decodeAudioData(pair[1].slice(0)))
           })
           .catch(() => {})
     }
+    if (ctx.state !== 'running')
+      void ctx
+        .resume()
+        .then(mix)
+        .catch(() => {})
     void startMusic()
-    if (ctx.state !== 'running') ctx.resume().catch(() => {})
   } catch {}
 }
 for (const event of ['pointerdown', 'touchend', 'keydown'])
@@ -79,11 +117,12 @@ export function setAudio(effects: boolean, music: string) {
     loading = ''
     if (track) {
       level.gain.setTargetAtTime(0, ctx.currentTime, 0.05)
-      track.stop(ctx.currentTime + 0.3)
+      track.stop(ctx.currentTime + (music ? 0.3 : 0))
       track = level = undefined
     }
   }
-  if (ctx) unlock()
+  if (!enabled && !theme) sleepAudio()
+  else if (ctx) unlock()
 }
 function connect(node: AudioScheduledSourceNode, volume: number, start: number, fade?: number) {
   const amp = ctx.createGain()
@@ -100,7 +139,7 @@ function connect(node: AudioScheduledSourceNode, volume: number, start: number, 
   if (fade) node.stop(start + fade)
 }
 function hit(high: number, low: number, length: number, volume: number, delay = 0) {
-  if (!enabled || !master) return
+  if (!enabled || !master || document.hidden) return
   const osc = ctx.createOscillator(),
     t = ctx.currentTime + delay
   osc.frequency.setValueAtTime(high, t)
@@ -111,7 +150,7 @@ export function clickSound() {
   hit(1150, 310, 0.065, 0.09)
 }
 function playSound(name: string, volume = 1, rate = 1, delay = 0) {
-  if (!enabled || !master) return
+  if (!enabled || !master || document.hidden) return
   const buffer = clips.get(name)
   if (!buffer) return hit(400, 75, 0.16, 0.18, delay)
   const src = ctx.createBufferSource()
@@ -120,7 +159,7 @@ function playSound(name: string, volume = 1, rate = 1, delay = 0) {
   connect(src, volume, ctx.currentTime + delay)
 }
 export function cue(action: string, allIn = false) {
-  if (!enabled || !master) return
+  if (!enabled || !master || document.hidden) return
   const rate = 0.96 + Math.random() * 0.12
   if (allIn) {
     playSound('laser', 0.95, 0.76)
@@ -161,7 +200,7 @@ export function cue(action: string, allIn = false) {
 // A short paper scrape followed by the edge tapping the felt.
 let paper: AudioBuffer
 export function cardSound(delay: number, travel: number) {
-  if (!enabled || ctx?.state !== 'running') return
+  if (!enabled || !ctx || document.hidden) return
   if (!paper) {
     paper = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.095), ctx.sampleRate)
     const data = paper.getChannelData(0)
