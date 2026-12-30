@@ -79,7 +79,6 @@ export function swipeFold(
       !e.isPrimary ||
       e.button !== 0 ||
       !(e.target instanceof Element) ||
-      !(e.target instanceof Element) ||
       !e.target.closest('.card')
     )
       return

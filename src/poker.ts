@@ -85,6 +85,46 @@ export function score(cards: string[]): number {
                     : 0
   return (wheel ? [5] : a).reduce((n, x, i) => n + x * 15 ** (4 - i), type * 15 ** 5)
 }
+// Keep board cards first so a board that plays highlights all five community cards.
+export function bestFive(board: string[], hole: string[]) {
+  const cards = [...board, ...hole]
+  if (cards.length <= 5) return cards
+  let best: string[] = [],
+    high = -1
+  // At most 21 five-card combinations, evaluated only for visible hands.
+  for (let i = 0; i < cards.length - 4; i++)
+    for (let j = i + 1; j < cards.length - 3; j++)
+      for (let k = j + 1; k < cards.length - 2; k++)
+        for (let l = k + 1; l < cards.length - 1; l++)
+          for (let m = l + 1; m < cards.length; m++) {
+            const five = [cards[i], cards[j], cards[k], cards[l], cards[m]]
+            const value = score(five)
+            if (value > high) {
+              high = value
+              best = five
+            }
+          }
+  return best
+}
+// Only a single unmatched rank can be the deciding kicker. Compare made groups first.
+export function decidingKicker(board: string[], winner: string[], runnerUp: string[]) {
+  const a = bestFive(board, winner),
+    b = bestFive(board, runnerUp)
+  const type = category(a)
+  if (type !== category(b) || ![1, 2, 3, 7].includes(type)) return
+  function groups(five: string[]) {
+    const counts = new Map<number, number>()
+    for (const c of five) counts.set(rank(c), (counts.get(rank(c)) ?? 0) + 1)
+    return [...counts].sort(([x, n], [y, m]) => m - n || y - x)
+  }
+  const other = groups(b)
+  for (const [index, [high, count]] of groups(a).entries()) {
+    const low = other[index][0]
+    if (high === low) continue
+    if (count === 1 && high > low) return [high, low].map((n) => (n === 10 ? '10' : ranks[n - 2]))
+    return
+  }
+}
 function strength(cards: string[]) {
   const fast = evaluateLive(cards)
   if (fast) return fast
@@ -188,6 +228,20 @@ export function options(g: Game) {
       (p.acted === null || g.high - p.acted >= g.min) &&
       g.players.some((x) => x !== p && can(x)),
   }
+}
+// All amounts are street totals. Never silently turn a pot shortcut into an all-in.
+export function betPresets(g: Game) {
+  const { min, max, call } = options(g)
+  const matched = pot(g) + call
+  return [
+    { label: 'Min', amount: min },
+    { label: '½ Pot', amount: g.high + Math.ceil(matched / 2) },
+    { label: 'Pot', amount: g.high + matched },
+    { label: 'All in', amount: max },
+  ].filter(
+    ({ amount }, i, all) =>
+      i === 3 || (amount >= min && amount < max && all.findIndex((x) => x.amount === amount) === i),
+  )
 }
 export function act(g: Game, type: Move, n?: number) {
   if (g.result) return false

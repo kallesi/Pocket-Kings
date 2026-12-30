@@ -10,7 +10,7 @@ let theme = '',
 function mix() {
   if (!level) return
   const audible = theme && !document.hidden
-  level.gain.setTargetAtTime(audible && !reading ? 0.32 : 0, ctx.currentTime, 0.09)
+  level.gain.setTargetAtTime(audible ? 0.32 : 0, ctx.currentTime, 0.09)
 }
 
 async function startMusic() {
@@ -216,59 +216,4 @@ export function cardSound(delay: number, travel: number) {
   src.playbackRate.value = 0.87 + Math.random() * 0.24
   connect(src, 0.065, ctx.currentTime + delay / 1000)
   hit(460, 105, 0.049, 0.075, (delay + travel) / 1000)
-}
-
-// A soft, filtered wash of rain at the garage. Keep the existing music clock running.
-let reading = false
-let rain: AudioBufferSourceNode
-export function roomTone(inside: boolean, wet = false) {
-  if (reading !== inside) {
-    reading = inside
-    mix()
-  }
-  if (!wet && rain) {
-    rain.stop()
-    rain = undefined
-  }
-  if (!wet || rain || !enabled || !master) return
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
-  const samples = buffer.getChannelData(0)
-  let prev = 0
-  for (let i = 0; i < samples.length; i++) {
-    prev = prev * 0.82 + (Math.random() - 0.5) * 0.24
-    samples[i] = prev
-  }
-  rain = ctx.createBufferSource()
-  rain.buffer = buffer
-  rain.loop = true
-  connect(rain, 0.14, ctx.currentTime)
-}
-export function storyFoley(moment: string) {
-  switch (moment) {
-    case 'garage':
-      for (const d of [0, 0.16, 0.51]) hit(173, 51, 0.24, 0.31, d)
-      break
-    case 'phone':
-      for (const d of [0, 0.15, 0.3, 0.45, 0.6]) hit(920, 890, 0.14, 0.08, d)
-      break
-    case 'blinds':
-      cue('Call')
-      break
-    case 'turn':
-      cue('Check')
-      break
-    case 'flop':
-      cardSound(30, 210)
-      cardSound(170, 210)
-      cardSound(320, 210)
-      break
-    case 'peek':
-    case 'river':
-    case 'show':
-      cardSound(40, 210)
-      break
-    case 'tin':
-      hit(180, 51, 0.33, 0.32)
-      break
-  }
 }

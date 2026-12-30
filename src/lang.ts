@@ -10,7 +10,6 @@ Texas Hold’em|德州扑克
 New Game|新游戏
 Solo game|单人游戏
 Quick Play|快速单局
-Story Mode|故事模式
 Local Multiplayer|本地多人
 Settings|设置
 How to play|玩法说明
@@ -121,6 +120,7 @@ Min|最小
 ½ Pot|半池
 Pot|底池
 POT|底池
+Cost|本次投入
 Left|剩余
 You|你
 You win|你赢了
@@ -212,19 +212,16 @@ Table|牌桌
 Actions|行动记录
 Rules|规则
 Solo|单人
+Game speed|游戏速度
+Relaxed|悠闲
+Normal|标准
+Fast|快速
 Close|关闭
 Game menu|游戏菜单
 Toggle sound|切换声音
 Release to fold|松手弃牌
 Tournament result|本场结果
-Eliminated|已淘汰
-Continue story|继续故事
-Retry table|重试本桌
-Take a seat|入座
-Return home|回主菜单
-Back to story|返回故事
-Table won|本桌获胜
-Story complete|故事完结`.split('\n')) {
+Eliminated|已淘汰`.split('\n')) {
   const [en, cn] = row.split('|')
   dict[en] = cn
 }
@@ -267,7 +264,7 @@ export function translatePanel(root: Element) {
     const node = walker.currentNode as Text
     if (
       !node.parentElement.closest(
-        '.playerLine span,.account>div,.record span,.messages,.quick,.novel,textarea,#language',
+        '.playerLine span,.account>div,.record span,.messages,.quick,textarea,#language',
       )
     )
       node.data = tr(node.data)

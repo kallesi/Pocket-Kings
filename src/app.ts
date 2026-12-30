@@ -1,7 +1,3 @@
-import { prologue, nextMoment, type Moment } from './prologue.ts'
-import { dueScene, midHand } from './interludes.ts'
-import { roomTone, storyFoley } from './sound.ts'
-import { comic, notebook } from './comic.ts'
 import { levels, botLevel, botStyle, styles, loadEquity } from './strategy.ts'
 import { canUpdate, updateApp } from './update.ts'
 import { botNames, maxBots, maxSeats } from './seats.ts'
@@ -20,13 +16,11 @@ import type { Move } from './poker.ts'
 import { swipeFold } from './swipe.ts'
 import { tr, say, language, zh, translatePanel } from './lang.ts'
 import { quick, nameOf, dialogue } from './dialogue.ts'
-import { event, stages, advanceTour, lockChoice, earnProof, tournament, type Journey } from './story.ts'
-import type { Game } from './poker.ts'
 import { modes } from './modes.ts'
 import { PeerTable, type TableView } from './peer-table.ts'
-import { finishBotHand, deal, act, options, pot, category, hands, bot } from './poker.ts'
+import { betPresets, finishBotHand, deal, act, options, pot, category, hands, bot } from './poker.ts'
 import { impact, moveFX, dealFX } from './fx.ts'
-import { cardSound, clickSound, cue, setAudio, unlock } from './sound.ts'
+import { clickSound, cue, setAudio, unlock } from './sound.ts'
 function $(s: '#signalIn' | '#signalOut'): HTMLTextAreaElement
 function $(s: '#smallBlind' | '#bigBlind' | '#size' | '#name' | '#code'): HTMLInputElement
 function $(s: '#chatTab' | '#plus' | '#minus'): HTMLButtonElement
@@ -77,104 +71,6 @@ document.addEventListener(
 const savedMode = localStorage.mode === 'noir' ? 'macau' : localStorage.mode
 let mode = Object.hasOwn(modes, savedMode) ? savedMode : 'garage'
 const fullCast = () => !['velvet', 'dongbei', 'bompton'].includes(mode)
-const newJourney = (): Journey => ({ stage: 0, attempts: 0, memory: 'rain' })
-let tour = newJourney()
-try {
-  const saved = JSON.parse(localStorage.tourV1 || 'null')
-  if (saved && Number.isInteger(saved.stage) && saved.stage >= 0 && saved.stage <= stages) tour = saved
-} catch {}
-let touring = false
-let parked: Game
-let freeMode = mode
-function checkpoint() {
-  try {
-    localStorage.tourV1 = JSON.stringify(tour)
-  } catch {
-    toast(say('Storage full. Story not saved.', '存储空间不足，故事未保存。'))
-  }
-}
-const simo = () => touring && tour.stage === 5
-let replay: Moment
-function cutscene() {
-  const moment = replay ?? tour.memory
-  const { title, html } = moment ? prologue(moment) : comic(tour)
-  if (moment) storyFoley(moment)
-  else if (tour.page !== -1) cardSound(30, 200)
-  panel(title, html)
-}
-function enterStory() {
-  if (room || tour.stage >= stages) return
-  if (!touring) {
-    parked = game
-    freeMode = mode
-  }
-  touring = true
-  mode = event(tour.stage).scene[0]
-  if (!tour.game) tour.game = tournament(tour.stage, undefined, tour.choices?.[tour.stage])
-  game = tour.game
-  me = 0
-  document.body.classList.remove('atHome')
-  close()
-  paused = 0
-  setMode()
-  dealtHand = undefined
-  render()
-}
-function leaveStory() {
-  if (!touring) return
-  checkpoint()
-  touring = false
-  game = parked
-  parked = undefined
-  mode = freeMode
-  document.body.classList.add('atHome')
-  paused = game ? Date.now() : 0
-  setMode()
-  close()
-  dealFX([], true)
-}
-function nextStory() {
-  if (!game.result) return
-  tour = advanceTour(tour)
-  checkpoint()
-  if (tour.game) {
-    const shrink =
-      game.players.length > tour.game.players.length &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-    const origins = new Map<string, DOMRect>()
-    if (shrink)
-      document.querySelectorAll<HTMLElement>('.seat[data-player]').forEach((el) => {
-        origins.set(game.players[Number(el.dataset.player)].name, el.getBoundingClientRect())
-      })
-    game = tour.game
-    render()
-    if (shrink)
-      document.querySelectorAll<HTMLElement>('.seat[data-player]').forEach((el) => {
-        const from = origins.get(game.players[Number(el.dataset.player)].name)
-        const to = el.getBoundingClientRect()
-        if (from)
-          el.animate(
-            [
-              {
-                translate:
-                  from.x -
-                  to.x +
-                  (from.width - to.width) / 2 +
-                  'px ' +
-                  (from.y - to.y + (from.height - to.height) / 2) +
-                  'px',
-              },
-              { translate: '0px 0px' },
-            ],
-            { duration: 380, easing: 'cubic-bezier(.15,.83,.3,1)' },
-          )
-      })
-    return
-  }
-  leaveStory()
-  cutscene()
-}
-
 const gameTitle = () =>
   ['dongbei', 'macau', 'perkele', 'korea'].includes(mode) ? tr(modes[mode].title) : tr('Pocket Kings')
 const staticLabels = [...document.querySelectorAll('#home,aside,header')].flatMap((root) => {
@@ -193,8 +89,6 @@ function setMode() {
       el.setAttribute('data-label', el.getAttribute('aria-label') || '')
     el.setAttribute('aria-label', tr(el.getAttribute('data-label')))
   }
-  document.body.classList.toggle('touring', touring)
-  $('#tourInfo').hidden = !touring
   applyScreenTheme()
   document.querySelectorAll('.quip').forEach((el) => el.remove())
   $('.brand span').textContent = gameTitle()
@@ -245,7 +139,6 @@ function lineupCards() {
     .join('')
 }
 function characterIndex(i: number) {
-  if (touring && i > 0) return Number(game.players[i].name) - 1
   if (room?.state) {
     if (room.bots[i]) return room.bots.slice(0, i).filter(Boolean).length
     if (fullCast())
@@ -254,13 +147,12 @@ function characterIndex(i: number) {
         room.bots.slice(0, i).filter((bot, seat) => !bot && seat !== me).length
       )
   }
-  const start = mode === 'velvet' && !room?.state && !touring ? lineup * 3 : 0
+  const start = mode === 'velvet' && !room?.state ? lineup * 3 : 0
   return (start + i + maxBots - 1) % maxBots
 }
 const portrait = (i: number) => characterIndex(i) % 4
 function displayName(i: number) {
   if (i === me) return tr('You')
-  if (simo() && i === 1) return say('Simo Häyhä', '西莫·海于海')
   const p = game.players[i]
   if (room?.state && !room.bots[i]) return p.name
   return nameOf(mode, characterIndex(i)) || p.name
@@ -272,6 +164,13 @@ const hit = (i: number, fallback: string) =>
       ? fallback
       : (modes[mode].hits?.[i] ?? fallback)
 const savedBots = Number(localStorage.soloBots)
+const speeds = ['Relaxed', 'Normal', 'Fast'] as const
+const tempo = {
+  Relaxed: { think: 1500, reveal: 1450 },
+  Normal: { think: 940, reveal: 1120 },
+  Fast: { think: 460, reveal: 620 },
+}
+let speed = speeds.find((s) => s === localStorage.soloSpeed) ?? 'Normal'
 let soloBots = Number.isInteger(savedBots) && savedBots >= 1 && savedBots <= maxBots ? savedBots : 3
 function botSelector() {
   const choices = botNames
@@ -348,7 +247,7 @@ const syncSwipe = swipeFold(
     game.turn === me &&
     !game.players[me].fold &&
     (!room?.state || Date.now() < end),
-  () => play('fold'),
+  () => attemptFold(),
   () => tr('Release to fold'),
 )
 let dealtHand: string | typeof game
@@ -357,19 +256,11 @@ function render(repaint = false) {
     p = g.players[me],
     done = g.result
   $('#hero').classList.remove('flex')
-  if (!room?.state) end = Date.now() + (touring ? 860 + Math.random() * 460 : 1500)
+  if (!room?.state) end = Date.now() + tempo[speed].think
   syncSwipe(p.fold)
   const seats = $('#seats')
-  if (touring) {
-    if (earnProof(tour)) toast(say('Receipt added to notebook', '收据已收入笔记本'))
-    checkpoint()
-    const n = g.players.filter((p) => p.stack || (!done && p.total)).length
-    $('#tourInfo').textContent =
-      tour.stage + 1 + '/' + stages + ' · ' + n + say(' left', ' 人') + ' · ' + blindLabel(g.blinds)
-  }
   const dealing = drawTable({
-    simo: simo(),
-    touring,
+    revealDelay: room?.state ? 1450 : tempo[speed].reveal,
     korea: mode === 'korea' && !room?.state,
     g,
     me,
@@ -403,19 +294,6 @@ function render(repaint = false) {
   dealFX(dealing, !!done || dealtHandChanged)
   feed()
   clock()
-  if (touring && !modal.open && dueScene(tour)) {
-    const scene = midHand(tour)
-    tour.seen = { ...tour.seen, [tour.stage]: true }
-    checkpoint()
-    panel(scene.title, scene.html)
-    // Let the dealer finish while the native modal already holds the hand still.
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const delay = dealing.length === 3 ? 1530 : dealing.length > 3 ? 1600 : 450
-      modal.style.setProperty('--hold', delay + 'ms')
-      modal.classList.add('cutaway')
-    }
-    if (tour.stage === 2) storyFoley('phone')
-  }
 }
 function clock() {
   const c = $('#clock')
@@ -426,6 +304,15 @@ function clock() {
   c.textContent = String(seconds)
   c.style.setProperty('--pct', (seconds / 30) * 100 + '%')
   c.parentElement.style.color = seconds <= 5 ? '#ff8b82' : ''
+}
+function attemptFold() {
+  if (game.result || game.turn !== me) return
+  if (options(game).call) return play('fold')
+  panel(
+    say('Check for free?', '可以免费过牌'),
+    button('freeCheck', 'Check', 'primary') + button('confirmFold', say('Fold anyway', '仍然弃牌')),
+    false,
+  )
 }
 function play(type: Move, n?: number) {
   if (game.turn !== me) return
@@ -493,10 +380,7 @@ function react(i: number) {
   const bubble = document.createElement('div')
   bubble.className = 'quip'
   bubble.lang = zh ? 'zh-CN' : 'en'
-  bubble.textContent =
-    simo() && i === 1
-      ? say('…', '……')
-      : dialogue(mode, key, banter[key]?.[idx] || banter.Check[idx], characterIndex(i))
+  bubble.textContent = dialogue(mode, key, banter[key]?.[idx] || banter.Check[idx], characterIndex(i))
   seat.querySelector('.quip')?.remove()
   seat.append(bubble)
   setTimeout(() => bubble.remove(), 1900)
@@ -514,7 +398,6 @@ setInterval(() => {
   if (game.result || Math.random() < talkChance) react(i)
 }, 100)
 function close() {
-  replay = undefined
   if (connecting && !room) {
     peer?.destroy()
     peer = null
@@ -524,9 +407,7 @@ function close() {
     end += Date.now() - paused
     paused = 0
   }
-  roomTone(false)
   modal.close()
-  modal.classList.remove('cinema', 'cutaway')
   updateHome()
   modal.classList.remove('sizing')
   updateChat()
@@ -534,7 +415,6 @@ function close() {
 function panel(title: string, body: string, pause = true) {
   if (game && !room?.state && pause && !paused) paused = Date.now()
   modal.classList.remove('sizing')
-  modal.classList.remove('cutaway')
   modal.innerHTML =
     button('close', '×', 'close') +
     '<h2 tabindex="-1" id="panelTitle" autofocus>' +
@@ -543,13 +423,6 @@ function panel(title: string, body: string, pause = true) {
     body
   $('#close').setAttribute('aria-label', 'Close')
   translatePanel(modal)
-  modal.classList.toggle('book', !!modal.querySelector('.novel'))
-  const reading = !!modal.querySelector('.reader')
-  modal.classList.toggle('cinema', reading)
-  roomTone(
-    reading,
-    !!modal.querySelector('.memory') && !['phone', 'call', 'home'].includes(replay ?? tour.memory),
-  )
   modal.setAttribute('aria-labelledby', 'panelTitle')
   const oldFocus = modal.contains(document.activeElement)
   if (!modal.open) modal.showModal()
@@ -661,6 +534,14 @@ function settingsPanel(blinds: Blinds) {
       (!room?.state
         ? '<h3>Solo game</h3>' +
           botSelector() +
+          '<label class="soloCount">Game speed<select id="soloSpeed">' +
+          speeds
+            .map(
+              (s) =>
+                '<option value="' + s + '"' + (s === speed ? ' selected' : '') + '>' + s + '</option>',
+            )
+            .join('') +
+          '</select></label>' +
           section('lineupChoice', 'Choose opponents', 'Lineup ' + (lineup + 1), lineupCards())
         : '') +
       '<div class="stakeHeader"><h3>Blinds</h3>' +
@@ -713,6 +594,8 @@ function applySettings() {
   const team = modal.querySelector('.roster.chosen')
   const nextLineup = team ? Number(team.id.slice(-1)) : lineup
   const nextBots = Number(modal.querySelector<HTMLSelectElement>('#soloBots')?.value ?? soloBots)
+  const nextSpeed =
+    speeds.find((s) => s === modal.querySelector<HTMLSelectElement>('#soloSpeed')?.value) ?? speed
   const nextLevel = selectedLevel()
   const nextStyle = selectedStyle()
   const nextMusic = $('#settingsMusic').getAttribute('aria-pressed') === 'true'
@@ -721,6 +604,7 @@ function applySettings() {
   const changed = nextMode !== mode || nextLineup !== lineup || zh !== (nextLang === 'zh')
   try {
     localStorage.language = nextLang
+    localStorage.soloSpeed = nextSpeed
     localStorage.botLevel = nextLevel
     localStorage.botStyle = nextStyle
     localStorage.mode = nextMode
@@ -733,6 +617,7 @@ function applySettings() {
     return
   }
   language(nextLang === 'zh')
+  speed = nextSpeed
   level = nextLevel
   style = nextStyle
   if (room?.state && isHost() && (game.botStyle !== style || game.botLevel !== level))
@@ -759,19 +644,6 @@ function applySettings() {
   close()
 }
 function gameMenu() {
-  if (touring) {
-    panel(
-      tr('Story Mode'),
-      '<div id="pauseMenu">' +
-        button('close2', 'Resume', 'primary') +
-        button('chapter', 'Back to story') +
-        button('history', 'Hand history') +
-        button('help', 'How to play') +
-        button('mainMenu', 'Main menu') +
-        '</div>',
-    )
-    return
-  }
   const shared = !!room?.state
   panel(
     gameTitle(),
@@ -810,17 +682,12 @@ function raise() {
     label = game.high ? 'Raise to' : 'Bet',
     p = game.players[me]
   const initial = Math.min(o.max, Math.max(o.min, game.high * 2))
-  const presets = [
-    o.min,
-    game.high + Math.ceil((pot(game) + o.call) / 2),
-    game.high + pot(game) + o.call,
-    o.max,
-  ]
+  const presets = betPresets(game)
   panel(
     label + (room?.state ? ' <small id="betTime">' + $('#clock').textContent + 's</small>' : ''),
     '<div class="readout"><div id="tower">' +
       chip.repeat(12) +
-      '</div><output id="amount" for="size"></output><div class="preview">Pot <b id="after"></b><br>Left <b id="left"></b></div></div>' +
+      '</div><output id="amount" for="size"></output><div class="preview">Cost <b id="spent"></b><br>Pot <b id="after"></b><br>Left <b id="left"></b></div></div>' +
       '<div class="row">' +
       button('minus', '−') +
       '<input id="size" aria-label="' +
@@ -835,7 +702,9 @@ function raise() {
       button('plus', '+') +
       '</div>' +
       '<div class="row presets">' +
-      ['Min', '½ Pot', 'Pot', 'All in'].map((x, i) => button('amt' + i, x)).join('') +
+      presets
+        .map(({ label, amount }, i) => button('amt' + i, tr(label) + '<b>' + fmt(amount) + '</b>'))
+        .join('') +
       '</div>' +
       button('confirm', '', 'primary'),
     false,
@@ -857,19 +726,39 @@ function raise() {
       (o.min === o.max ? 100 : (100 * (n - o.min)) / (o.max - o.min)) + '%',
     )
     $('#amount').value = fmt(n)
+    $('#spent').textContent = fmt(spent)
     $('#after').textContent = fmt(pot(game) + spent)
     $('#left').textContent = fmt(p.stack - spent)
     $('#confirm').textContent = tr(n === o.max ? 'All in' : label) + ' ' + fmt(n)
     $('#minus').disabled = n === o.min
     $('#plus').disabled = n === o.max
-    presets.forEach((v, i) =>
-      $('#amt' + i).classList.toggle('selected', v === n && (n !== o.max || i === 3)),
-    )
+    presets.forEach(({ amount }, i) => $('#amt' + i).classList.toggle('selected', amount === n))
   }
   input.oninput = () => update(input.value)
-  $('#minus').onclick = () => update(+input.value - 1)
-  $('#plus').onclick = () => update(+input.value + 1)
-  presets.forEach((n, i) => ($('#amt' + i).onclick = () => update(n)))
+  for (const id of ['#minus', '#plus'] as const) {
+    const step = $(id)
+    const adjust = () => update(+input.value + (id === '#plus' ? 1 : -1))
+    let timer: number,
+      repeating = false
+    const cancel = () => window.clearTimeout(timer)
+    step.onpointerdown = (e) => {
+      if (e.button !== 0 || !e.isPrimary) return
+      repeating = false
+      step.setPointerCapture(e.pointerId)
+      const repeat = () => {
+        if (step.disabled || !modal.open || !step.isConnected) return
+        repeating = true
+        adjust()
+        timer = window.setTimeout(repeat, 75)
+      }
+      timer = window.setTimeout(repeat, 350)
+    }
+    step.onlostpointercapture = step.onpointercancel = step.onpointerup = cancel
+    step.onclick = (e) => {
+      if (!repeating || !e.detail) adjust()
+    }
+  }
+  presets.forEach(({ amount }, i) => ($('#amt' + i).onclick = () => update(amount)))
   update(initial)
 }
 let wake: WakeLockSentinel = null
@@ -1011,9 +900,6 @@ function updateHome() {
       ' 筹码 · 盲注 ' +
       blindLabel(blinds)
   if (game) $('#newGame').textContent = tr('New Game')
-  $('#story').hidden = !!room
-  $('#story').textContent =
-    tr('Story Mode') + '  ·  ' + (tour.stage === stages ? '★' : tour.stage + 1 + ' / ' + stages)
   $('#playSolo').textContent = game ? tr('Resume') : say('Solo game', '单人游戏')
   $('#newGame').hidden = !game
   $('#homeLocal').textContent = tr(room?.code ? 'Room ' + room.code : 'Local Multiplayer')
@@ -1364,7 +1250,8 @@ function applyRoom(data: TableView) {
     const actor = before?.state?.turn
     if (
       !before?.state ||
-      (modal.classList.contains('sizing') && before.state.rev !== data.state.rev) ||
+      ((modal.classList.contains('sizing') || $('#confirmFold')) &&
+        before.state.rev !== data.state.rev) ||
       ($('#start') && modal.open && !modal.querySelector('.compose'))
     )
       close()
@@ -1467,107 +1354,8 @@ document.onclick = (e) => {
     return
   }
   unlock()
-  if (
-    !modal.classList.contains('cinema') &&
-    !['sound', 'fold', 'call', 'confirm', 'next'].includes(b.id)
-  )
-    clickSound()
+  if (!['sound', 'fold', 'call', 'confirm', 'next'].includes(b.id)) clickSound()
   switch (b.id) {
-    case 'story':
-    case 'chapter':
-      cutscene()
-      break
-    case 'replayMemory':
-      replay = 'rain'
-      cutscene()
-      break
-    case 'memoryNext':
-    case 'memoryOther':
-    case 'skipMemory': {
-      const moment = replay ?? tour.memory
-      if (!moment) break
-      const next = b.id === 'skipMemory' ? 'end' : nextMoment(moment, Number(b.id === 'memoryOther'))
-      if (replay) {
-        replay = next === 'end' ? undefined : next
-        cutscene()
-        break
-      }
-      if (next === 'end') {
-        delete tour.memory
-        tour.page = -1
-      } else tour.memory = next
-      checkpoint()
-      cutscene()
-      break
-    }
-    case 'keepTape':
-      tour.keptTape = true
-      checkpoint()
-      panel(
-        say('Side A', 'A 面'),
-        '<article class="novel reader dark"><div class="chapter">' +
-          say('00:29  /  00:30', '00:29  /  00:30') +
-          '</div><section><blockquote>' +
-          say(
-            'One second of tape left. A laugh. Then, very close to the microphone, “He still keeps it where I put it.”',
-            '还剩一秒。她笑了。然后贴着话筒说：“这孩子，还放在我搁的老地方。”',
-          ) +
-          '</blockquote><div class="choices">' +
-          button('close2', say('Keep the tape', '收好磁带'), 'primary') +
-          '</div></section></article>',
-      )
-      break
-    case 'resetStory':
-      panel(
-        say('Reset story?', '重置故事？'),
-        '<p>' +
-          say(
-            'Start over in Helsinki? This permanently deletes your story hand, choices, receipts and progress on this device. Solo games and settings stay saved.',
-            '从赫尔辛基重新开始？这将永久删除本机的故事牌局、选择、收据和进度。单人牌局和设置会保留。',
-          ) +
-          '</p>' +
-          button('chapter', 'Cancel', 'primary') +
-          button('confirmStoryReset', say('Reset story', '重置故事')),
-      )
-      break
-    case 'confirmStoryReset':
-      try {
-        localStorage.removeItem('tourV1')
-      } catch {
-        panel(
-          say('Could not reset story', '无法重置故事'),
-          button('chapter', 'Back to story', 'primary'),
-        )
-        break
-      }
-      tour = newJourney()
-      if (touring) leaveStory()
-      else updateHome()
-      cutscene()
-      break
-    case 'notes':
-      panel(say('Notebook', '笔记本'), notebook(tour))
-      break
-    case 'prevPage':
-    case 'turnPage':
-      tour.page = b.id === 'turnPage' ? (tour.page ?? 0) + 1 : (tour.page ?? 2) - 1
-      checkpoint()
-      cutscene()
-      break
-    case 'path0':
-    case 'path1':
-      if (lockChoice(tour, b.id === 'path0' ? 0 : 1)) checkpoint()
-      cutscene()
-      break
-    case 'enterTour':
-      if (touring) close()
-      else enterStory()
-      break
-    case 'tourDone':
-      tour.page = 0
-      checkpoint()
-      close()
-      break
     case 'playSolo':
       if (!game) startSolo()
       else {
@@ -1577,10 +1365,6 @@ document.onclick = (e) => {
       }
       break
     case 'mainMenu':
-      if (touring) {
-        leaveStory()
-        break
-      }
       if (!room?.state) {
         dealFX([], true)
         setHome(true)
@@ -1709,7 +1493,6 @@ document.onclick = (e) => {
     case 'wifi':
     case 'wifi2':
     case 'deskRoom':
-      if (touring) break
       room ? lobby() : localMultiplayer()
       if (b.id === 'wifi2' && !room) menuBack()
       break
@@ -1842,10 +1625,6 @@ document.onclick = (e) => {
       fresh()
       break
     case 'next':
-      if (touring) {
-        nextStory()
-        break
-      }
       if (room?.state) request('next', { rev: game.rev })
       else if (!room && (game.over || !game.players[0].stack)) fresh()
       else {
@@ -1863,6 +1642,14 @@ document.onclick = (e) => {
       break
     }
     case 'fold':
+      attemptFold()
+      break
+    case 'confirmFold':
+    case 'freeCheck':
+      close()
+      if (!game.result && game.turn === me && !options(game).call)
+        play(b.id === 'freeCheck' ? 'call' : 'fold')
+      break
     case 'call':
       play(b.id)
       break

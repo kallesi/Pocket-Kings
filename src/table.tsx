@@ -6,6 +6,8 @@ import { defaultBuyIn } from './blinds.ts'
 import { canContinue, ended } from './bank.ts'
 import { createPortal, render } from 'preact'
 import {
+  bestFive,
+  decidingKicker,
   category,
   callCost,
   handNet,
@@ -30,8 +32,7 @@ export function describe(entry?: Action) {
   )
 }
 interface TableProps {
-  touring?: boolean
-  simo?: boolean
+  revealDelay: number
   korea?: boolean
   g: Game
   me: number
@@ -212,13 +213,7 @@ function Seat({
       }
       data-player={i}
       data-avatar={avatar}
-      data-still={
-        t.simo && i === 1
-          ? 'simo'
-          : document.body.dataset.mode === 'korea' && avatar === 0
-            ? 'kim'
-            : undefined
-      }
+      data-still={document.body.dataset.mode === 'korea' && avatar === 0 ? 'kim' : undefined}
       style={{ ...railPosition(g.players.length, offset), '--portrait': 'url(' + art + '.webp)' }}
     >
       <div
@@ -274,14 +269,7 @@ const stacks = (
     ))}
   </div>
 )
-function Controls({ g, me, blocked, linking, bots, touring }: TableProps) {
-  if (touring && g.result && (g.over || !g.players[0].stack))
-    return (
-      <button id="next" class="amber victory">
-        {tr(g.over && g.players[0].stack ? 'Table won' : 'Eliminated')} ·{' '}
-        {tr(g.players[0].stack ? 'Continue story' : 'Retry table')}
-      </button>
-    )
+function Controls({ g, me, blocked, linking, bots }: TableProps) {
   if (g.result && g.bank) {
     const broke = g.players[me].stack === 0
     if (ended(g))
@@ -335,6 +323,7 @@ function Controls({ g, me, blocked, linking, bots, touring }: TableProps) {
   const cost = callCost(g, me)
   const label = g.players[me].fold ? 'Folded' : !g.players[me].stack ? 'All in' : cost ? 'Call' : 'Check'
   const paying = label === 'Call'
+  const allInCall = paying && cost === g.players[me].stack
   return (
     <>
       <button id="fold" class="coral" disabled={!mine}>
@@ -342,15 +331,20 @@ function Controls({ g, me, blocked, linking, bots, touring }: TableProps) {
       </button>
       <button
         id="call"
-        class={paying ? 'mint paying' : 'mint'}
+        class={paying ? (allInCall ? 'mint paying lastCall' : 'mint paying') : 'mint'}
         disabled={!mine}
-        aria-label={paying ? 'Call ' + fmt(cost) + (cost === 1 ? ' chip' : ' chips') : label}
+        aria-label={
+          paying
+            ? tr('Call') + ' ' + fmt(cost) + say(cost === 1 ? ' chip' : ' chips', ' 筹码')
+            : tr(label)
+        }
       >
         {tr(label)}
         {paying && (
           <span class="callPrice" key={cost}>
             <i class="chip" aria-hidden="true" />
             {fmt(cost)}
+            {allInCall ? ' · ' + tr('All in') : ''}
           </span>
         )}
       </button>
@@ -369,7 +363,7 @@ function TableSeats({ table: t }: { table: TableProps }) {
     done = g.result
   const summary = done && g.show ? showdown(g) : null
   const watching = summary && !p.fold
-  const net = watching ? handNet(g, me) : 0
+  const net = done ? handNet(g, me) : 0
   const order = summary?.order ?? []
   const [step, setStep] = useState(0)
   const current =
@@ -389,7 +383,7 @@ function TableSeats({ table: t }: { table: TableProps }) {
     }
     cardSound(0, 200)
     cardSound(130, 200)
-    const timer = setTimeout(() => setStep(step + 1), 1450)
+    const timer = setTimeout(() => setStep(step + 1), t.revealDelay)
     return () => clearTimeout(timer)
   }, [step, !!watching])
   const revealed = current ? order.slice(0, step + 1) : order
@@ -399,13 +393,26 @@ function TableSeats({ table: t }: { table: TableProps }) {
     ?.map((n, i) => (n ? displayName(i) + ' · ' + tr('Pot') + ' ' + fmt(n) : ''))
     .filter(Boolean)
     .join(' · ')
-  const final = watching && !current
-  const heroWins = final && summary.leaders.some((x) => x.i === me)
+  const final = !!done && !current && p.hole.length > 0
+  const heroWins = final && summary?.leaders.some((x) => x.i === me)
+  // During a reveal, only mark cards already face up. Split hands may use different cards.
+  const focus = current?.i ?? (summary?.leaders.length === 1 ? summary.leaders[0].i : undefined)
+  useEffect(() => {
+    if (focus == null) return
+    const five = bestFive(g.board, g.players[focus].hole)
+    const seat = focus === me ? '#hero' : '[data-player="' + focus + '"] .pair'
+    const cards = document.querySelectorAll<HTMLElement>('#board [data-c],' + seat + ' [data-c]')
+    for (const card of cards)
+      card.classList.add(five.includes(card.dataset.c) ? 'bestCard' : 'unusedCard')
+    return () => cards.forEach((card) => card.classList.remove('bestCard', 'unusedCard'))
+  }, [focus, g.hand, me])
   const info = createPortal(
     <>
       {final ? (
         <div role="status" class={'verdict ' + (net > 0 ? 'profit' : net < 0 ? 'loss' : 'even')}>
-          <small>{tr(net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even')}</small>
+          <small>
+            {tr(p.fold ? 'Folded' : net > 0 ? 'You win' : net < 0 ? 'You lose' : 'Break even')}
+          </small>
           <b>{signed(net)}</b>
         </div>
       ) : (
@@ -440,23 +447,32 @@ function TableSeats({ table: t }: { table: TableProps }) {
     <>
       {stacks}
       <small>{tr('POT')}</small>
-      {fmt(pot(g))}
+      {fmt(done ? done.reduce((sum, n) => sum + n, 0) : pot(g))}
     </>,
     root('pool'),
   )
-  const street = done
-    ? g.show
-      ? ''
-      : tr('Won by fold')
-    : tr(streets[g.board.length]) + say(' · Hand ', ' · 第 ') + g.hand
+  let street = tr(streets[g.board.length]) + say(' · Hand ', ' · 第 ') + g.hand + say('', ' 手')
+  if (done) {
+    street = g.show ? '' : tr('Won by fold')
+    if (summary && !current) {
+      const [first, second] = [...summary.order].sort((a, b) => b.value - a.value)
+      const kick =
+        summary.leaders.length === 1 && second
+          ? decidingKicker(g.board, g.players[first.i].hole, g.players[second.i].hole)
+          : undefined
+      street = kick
+        ? say(kick[0] + ' kicker beats ' + kick[1], '踢脚牌 ' + kick[0] + ' 胜 ' + kick[1])
+        : (summary.leaders.length > 1 ? tr('Split') + ' · ' : '') + tr(first.rank)
+    }
+  }
   const out =
     done && !current
       ? g.players.flatMap((p, i) => (!p.stack && p.hole.length ? [displayName(i)] : []))
       : []
   const notice =
-    out.length && (t.korea || t.touring)
+    out.length && t.korea
       ? (out.length > 1 ? out.length + say(' players', ' 人') : out[0]) +
-        (t.korea ? say(' · Executed off-screen', ' · 已处决') : say(' · Out', ' · 淘汰'))
+        say(' · Executed off-screen', ' · 已处决')
       : ''
   return (
     <>

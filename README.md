@@ -2,36 +2,21 @@
 
 Portrait-first, no-limit Texas Hold’em with play chips. Each hand starts pre-flop with a fresh Fisher–Yates shuffle using Web Crypto. The first dealer is random and the button rotates thereafter. Bots see their own cards and public information only. Solo play is untimed. Multiplayer turns check automatically after 30 seconds or fold if facing a bet. The default blinds are 1/2 with 200 starting chips. Some table styles include explicit language.
 
-**Check** costs nothing. **Call** shows the extra chips required after your current bet, capped at your remaining stack. A **FLOP** title introduces the first three community cards.
+**Check** costs nothing. If you try to fold while you can check, you can choose to check or confirm the fold. **Call** shows the extra chips required after your current bet, capped at your remaining stack. A **FLOP** title introduces the first three community cards.
 
-At showdown, each remaining player’s cards enlarge and turn over at their seat, clockwise, with their hand rank below. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
+At showdown, each remaining player’s cards enlarge and turn over at their seat, clockwise, with their hand rank below. The five cards that make the revealed hand light up. If the best two hands share a made hand and a kicker decides it, the table shows both kicker ranks. Tap **Skip reveal** to jump to the winner. The result shows your net chip change, including side pots and refunds. Folded players go straight to the table result.
 
-## The Red Toolbox
-
-Helsinki, 1996. Mum has just won the same Volvo for the third time this month. Knock on the garage shutter and pull up a stool. The optional practice hand uses a fixed deal to teach the blinds, betting, community cards and showdown. Choose **Notebook → Replay prologue** to revisit it without losing a saved game.
-
-**Story Mode** follows a garage family through 24 elimination tournaments. Start in Helsinki and travel through Kuopio, Compton, Naples, Harbin, Macau and Monte Carlo before boarding a yacht. Table sizes, starting stacks, blind intervals and opponent behaviour change along the way. A busted player is out for the tournament. Take all the chips to advance. If you bust, retry that table with a fresh deal. There are no rebuys.
-
-The 24 chapters unfold in English or simplified Chinese. A hand can trigger a conversation, a memory or an object to inspect. The table pauses during these scenes. Dismiss the scene to return to the same hand. Each response before a tournament sets the opponent style and blind schedule. Open **Table rules & receipt** for details. Win an optional hand challenge to collect a receipt. Six receipts change part of the ending. **Notebook** keeps the conversations and receipts through retries. [Story design and research](docs/story-design.md)
-
-The story saves on this device after each action. Return through **Main menu → Story Mode**. To start over, choose **Story Mode → Reset story** and confirm. This clears only the story checkpoint, choices and receipts on this device. The tour starts at Drunk difficulty and builds to Regular. The 15-hour target assumes roughly 1,080 hands at 50 seconds each. Actual time depends on folding, knockouts and retries.
-
-<p align="center">
-  <img src="docs/screenshots/prologue.png" width="31%" alt="The Red Toolbox opening">
-  <img src="docs/screenshots/story.png" width="31%" alt="A rainy October night at the garage">
-  <img src="docs/screenshots/lesson.png" width="31%" alt="Mum explains two full houses">
-  <img src="docs/screenshots/cnstory.png" width="31%" alt="The prologue in simplified Chinese">
-  <img src="docs/screenshots/choice.png" width="31%" alt="Choosing between two promises">
-  <img src="docs/screenshots/interlude.png" width="31%" alt="Axel remembers a dented biscuit tin during a hand">
-</p>
-
-The story and its encounters are fiction. The sauna boss is a fictional appearance by Simo Häyhä. The separate North Korea theme is political satire with non-graphic execution notices in solo games. These notices do not apply to multiplayer. The Pimp’s portrait was adapted from supplied artwork. Verify commercial rights before distribution.
+The North Korea theme is political satire with non-graphic execution notices in solo games. These notices do not apply to multiplayer. The Pimp’s portrait was adapted from supplied artwork. Verify commercial rights before distribution.
 
 ## Free play
 
 Choose **Solo game** to deal the first hand. **Menu → Main Menu** pauses solo play. Choose **Resume** to continue while the app stays open, or **New Game** to replace the paused game after confirmation. **Menu → Quit Game** discards the solo game and keeps your settings. In multiplayer, quitting leaves the table without settling the bank.
 
 Use **Settings → Solo bots** to choose 1–9 opponents. Three is the default. Changes apply when starting or restarting a game. **Local Multiplayer** supports up to nine human players and up to nine bots, with ten seats in total. At tables with five or more seats, players sit around the oval rail. The player taking a turn leans forward, and your cards lift when it’s your turn.
+
+**Settings → Game speed** changes solo bot thinking time and showdown pacing. Choose Relaxed, Normal (default) or Fast. Multiplayer clocks stay unchanged.
+
+**Raise to** shows the street total. **Cost** is what comes out of your stack now. The shortcuts show legal, distinct totals. Hold the plus or minus button for repeated adjustments.
 
 **Settings → Difficulty** controls judgement. Drunk chases too many losing hands. Casual makes occasional mistakes and is the default. Regular uses the full odds estimate.
 
@@ -54,7 +39,8 @@ Garage is the default for new players. Casino remains available. Change it in **
 Rotate your phone during a hand to put the menu on the left and betting controls on the right. Your cards and selected raise stay in place.
 
 <img src="docs/screenshots/casino.png" width="32%" alt="Casino table with Mia, Frank and Marcus">
-<img src="docs/screenshots/showdown.png" width="32%" alt="Showdown with face-up hands and ranks at each seat">
+<img src="docs/screenshots/raise.png" width="32%" alt="Legal bet totals with the cost, pot and remaining chips">
+<img src="docs/screenshots/showdown.png" width="32%" alt="Showdown with a winning five-high straight highlighted">
 
 ![Landscape phone table with the flop and side controls](docs/screenshots/landscape.png)
 
@@ -87,7 +73,7 @@ Set the small and big blinds independently in whole chips. The big blind must ex
 
 ## Play from phones
 
-Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Language** to choose English or simplified Chinese for menus, story captions, quick chat and bot dialogue. Player messages are shown as sent. Use **Settings → Table style** for the setting and cast. Poker rules stay the same.
+Open [Pocket Kings](https://kallesi.github.io/Pocket-Kings/) on each device. Use **Settings → Language** to choose English or simplified Chinese for menus, quick chat and bot dialogue. Player messages are shown as sent. Use **Settings → Table style** for the setting and cast. Poker rules stay the same.
 
 Tap **×** to close the lobby and stay seated. Reopen it with the room code on the main menu or the multiplayer button at the table. When the host deals, the shared table opens automatically. Choose **Leave table** to disconnect.
 

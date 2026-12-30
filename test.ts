@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import {
+  bestFive,
+  decidingKicker,
+  betPresets,
   finishBotHand,
   deal,
   act,
@@ -17,7 +20,32 @@ const cards = (s: string) => s.split(' ')
 assert.equal(category(cards('A0 K0 Q0 J0 T0 90 91')), 9)
 assert.equal(category(cards('A0 A1 A2 K0 K1 K2 30')), 6)
 assert(score(cards('A0 21 32 43 50')) < score(cards('60 21 32 43 50')))
+// The board is preferred for a tie, even if a hole card has the same value.
+const boardStraight = cards('90 81 72 63 50')
+assert.deepEqual(bestFive(boardStraight, cards('91 22')), boardStraight)
+for (const seven of [
+  'A0 21 32 43 50 J2 Q3',
+  'J2 J1 J0 T0 T1 T2 30',
+  '20 40 60 80 A0 K0 Q0',
+  'K0 K1 83 92 70 K2 91',
+]) {
+  const full = cards(seven)
+  const five = bestFive(full.slice(0, 5), full.slice(5))
+  assert.equal(five.length, 5)
+  assert.equal(score(five), score(full))
+}
+const short = deal(['A', 'B', 'C'], null, 5)
+assert.deepEqual(betPresets(short), [
+  { label: 'Min', amount: 4 },
+  { label: 'All in', amount: 5 },
+])
+const shove = deal(['A', 'B', 'C'], null, 3)
+assert.deepEqual(betPresets(shove), [{ label: 'All in', amount: 3 }])
 const prices = deal(['A', 'B', 'C'])
+assert.deepEqual(
+  betPresets(prices).map((p) => p.amount),
+  [4, 5, 7, 200],
+)
 assert.equal(callCost(prices, prices.sb), 1)
 assert.equal(callCost(prices, prices.bb), 0)
 assert.equal(callCost(prices, prices.turn), 2)
@@ -204,3 +232,10 @@ console.log('Passed bot fast-forward and remaining human turn checks')
   )
   console.log('Passed custom blind payments, street minimums, bot sizing and rotation')
 }
+
+const queens = cards('51 Q3 Q1 43 Q2')
+assert.deepEqual(decidingKicker(queens, cards('J2 72'), cards('21 83')), ['J', '8'])
+assert.equal(decidingKicker(queens, cards('J2 J1'), cards('21 83')), undefined)
+assert.equal(decidingKicker(cards('A0 K1 Q2 50 31'), cards('A1 22'), cards('K2 21')), undefined)
+assert.deepEqual(decidingKicker(cards('20 21 22 23 31'), cards('T1 92'), cards('83 72')), ['10', '8'])
+console.log('Bet presets, best five and kicker comparisons passed')
