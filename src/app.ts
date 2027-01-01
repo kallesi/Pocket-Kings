@@ -1,3 +1,4 @@
+import { scanCamera } from './scanner.ts'
 import { inviteLinks, invitePanel, parseInvite } from './invites.ts'
 import { levels, botLevel, botStyle, styles, loadEquity } from './strategy.ts'
 import { canUpdate, updateApp } from './update.ts'
@@ -398,7 +399,13 @@ setInterval(() => {
   const talkChance = mode === 'casino' ? 0.32 : mode === 'garage' ? 0.54 : mode === 'velvet' ? 0.68 : 0.8
   if (game.result || Math.random() < talkChance) react(i)
 }, 100)
+let stopScanner: (() => void) | undefined
+function releaseCamera() {
+  stopScanner?.()
+  stopScanner = undefined
+}
 function close() {
+  releaseCamera()
   $('#scanInvite')?.remove()
   if (connecting && !room) {
     peer?.destroy()
@@ -415,6 +422,7 @@ function close() {
   updateChat()
 }
 function panel(title: string, body: string, pause = true) {
+  releaseCamera()
   if (game && !room?.state && pause && !paused) paused = Date.now()
   modal.classList.remove('sizing')
   modal.innerHTML =
@@ -936,6 +944,42 @@ function fresh() {
   if (atHome()) close()
   else startSolo()
 }
+function roomScanner() {
+  const name = $('#name').value
+  const previous = $('#code').value
+  const back = (code: string) => {
+    localMultiplayer()
+    multiplayerTab(true)
+    $('#name').value = name
+    $('#code').value = code
+    $('#join').scrollIntoView({ block: 'nearest' })
+  }
+  panel(
+    say('Scan room QR', '扫描房间二维码'),
+    '<div id="scanner"><div class="viewfinder"><video playsinline muted autoplay></video></div>' +
+      '<p role="status" id="scanStatus">' +
+      say('Opening camera…', '正在打开相机…') +
+      '</p>' +
+      button('typeCode', say('Enter code instead', '手动输入房间码')) +
+      '</div>',
+  )
+  $('#typeCode').onclick = () => back(previous)
+  stopScanner = scanCamera(modal.querySelector('video'), $('#scanStatus'), ({ code, server }) => {
+    if (!server) return back(code)
+    panel(
+      'Room ' + code,
+      '<p>' +
+        say('Open this local table?', '打开这个本地牌桌？') +
+        '</p><b>' +
+        safe(server.host) +
+        '</b>' +
+        button('openTable', say('Open local table', '打开本地牌桌'), 'primary') +
+        button('typeCode', 'Cancel'),
+    )
+    $('#openTable').onclick = () => location.assign(server.href)
+    $('#typeCode').onclick = () => back(previous)
+  })
+}
 function localMultiplayer() {
   const lan =
     location.protocol === 'pocket:' || location.hostname.endsWith('github.io')
@@ -952,7 +996,9 @@ function localMultiplayer() {
       localFields(readBlinds()) +
       button('host', 'Create room', 'primary') +
       '<p>Share your code, add bots and choose the buy-in before dealing.</p></div>' +
-      '<div id="joinOptions" hidden><label>Room code<input id="code" placeholder="7 characters" autocapitalize="characters" autocorrect="off" maxlength="7"></label>' +
+      '<div id="joinOptions" hidden>' +
+      button('scanRoom', say('Scan room QR', '扫描房间二维码')) +
+      '<label>Room code<input id="code" placeholder="7 characters" autocapitalize="characters" autocorrect="off" maxlength="7"></label>' +
       button('join', 'Join room', 'primary') +
       button('manualJoin', 'Pair with an invite') +
       '</div>' +
@@ -1516,6 +1562,10 @@ document.onclick = (e) => {
       room ? lobby() : localMultiplayer()
       if (b.id === 'wifi2' && !room) menuBack()
       break
+    case 'scanRoom':
+      multiplayerTab(true)
+      roomScanner()
+      break
     case 'hostTab':
     case 'joinTab':
       multiplayerTab(b.id === 'joinTab')
@@ -1710,7 +1760,9 @@ function openInvite() {
   panel(
     'Room ' + invite.code,
     '<div id="multiplayer"><label>Nickname<input placeholder="Optional" autocomplete="nickname" maxlength="10" id="name"></label>' +
-      '<input type="hidden" id="code" value="' + invite.code + '">' +
+      '<input type="hidden" id="code" value="' +
+      invite.code +
+      '">' +
       button(invite.lan ? 'lanJoin' : 'join', 'Join room', 'primary') +
       '<p id="error" role="status"></p></div>',
   )

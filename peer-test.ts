@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { inviteLinks, parseInvite, wifiPayload } from './src/invites.ts'
+import { scannedRoom } from './src/scanner.ts'
+import { inviteLinks, parseInvite } from './src/invites.ts'
 import { PeerTable, type TableView } from './src/peer-table.ts'
 
 // Deterministic in-memory transport. Preserve packet order and isolate snapshots.
@@ -286,9 +287,18 @@ assert.deepEqual(inviteLinks(lanRoom, localPage), ['http://192.168.1.3:3000/#lan
 assert.deepEqual(parseInvite('#lan=1234'), { lan: true, code: '1234' })
 for (const invalid of ['#lan=ACED234', '#join=1234', '#lan=1234&name=test', '#join=ACED234"'])
   assert.equal(parseInvite(invalid), undefined)
+assert.equal(scannedRoom(inviteLinks(peerRoom, publicPage)[0], publicPage)?.code, peerRoom.code)
 assert.equal(
-  wifiPayload('扑克;Room', 'fake:123,456'),
-  String.raw`WIFI:T:WPA;S:扑克\;Room;P:fake\:123\,456;;`,
+  scannedRoom(inviteLinks(lanRoom, localPage)[0], publicPage)?.server?.host,
+  '192.168.1.3:3000',
 )
-assert.equal(wifiPayload('Open', ''), 'WIFI:T:nopass;S:Open;P:;;')
-console.log('Passed QR invite parsing, origin selection and Wi-Fi escaping')
+for (const invalid of [
+  'https://example.com/#join=ACED234',
+  'http://example.org/#lan=1234',
+  'http://192.168.1.1/admin#lan=1234',
+  'https://192.168.1.1.attacker.test/#lan=1234',
+  'javascript:alert(1)#lan=1234',
+  'WIFI:T:nopass;S:Open;;',
+])
+  assert.equal(scannedRoom(invalid, publicPage), undefined)
+console.log('Passed QR invite parsing, origin selection and scanner validation')

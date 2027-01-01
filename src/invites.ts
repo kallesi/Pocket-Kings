@@ -23,13 +23,6 @@ export function inviteLinks(room: TableView, page: URL) {
   return Array.from(origins, (origin) => origin + '/#lan=' + room.code)
 }
 
-export function wifiPayload(name: string, password: string) {
-  const escape = (text: string) => text.replace(/[\\;,:"]/g, '\\$&')
-  return (
-    'WIFI:T:' + (password ? 'WPA' : 'nopass') + ';S:' + escape(name) + ';P:' + escape(password) + ';;'
-  )
-}
-
 function draw(target: HTMLElement, value: string) {
   const code = qr(0, 'M')
   code.addData(String.fromCharCode(...new TextEncoder().encode(value)))
@@ -46,8 +39,7 @@ export function invitePanel(links: string[]) {
   let index = 0
   function gameCode() {
     body.innerHTML = `<div class="qrImage"></div>
-      <p>${say('Scan with Camera, then tap Join room.', '用相机扫码，然后点加入房间。')}</p>
-      <button id="wifiSetup">${say('Share Wi-Fi or hotspot', '分享 Wi-Fi 或热点')}</button>`
+      <p>${say('Open Join → Scan room QR or use your phone camera.', '选择加入 → 扫描房间二维码，或使用手机相机。')}</p>`
     if (links.length > 1) {
       const picker = document.createElement('select')
       picker.setAttribute('aria-label', say('Server address', '服务器地址'))
@@ -60,24 +52,6 @@ export function invitePanel(links: string[]) {
       body.prepend(picker)
     }
     draw(body.querySelector('.qrImage'), links[index])
-    body.querySelector<HTMLButtonElement>('#wifiSetup').onclick = setup
-  }
-  function setup() {
-    body.innerHTML = `<p>${say('Anyone scanning this code can access your network. Details stay on this device.', '扫码者可接入你的网络。信息只在本机处理。')}</p>
-      <label>${say('Wi-Fi or hotspot name', 'Wi-Fi 或热点名称')}<input id="ssid" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32"></label>
-      <label>${say('Password (blank for open Wi-Fi)', '密码（开放网络留空）')}<input id="wifiKey" type="password" autocomplete="off" maxlength="64"></label>
-      <button id="makeWifi">${say('Show Wi-Fi QR', '显示 Wi-Fi 二维码')}</button>
-      <button id="gameCode">${say('Back to room QR', '返回房间二维码')}</button>`
-    body.querySelector<HTMLButtonElement>('#gameCode').onclick = gameCode
-    body.querySelector<HTMLButtonElement>('#makeWifi').onclick = () => {
-      const ssid = body.querySelector<HTMLInputElement>('#ssid')
-      if (!ssid.value) return ssid.focus()
-      const payload = wifiPayload(ssid.value, body.querySelector<HTMLInputElement>('#wifiKey').value)
-      body.innerHTML = `<div class="qrImage"></div><p>${say('Scan to join Wi-Fi first. Then show the room code.', '先扫码连接 Wi-Fi，再显示房间二维码。')}</p>
-        <button id="gameCode">${say('Show room QR', '显示房间二维码')}</button>`
-      draw(body.querySelector('.qrImage'), payload)
-      body.querySelector<HTMLButtonElement>('#gameCode').onclick = gameCode
-    }
   }
   panel.ontoggle = () => {
     if (panel.open) {
