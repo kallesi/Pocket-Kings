@@ -1,3 +1,4 @@
+import { inviteLinks, invitePanel, parseInvite } from './invites.ts'
 import { levels, botLevel, botStyle, styles, loadEquity } from './strategy.ts'
 import { canUpdate, updateApp } from './update.ts'
 import { botNames, maxBots, maxSeats } from './seats.ts'
@@ -398,6 +399,7 @@ setInterval(() => {
   if (game.result || Math.random() < talkChance) react(i)
 }, 100)
 function close() {
+  $('#scanInvite')?.remove()
   if (connecting && !room) {
     peer?.destroy()
     peer = null
@@ -1199,6 +1201,8 @@ function lobby() {
     room.peer && host && (!playing || (room.state.result && !room.state.bank?.ending))
       ? button('invite', 'Create offline invite')
       : ''
+  const currentInvite = $('#scanInvite')
+  const scroll = modal.scrollTop
   panel(
     'Room ' + safe(room.code),
     '<div class="rosterList">' +
@@ -1219,6 +1223,13 @@ function lobby() {
       button('roomChat', 'Table chat') +
       button('solo', 'Leave table'),
   )
+  if (host && (!playing || invite)) {
+    const links = inviteLinks(room, new URL(location.href))
+    if (links.length) {
+      $('#roomBlinds').after(currentInvite ?? invitePanel(links))
+      if (currentInvite) modal.scrollTop = scroll
+    }
+  }
   updateChat()
 }
 function applyRoom(data: TableView) {
@@ -1690,6 +1701,22 @@ document.addEventListener('keydown', (e) => {
 document.oncontextmenu = document.ondragstart = () => false
 setMode()
 updateHome()
+function openInvite() {
+  const invite = parseInvite(location.hash)
+  if (!invite) return
+  history.replaceState(history.state, '', location.pathname + location.search)
+  if (room || connecting || sessionStorage.table || game)
+    return toast(say('Leave your current game before joining another.', '请先退出当前牌局。'))
+  panel(
+    'Room ' + invite.code,
+    '<div id="multiplayer"><label>Nickname<input placeholder="Optional" autocomplete="nickname" maxlength="10" id="name"></label>' +
+      '<input type="hidden" id="code" value="' + invite.code + '">' +
+      button(invite.lan ? 'lanJoin' : 'join', 'Join room', 'primary') +
+      '<p id="error" role="status"></p></div>',
+  )
+}
+window.addEventListener('hashchange', openInvite)
+openInvite()
 if (sessionStorage.table) {
   room = JSON.parse(sessionStorage.table)
   request('poll')

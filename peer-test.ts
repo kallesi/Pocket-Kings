@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { inviteLinks, parseInvite, wifiPayload } from './src/invites.ts'
 import { PeerTable, type TableView } from './src/peer-table.ts'
 
 // Deterministic in-memory transport. Preserve packet order and isolate snapshots.
@@ -271,3 +272,23 @@ console.log(
     queue.length = 0
   }
 }
+
+const publicPage = new URL('https://kallesi.github.io/Pocket-Kings/?unrelated=1#old')
+const localPage = new URL('http://localhost:3000')
+const peerRoom = { peer: true, code: 'ACED234' } as TableView
+const lanRoom = { peer: false, code: '1234', addresses: ['http://192.168.1.3:3000'] } as TableView
+for (const page of [publicPage, localPage, new URL('pocket://app/')]) {
+  const [link] = inviteLinks(peerRoom, page)
+  assert.equal(link, 'https://kallesi.github.io/Pocket-Kings/#join=ACED234')
+  assert.deepEqual(parseInvite(new URL(link).hash), { lan: false, code: peerRoom.code })
+}
+assert.deepEqual(inviteLinks(lanRoom, localPage), ['http://192.168.1.3:3000/#lan=1234'])
+assert.deepEqual(parseInvite('#lan=1234'), { lan: true, code: '1234' })
+for (const invalid of ['#lan=ACED234', '#join=1234', '#lan=1234&name=test', '#join=ACED234"'])
+  assert.equal(parseInvite(invalid), undefined)
+assert.equal(
+  wifiPayload('扑克;Room', 'fake:123,456'),
+  String.raw`WIFI:T:WPA;S:扑克\;Room;P:fake\:123\,456;;`,
+)
+assert.equal(wifiPayload('Open', ''), 'WIFI:T:nopass;S:Open;P:;;')
+console.log('Passed QR invite parsing, origin selection and Wi-Fi escaping')
