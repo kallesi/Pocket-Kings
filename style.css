@@ -895,3 +895,12 @@ dialog.sizing .presets button{display:flex;flex-direction:column;gap:2px;min-wid
 @media(max-height:460px){.sizing .preview{font-size:11px}}
 #street.result:not(:empty){letter-spacing:.075em}
 #street.result:before,#street.result:after{content:'◆';margin-inline:.55em}
+
+#scanInvite{margin:10px 0;border:1px solid #ffd78b55;background:#100b1a66;border-radius:15px;scroll-margin:10px}
+#scanInvite summary{cursor:pointer;color:#ffdb91;text-align:center;padding:15px;font:18px Bar;letter-spacing:.04em}
+.qrContent{text-align:center;padding:0 12px 8px}
+.qrContent label{display:block;text-align:left;font-size:14px}
+.qrContent select{background:#1b1122;color:#fff4dc;border:1px solid #ffd78b55;border-radius:10px;padding:10px;width:100%;margin-bottom:10px}
+.qrImage svg{width:min(100%,246px);display:block;margin:auto;border-radius:10px;shape-rendering:crispEdges}
+dialog #scanInvite p{font:14px/1.5 Jak;margin:10px 0 5px}
+dialog #scanInvite button{margin:5px 0}
