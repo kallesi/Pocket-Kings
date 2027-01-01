@@ -8,6 +8,15 @@ At showdown, each remaining player’s cards enlarge and turn over at their seat
 
 The North Korea theme is political satire with non-graphic execution notices in solo games. These notices do not apply to multiplayer. The Pimp’s portrait was adapted from supplied artwork. Verify commercial rights before distribution.
 
+## How to play
+
+Open **How to play** from the main menu or the table menu. **Play a hand** walks through a sample deal, from two private cards to a straight that beats two pair. **Actions** explains calls, raises, blinds and split pots. **Hand rankings** shows all ten hands from strongest to weakest. Switch tabs without losing your place in the example.
+
+<p>
+  <img src="docs/screenshots/guide.png" width="32%" alt="Practice showdown with the five cards of a straight highlighted">
+  <img src="docs/screenshots/hand-rankings.png" width="32%" alt="Hand rankings with five-card examples and faded kickers">
+</p>
+
 ## Free play
 
 Choose **Solo game** to deal the first hand. **Menu → Main Menu** pauses solo play. Choose **Resume** to continue while the app stays open, or **New Game** to replace the paused game after confirmation. **Menu → Quit Game** discards the solo game and keeps your settings. In multiplayer, quitting leaves the table without settling the bank.

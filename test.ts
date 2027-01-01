@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { examples, demo } from './src/guide.ts'
 import {
   bestFive,
   decidingKicker,
@@ -239,3 +240,18 @@ assert.equal(decidingKicker(queens, cards('J2 J1'), cards('21 83')), undefined)
 assert.equal(decidingKicker(cards('A0 K1 Q2 50 31'), cards('A1 22'), cards('K2 21')), undefined)
 assert.deepEqual(decidingKicker(cards('20 21 22 23 31'), cards('T1 92'), cards('83 72')), ['10', '8'])
 console.log('Bet presets, best five and kicker comparisons passed')
+
+examples.forEach(([codes], i) => {
+  const five = cards(codes)
+  assert.equal(new Set(five).size, 5)
+  assert.equal(category(five), 9 - i)
+})
+assert.equal(examples.length, 10)
+assert.equal(new Set([...demo.you, ...demo.board, ...demo.rival]).size, 9)
+assert.deepEqual(
+  [0, 3, 4, 5].map((n) => category([...demo.you, ...demo.board.slice(0, n)])),
+  [0, 1, 1, 4],
+)
+assert.equal(category([...demo.rival, ...demo.board]), 2)
+assert.deepEqual(bestFive(demo.board, demo.you).sort(), cards('Q2 J1 T1 91 80').sort())
+console.log('Guide examples and practice showdown passed')

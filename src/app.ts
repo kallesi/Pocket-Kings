@@ -1,3 +1,4 @@
+import { setupGuide } from './guide.ts'
 import { scanCamera } from './scanner.ts'
 import { inviteLinks, invitePanel, parseInvite } from './invites.ts'
 import { levels, botLevel, botStyle, styles, loadEquity } from './strategy.ts'
@@ -20,7 +21,7 @@ import { tr, say, language, zh, translatePanel } from './lang.ts'
 import { quick, nameOf, dialogue } from './dialogue.ts'
 import { modes } from './modes.ts'
 import { PeerTable, type TableView } from './peer-table.ts'
-import { betPresets, finishBotHand, deal, act, options, pot, category, hands, bot } from './poker.ts'
+import { betPresets, finishBotHand, deal, act, options, pot, category, bot } from './poker.ts'
 import { impact, moveFX, dealFX } from './fx.ts'
 import { clickSound, cue, setAudio, unlock } from './sound.ts'
 function $(s: '#signalIn' | '#signalOut'): HTMLTextAreaElement
@@ -495,24 +496,6 @@ function commitBlinds() {
   if (room && !room.state && isHost() && blindLabel(blinds) !== blindLabel(room.blinds))
     request('setBlinds', { blinds })
   return blinds
-}
-function rules(blinds: Blinds) {
-  return (
-    '<div class="guide"><h3>Win the pot</h3><p>Make the best five-card hand from your two cards and the five on the table, or get everyone else to fold.</p>' +
-    '<h3>Before the deal</h3><p>The dealer button rotates each hand. The small blind posts ' +
-    fmt(blinds.small) +
-    ' and the big blind posts ' +
-    fmt(blinds.big) +
-    '. With two players, the dealer posts the small blind.</p>' +
-    '<h3>Your turn</h3><p>Check for free, call to match, or bet or raise to increase the price. Tap Fold or swipe your cards up to fold.</p>' +
-    '<p>Solo play is untimed. In multiplayer, after 30 seconds you check if possible or fold.</p>' +
-    '<details><summary>Hand rankings</summary><ol>' +
-    [...hands]
-      .reverse()
-      .map((hand) => '<li>' + hand + '</li>')
-      .join('') +
-    '</ol></details></div>'
-  )
 }
 function settingsPanel(blinds: Blinds) {
   const section = (id: string, title: string, value: string, body: string) =>
@@ -1515,7 +1498,8 @@ document.onclick = (e) => {
     case 'homeHelp':
     case 'deskHelp':
     case 'help':
-      panel('How to play', rules(game?.blinds ?? readBlinds()))
+      panel('How to play', '<div id="guide"></div>')
+      setupGuide($('#guide'), room?.blinds ?? game?.blinds ?? readBlinds())
       if (b.id === 'help') menuBack()
       break
     case 'close2':
